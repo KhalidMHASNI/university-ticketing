@@ -1,0 +1,102 @@
+# University ticketing
+
+Faculties, schools and university services send requests to the digital services unit (*pôle de digitalisation*),
+which handles and tracks them. In French, Arabic (right to left) and English.
+
+![Ticket list of an agent, in French](docs/images/tickets-fr.png)
+
+A learning project by [KhalidMHASNI](https://github.com/KhalidMHASNI): the app is small on purpose, and the focus is on
+delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
+
+| Stage | Status |
+|---|---|
+| 1. App | Done |
+| 2. Docker images | Next |
+| 3. Continuous integration | Planned |
+| 4. Kubernetes | Planned |
+| 5. Continuous delivery | Planned |
+| 6. Operations | Planned |
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser] --> W[Next.js :3000]
+  B -->|sign-in| K[Keycloak :8081]
+  W -->|code and refresh token| K
+  W -->|access token| A[Spring Boot API :8080]
+  A -->|public keys| K
+  A --> P[(PostgreSQL)]
+  K --> P
+```
+
+- **Requesters** open tickets for their entity and see only that entity's tickets.
+- **Agents** assign tickets, move them forward, reply, and write internal notes that requesters never see.
+- **Admins** also manage entities and attach users to them.
+
+Two rules get the most attention in the code and the tests: a requester never sees another entity's tickets or an internal
+note, and when several people change one ticket at once, each change is checked against the latest state.
+
+## Run it
+
+You need Docker, Java 21 and Node.js 22.23.3 or later (older versions show Moroccan time one hour late, because the
+country moved to permanent UTC+0 in September 2026). On Windows, use Git Bash.
+
+1. Create a file named `.env` in the root of the repository, and replace each `change-me` with a value of your own
+   (letters and digits are safest). Git ignores this file.
+
+   ```bash
+   # PostgreSQL and Keycloak
+   POSTGRES_PASSWORD=change-me
+   KEYCLOAK_DB_PASSWORD=change-me
+   KEYCLOAK_ADMIN_PASSWORD=change-me
+   DEV_USER_PASSWORD=change-me
+   # API
+   SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/ticketing
+   SPRING_DATASOURCE_USERNAME=ticketing
+   SPRING_DATASOURCE_PASSWORD=change-me
+   OIDC_ISSUER_URI=http://localhost:8081/realms/ticketing
+   # Web (for AUTH_SECRET, use the output of: openssl rand -hex 32)
+   API_URL=http://localhost:8080
+   AUTH_URL=http://localhost:3000
+   AUTH_SECRET=change-me
+   AUTH_KEYCLOAK_ID=web
+   AUTH_KEYCLOAK_SECRET=change-me
+   AUTH_KEYCLOAK_ISSUER=http://localhost:8081/realms/ticketing
+   ```
+
+2. Start PostgreSQL and Keycloak:
+
+   ```bash
+   docker compose up -d --wait
+   ```
+
+3. Start the API and the web app, each in its own terminal, from the root of the repository:
+
+   ```bash
+   set -a; . ./.env; set +a; cd api && ./mvnw spring-boot:run
+   ```
+
+   ```bash
+   set -a; . ./.env; set +a; cd web && npm ci && npm run dev
+   ```
+
+Open http://localhost:3000 and sign in as `requester`, `requester2`, `agent` or `admin`, with the password
+you chose for `DEV_USER_PASSWORD`. A requester must sign in once, and then be attached to an entity by `admin`,
+before opening a ticket.
+
+![Sign-in page in Arabic, laid out from right to left](docs/images/landing-ar.png)
+
+## Test it
+
+```bash
+(cd api && ./mvnw verify)         # needs Docker: the tests use a real PostgreSQL
+(cd web && npm ci && npm run lint && npm run typecheck && npm test)
+```
+
+## Read more
+
+- [Plan and decisions](docs/PLAN.md), [API contract](docs/openapi.yaml), [tasks](docs/TASKS.md)
+- Lessons: [1. The app and its sign-in](docs/lessons/1-app.md)
+
+[MIT](LICENSE) © Khalid MHASNI

@@ -5,12 +5,19 @@ One task, one reviewed commit. The rules are in [PLAN.md](PLAN.md#agent-loop).
 ## Stage 1: app
 
 - [x] 1.0 Plan and API contract
-- [ ] 1.1 Platform: Keycloak realm, and `compose.yaml` with PostgreSQL and Keycloak for development
+- [x] 1.1 Platform: Keycloak realm, and `compose.yaml` with PostgreSQL and Keycloak for development
 - [x] 1.2 API: project, token security, profile, entities, users
 - [x] 1.3 Web: project, three languages, sign-in, layout
 - [x] 1.4 API: tickets, messages, history
 - [x] 1.5 Web: ticket pages for requesters and agents, admin pages
-- [ ] 1.6 Whole app checked in a browser with the three roles and three languages; lesson 1
+- [x] 1.6 Whole app checked in a browser with the three roles and three languages; lesson 1
+
+## Kept for later stages
+
+- Stage 2: a Node.js image with time zone data 2026c or later (22.23.3 or later), and one Keycloak address for everybody
+- Stage 4: when Keycloak is unreachable the API answers 500 instead of 503, and may wait 30 seconds for it
+- Stage 4: header buffers of the ingress large enough for the session cookie (about 4.4 KB), and security headers
+- Stage 5: when the API is down, web pages answer 200 with a message, so the smoke test must check the content
 
 ## Conventions between the parts
 
@@ -30,4 +37,4 @@ One task, one reviewed commit. The rules are in [PLAN.md](PLAN.md#agent-loop).
 | `OIDC_ISSUER_URI` = `http://localhost:8081/realms/ticketing` | api |
 | `API_URL`, `AUTH_URL`, `AUTH_SECRET`, `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET`, `AUTH_KEYCLOAK_ISSUER` | web |
 
-Secrets have no default in the code. `.env.example` holds development-only values.
+Secrets have no default in the code. The README lists what goes into `.env`.
