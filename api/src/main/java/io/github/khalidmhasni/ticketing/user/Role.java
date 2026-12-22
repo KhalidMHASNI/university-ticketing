@@ -1,0 +1,24 @@
+package io.github.khalidmhasni.ticketing.user;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import org.springframework.security.oauth2.jwt.Jwt;
+
+/** Declared from lowest to highest: a token with several roles counts as the highest one. */
+public enum Role {
+    REQUESTER, AGENT, ADMIN;
+
+    public static Optional<Role> of(Jwt token) {
+        var realmAccess = token.getClaimAsMap("realm_access");
+        if (realmAccess == null || !(realmAccess.get("roles") instanceof Collection<?> names)) {
+            return Optional.empty();
+        }
+        return Stream.of(values())
+                .filter(role -> names.contains(role.name().toLowerCase(Locale.ROOT)))
+                .max(Comparator.naturalOrder());
+    }
+}

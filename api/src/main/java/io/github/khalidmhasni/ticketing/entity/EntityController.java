@@ -1,0 +1,52 @@
+package io.github.khalidmhasni.ticketing.entity;
+
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/entities")
+class EntityController {
+
+    private final EntityRepository entities;
+
+    EntityController(EntityRepository entities) {
+        this.entities = entities;
+    }
+
+    @GetMapping
+    List<Entity> list() {
+        return entities.findAll();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    Entity create(@Valid @RequestBody EntityNames names) {
+        return entities.create(names);
+    }
+
+    @PutMapping("/{id}")
+    Entity update(@PathVariable UUID id, @Valid @RequestBody EntityNames names) {
+        return entities.update(id, names)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown entity"));
+    }
+
+    record EntityNames(
+            @NotBlank @Size(max = 150) String nameFr,
+            @NotBlank @Size(max = 150) String nameAr,
+            @NotBlank @Size(max = 150) String nameEn) {
+    }
+}
