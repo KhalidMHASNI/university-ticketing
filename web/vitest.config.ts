@@ -9,5 +9,5 @@ export default defineConfig({
     },
   },
   // next-auth and next-intl import "next/server" without its extension, which only a bundler resolves
-  test: { include: ["test/**/*.test.ts"], server: { deps: { inline: ["next-auth", "next-intl"] } } },
+  test: { include: ["test/**/*.test.{ts,tsx}"], server: { deps: { inline: ["next-auth", "next-intl"] } } },
 });

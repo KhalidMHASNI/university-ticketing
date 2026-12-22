@@ -36,8 +36,14 @@
     "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre faculté, école ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
   },
   "roles": {
-    "REQUESTER": { "name": "Demandeur", "text": "Vous ouvrez des tickets pour votre entité et suivez leur traitement." },
-    "AGENT": { "name": "Agent du pôle", "text": "Vous traitez les tickets de toutes les entités." },
+    "REQUESTER": {
+      "name": "Demandeur",
+      "text": "Vous ouvrez des tickets pour votre entité et suivez leur traitement."
+    },
+    "AGENT": {
+      "name": "Agent du pôle",
+      "text": "Vous traitez les tickets de toutes les entités."
+    },
     "ADMIN": {
       "name": "Administrateur",
       "text": "Vous traitez les tickets et gérez les entités et les utilisateurs."
@@ -45,7 +51,10 @@
   },
   "failures": {
     "retry": "Réessayer",
-    "invalid": { "title": "Demande non valide", "text": "Vérifiez les informations saisies, puis recommencez." },
+    "invalid": {
+      "title": "Demande non valide",
+      "text": "Vérifiez les informations saisies, puis recommencez."
+    },
     "unauthorized": {
       "title": "Votre session n’est plus valable",
       "text": "Reconnectez-vous pour continuer."
@@ -71,5 +80,146 @@
       "text": "La page n’a pas pu s’afficher. Réessayez ; si le problème persiste, contactez le pôle de digitalisation."
     },
     "backHome": "Retour à l’accueil"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "count": "{count, plural, one {{n} ticket} other {{n} tickets}}",
+    "number": "N°",
+    "subject": "Objet",
+    "status": "Statut",
+    "priority": "Priorité",
+    "category": "Catégorie",
+    "entity": "Entité",
+    "requester": "Demandeur",
+    "assignee": "Assigné à",
+    "nobody": "Personne",
+    "created": "Créé le",
+    "updated": "Mis à jour le",
+    "filters": "Filtrer les tickets",
+    "all": "Tous",
+    "allEntities": "Toutes",
+    "filter": "Filtrer",
+    "clear": "Effacer les filtres",
+    "noMatch": "Aucun ticket ne correspond à ces filtres.",
+    "noneYet": "Votre entité n’a encore aucun ticket.",
+    "none": "Aucun ticket pour le moment.",
+    "beyond": "Cette page n’existe pas ou plus.",
+    "firstPage": "Aller à la première page",
+    "pages": "Pages",
+    "page": "Page {page} sur {total}",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
+  "newTicket": {
+    "title": "Nouveau ticket",
+    "for": "Ce ticket sera ouvert pour : {entity}",
+    "choose": "Choisissez une catégorie",
+    "subjectHint": "Le problème ou le besoin en une phrase, 150 caractères au maximum.",
+    "description": "Description",
+    "descriptionHint": "Ce qui se passe, depuis quand, et sur quel équipement ou service. N’indiquez jamais de mot de passe.",
+    "submit": "Ouvrir le ticket"
+  },
+  "ticket": {
+    "title": "Ticket n° {number}",
+    "description": "Description",
+    "messages": "Échanges",
+    "noMessages": "Aucun message pour le moment.",
+    "note": "Note interne, invisible pour le demandeur",
+    "reply": "Répondre",
+    "replyText": "Votre réponse",
+    "replyHintAgent": "Le demandeur et son entité la verront.",
+    "replyHintRequester": "Le pôle de digitalisation et votre entité la verront.",
+    "sendToRequester": "Envoyer au demandeur",
+    "sendToUnit": "Envoyer au pôle",
+    "replySent": "Réponse envoyée.",
+    "addNote": "Écrire une note interne",
+    "noteText": "Note interne",
+    "noteHint": "Seul le pôle de digitalisation la verra. Le demandeur n’en est pas informé.",
+    "saveNote": "Enregistrer la note interne",
+    "noteSaved": "Note interne enregistrée.",
+    "closed": "Ce ticket est clos : il n’accepte plus de message.",
+    "move": "Changer le statut",
+    "moved": "Statut modifié.",
+    "reopen": "Rouvrir le ticket",
+    "close": "Clore le ticket",
+    "closeWarning": "Un ticket clos ne peut pas être rouvert et n’accepte plus de message.",
+    "assign": "Assigner le ticket",
+    "assignSubmit": "Assigner",
+    "take": "Me l’assigner",
+    "assigned": "Assignation enregistrée.",
+    "history": "Historique"
+  },
+  "moves": {
+    "NEW": "Remettre à l’état nouveau",
+    "IN_PROGRESS": "Passer en cours de traitement",
+    "WAITING": "Mettre en attente du demandeur",
+    "RESOLVED": "Marquer comme résolu",
+    "CLOSED": "Clore définitivement"
+  },
+  "statuses": {
+    "NEW": "Nouveau",
+    "IN_PROGRESS": "En cours",
+    "WAITING": "En attente du demandeur",
+    "RESOLVED": "Résolu",
+    "CLOSED": "Clos"
+  },
+  "priorities": {
+    "LOW": "Basse",
+    "NORMAL": "Normale",
+    "HIGH": "Haute",
+    "URGENT": "Urgente"
+  },
+  "categories": {
+    "ACCOUNT": "Compte et accès",
+    "NETWORK": "Réseau et internet",
+    "HARDWARE": "Matériel",
+    "SOFTWARE": "Logiciel",
+    "WEBSITE": "Site web",
+    "OTHER": "Autre"
+  },
+  "history": {
+    "CREATED": "{actor} a ouvert le ticket.",
+    "STATUS": "{actor} a changé le statut de « {from} » à « {to} ».",
+    "ASSIGNEE": "{actor} a assigné le ticket à {to}.",
+    "UNASSIGNED": "{actor} a retiré l’assignation de {from}."
+  },
+  "entities": {
+    "title": "Entités",
+    "intro": "Facultés, écoles et services qui peuvent ouvrir des tickets.",
+    "none": "Aucune entité. Ajoutez la première pour pouvoir y rattacher des utilisateurs.",
+    "new": "Ajouter une entité",
+    "nameFr": "Nom en français",
+    "nameAr": "Nom en arabe",
+    "nameEn": "Nom en anglais",
+    "add": "Ajouter",
+    "added": "Entité ajoutée.",
+    "edit": "Modifier {name}",
+    "save": "Enregistrer",
+    "saved": "Entité enregistrée."
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "intro": "Une personne apparaît ici après sa première connexion. Son rôle se gère dans Keycloak.",
+    "name": "Nom",
+    "email": "Adresse électronique",
+    "role": "Rôle",
+    "entity": "Entité",
+    "entityOf": "Entité de {name}",
+    "noEntity": "Aucune entité",
+    "toAttach": "À rattacher",
+    "save": "Enregistrer",
+    "saved": "Rattachement enregistré."
+  },
+  "form": {
+    "required": "Ce champ est obligatoire.",
+    "tooLong": "Ce texte dépasse {max, plural, one {{n} caractère} other {{n} caractères}}. Raccourcissez-le.",
+    "failures": {
+      "invalid": "Les informations envoyées ne sont pas valides. Vérifiez-les, puis recommencez.",
+      "unauthorized": "Votre session n’est plus valable. Reconnectez-vous dans un autre onglet, puis envoyez à nouveau.",
+      "forbidden": "Votre compte ne dispose pas des droits nécessaires pour cette action.",
+      "notFound": "Cet élément n’existe pas ou ne vous est plus accessible.",
+      "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
+      "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
+    }
   }
 }

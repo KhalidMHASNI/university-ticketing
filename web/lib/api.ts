@@ -11,6 +11,13 @@ type Schemas = components["schemas"];
 export type User = Schemas["User"];
 export type Role = Schemas["Role"];
 export type Entity = Schemas["Entity"];
+export type Person = Schemas["Person"];
+export type Status = Schemas["Status"];
+export type Priority = Schemas["Priority"];
+export type TicketPage = Schemas["TicketPage"];
+export type TicketDetail = Schemas["TicketDetail"];
+export type Message = Schemas["Message"];
+export type HistoryEntry = Schemas["HistoryEntry"];
 
 const failures = {
   400: "invalid",
@@ -25,10 +32,19 @@ export type Failure = (typeof failures)[keyof typeof failures] | "unavailable";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure };
 
-/** Calls the API as the signed-in user. Without a session, sends the user to the sign-in page. */
-export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<Result<T>> {
+export interface Write {
+  method: "POST" | "PUT";
+  body: unknown;
+}
+
+/** Calls the API as the signed-in user. Without a session, a page sends the user to the sign-in page. */
+export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
   const tokens = await readTokens(await headers());
-  if (!tokens) return redirect({ href: "/", locale: await getLocale() });
+  if (!tokens) {
+    // A redirect would throw away what the user typed
+    if (init) return { ok: false, failure: "unauthorized" };
+    return redirect({ href: "/", locale: await getLocale() });
+  }
 
   try {
     const response = await fetch(env("API_URL") + path, {
@@ -50,3 +66,4 @@ export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body
 
 /** Cached for one request, so that the layout and the page share a single call. */
 export const getMe = cache(() => api<User>("/api/me"));
+export const getTicket = cache((number: string) => api<TicketDetail>(`/api/tickets/${number}`));

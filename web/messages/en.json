@@ -36,14 +36,29 @@
     "noEntityText": "An administrator of the digitalisation unit has to attach it to your faculty, school or service. You can then open tickets and see those of your entity."
   },
   "roles": {
-    "REQUESTER": { "name": "Requester", "text": "You open tickets for your entity and follow their progress." },
-    "AGENT": { "name": "Agent", "text": "You handle tickets from every entity." },
-    "ADMIN": { "name": "Administrator", "text": "You handle tickets and manage entities and users." }
+    "REQUESTER": {
+      "name": "Requester",
+      "text": "You open tickets for your entity and follow their progress."
+    },
+    "AGENT": {
+      "name": "Agent",
+      "text": "You handle tickets from every entity."
+    },
+    "ADMIN": {
+      "name": "Administrator",
+      "text": "You handle tickets and manage entities and users."
+    }
   },
   "failures": {
     "retry": "Try again",
-    "invalid": { "title": "Invalid request", "text": "Check what you entered, then try again." },
-    "unauthorized": { "title": "Your session is no longer valid", "text": "Sign in again to continue." },
+    "invalid": {
+      "title": "Invalid request",
+      "text": "Check what you entered, then try again."
+    },
+    "unauthorized": {
+      "title": "Your session is no longer valid",
+      "text": "Sign in again to continue."
+    },
     "forbidden": {
       "title": "Access denied",
       "text": "Your account does not have the rights for this. If you need them, ask an administrator of the digitalisation unit."
@@ -65,5 +80,146 @@
       "text": "The page could not be displayed. Try again; if it keeps failing, contact the digitalisation unit."
     },
     "backHome": "Back to home"
+  },
+  "tickets": {
+    "title": "Tickets",
+    "count": "{count, plural, one {{n} ticket} other {{n} tickets}}",
+    "number": "No.",
+    "subject": "Subject",
+    "status": "Status",
+    "priority": "Priority",
+    "category": "Category",
+    "entity": "Entity",
+    "requester": "Requester",
+    "assignee": "Assigned to",
+    "nobody": "Nobody",
+    "created": "Created",
+    "updated": "Updated",
+    "filters": "Filter tickets",
+    "all": "All",
+    "allEntities": "All",
+    "filter": "Filter",
+    "clear": "Clear filters",
+    "noMatch": "No ticket matches these filters.",
+    "noneYet": "Your entity has no tickets yet.",
+    "none": "No tickets at the moment.",
+    "beyond": "This page does not exist, or no longer does.",
+    "firstPage": "Go to the first page",
+    "pages": "Pages",
+    "page": "Page {page} of {total}",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "newTicket": {
+    "title": "New ticket",
+    "for": "This ticket will be opened for: {entity}",
+    "choose": "Choose a category",
+    "subjectHint": "The problem or need in one sentence, 150 characters at most.",
+    "description": "Description",
+    "descriptionHint": "What happens, since when, and on which device or service. Never give a password.",
+    "submit": "Open the ticket"
+  },
+  "ticket": {
+    "title": "Ticket no. {number}",
+    "description": "Description",
+    "messages": "Messages",
+    "noMessages": "No messages yet.",
+    "note": "Internal note, hidden from the requester",
+    "reply": "Reply",
+    "replyText": "Your reply",
+    "replyHintAgent": "The requester and their entity will see it.",
+    "replyHintRequester": "The digitalisation unit and your entity will see it.",
+    "sendToRequester": "Send to the requester",
+    "sendToUnit": "Send to the unit",
+    "replySent": "Reply sent.",
+    "addNote": "Write an internal note",
+    "noteText": "Internal note",
+    "noteHint": "Only the digitalisation unit will see it. The requester is not told about it.",
+    "saveNote": "Save the internal note",
+    "noteSaved": "Internal note saved.",
+    "closed": "This ticket is closed and takes no more messages.",
+    "move": "Change the status",
+    "moved": "Status changed.",
+    "reopen": "Reopen the ticket",
+    "close": "Close the ticket",
+    "closeWarning": "A closed ticket cannot be reopened and takes no more messages.",
+    "assign": "Assign the ticket",
+    "assignSubmit": "Assign",
+    "take": "Assign it to me",
+    "assigned": "Assignment saved.",
+    "history": "History"
+  },
+  "moves": {
+    "NEW": "Move back to new",
+    "IN_PROGRESS": "Move to in progress",
+    "WAITING": "Wait for the requester",
+    "RESOLVED": "Mark as resolved",
+    "CLOSED": "Close for good"
+  },
+  "statuses": {
+    "NEW": "New",
+    "IN_PROGRESS": "In progress",
+    "WAITING": "Waiting for the requester",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
+  },
+  "priorities": {
+    "LOW": "Low",
+    "NORMAL": "Normal",
+    "HIGH": "High",
+    "URGENT": "Urgent"
+  },
+  "categories": {
+    "ACCOUNT": "Account and access",
+    "NETWORK": "Network and internet",
+    "HARDWARE": "Hardware",
+    "SOFTWARE": "Software",
+    "WEBSITE": "Website",
+    "OTHER": "Other"
+  },
+  "history": {
+    "CREATED": "{actor} opened the ticket.",
+    "STATUS": "{actor} changed the status from “{from}” to “{to}”.",
+    "ASSIGNEE": "{actor} assigned the ticket to {to}.",
+    "UNASSIGNED": "{actor} unassigned {from}."
+  },
+  "entities": {
+    "title": "Entities",
+    "intro": "Faculties, schools and services that can open tickets.",
+    "none": "No entities. Add the first one so that users can be attached to it.",
+    "new": "Add an entity",
+    "nameFr": "Name in French",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "add": "Add",
+    "added": "Entity added.",
+    "edit": "Edit {name}",
+    "save": "Save",
+    "saved": "Entity saved."
+  },
+  "users": {
+    "title": "Users",
+    "intro": "People appear here after they first sign in. Their role is managed in Keycloak.",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "entity": "Entity",
+    "entityOf": "Entity of {name}",
+    "noEntity": "No entity",
+    "toAttach": "To be attached",
+    "save": "Save",
+    "saved": "Attachment to the entity saved."
+  },
+  "form": {
+    "required": "This field is required.",
+    "tooLong": "This text is over {max, plural, one {{n} character} other {{n} characters}}. Shorten it.",
+    "failures": {
+      "invalid": "What was sent is not valid. Check it, then try again.",
+      "unauthorized": "Your session is no longer valid. Sign in again in another tab, then send this again.",
+      "forbidden": "Your account does not have the rights for this action.",
+      "notFound": "This item does not exist or is no longer available to you.",
+      "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
+      "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
+    }
   }
 }

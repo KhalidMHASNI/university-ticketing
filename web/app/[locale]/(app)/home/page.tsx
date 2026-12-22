@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
+import { NoEntityNotice } from "@/components/no-entity-notice";
 import { getMe } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
+import { isolate } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("home");
@@ -18,14 +20,10 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="text-3xl font-bold text-carbon">
-        {/* The two characters isolate a name written in the other direction, as <bdi> does */}
-        {t("home.greeting", { name: `\u2068${name}\u2069` })}
+        {t("home.greeting", { name: isolate(name) })}
       </h1>
       {role === "REQUESTER" && !entity && (
-        <section className="mt-6 border-s-4 border-carbon bg-copy-yellow px-4 py-3">
-          <h2 className="font-bold">{t("home.noEntityTitle")}</h2>
-          <p className="mt-1 max-w-[75ch]">{t("home.noEntityText")}</p>
-        </section>
+        <NoEntityNotice />
       )}
       <dl className="fields mt-6 md:auto-cols-fr md:grid-flow-col">
         <div>

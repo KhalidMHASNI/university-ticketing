@@ -1,0 +1,151 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
+
+const FormContext = createContext<FormState>(emptyForm);
+
+interface ActionFormProps {
+  action: FormAction;
+  /** Said after a success that stays on the page */
+  done?: string;
+  /** An inactive form is hidden, unless it still holds something that was typed and not sent */
+  active?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+/** A form for a server action. It tells the outcome, and after a problem keeps what was typed. */
+export function ActionForm({ action, done, active = true, className, children }: ActionFormProps) {
+  const t = useTranslations("form.failures");
+  // On the server the action itself, which is what makes the form work without JavaScript
+  const [state, dispatch] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
+  const outcome = useRef<HTMLDivElement>(null);
+  // The attempt during which something was typed: a new attempt means that it was sent
+  const [typedIn, setTypedIn] = useState<number>();
+
+  useEffect(() => {
+    if (state.attempt === 0) return;
+    const invalidField = outcome.current?.closest("form")?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (invalidField ?? outcome.current)?.focus();
+  }, [state]);
+
+  if (!active && !state.failure && typedIn !== state.attempt) return null;
+  return (
+    // noValidate: the browser's own messages are in its language, not in the page's
+    <form action={dispatch} onInput={() => setTypedIn(state.attempt)} noValidate className={className}>
+      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full">
+        {state.failure && (
+          <p className="mb-3 border-s-4 border-danger ps-3 font-semibold text-danger">{t(state.failure)}</p>
+        )}
+        {state.done && <p className="mb-3 border-s-4 border-resolved ps-3 font-semibold text-resolved">{done}</p>}
+      </div>
+      <FormContext value={state}>{children}</FormContext>
+    </form>
+  );
+}
+
+/** Folded away at first, and open once there is an outcome: without JavaScript an error in it would stay hidden. */
+export function FormDetails({ summary, className, children }: { summary: string; className?: string; children: ReactNode }) {
+  const { attempt } = useContext(FormContext);
+  return (
+    <details open={attempt > 0}>
+      <summary className={`cursor-pointer py-1 ${className}`}>{summary}</summary>
+      {children}
+    </details>
+  );
+}
+
+function useField(name: string, hint?: string) {
+  const t = useTranslations("form");
+  const { attempt, errors, values } = useContext(FormContext);
+  const id = useId();
+  const error = errors[name];
+  return {
+    attempt,
+    typed: values[name],
+    attributes: {
+      id,
+      name,
+      "aria-invalid": error ? true : undefined,
+      "aria-describedby": error || hint ? `${id}-help` : undefined,
+    },
+    help: (error || hint) && (
+      <p id={`${id}-help`} className="mb-1 text-sm">
+        {hint}{" "}
+        {error && (
+          <strong className="block text-danger">{t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
+        )}
+      </p>
+    ),
+  };
+}
+
+interface TextFieldProps {
+  name: string;
+  label: string;
+  hint?: string;
+  value?: string;
+  rows?: number;
+  lang?: string;
+}
+
+export function TextField({ name, label, hint, value, rows, lang }: TextFieldProps) {
+  const { typed, attributes, help } = useField(name, hint);
+  // React empties the form when the answer arrives, together with anything typed in the meantime
+  const { pending } = useFormStatus();
+  const Control = rows ? "textarea" : "input";
+  return (
+    <div>
+      <label htmlFor={attributes.id} className="font-semibold">
+        {label}
+      </label>
+      {help}
+      <Control {...attributes} rows={rows} lang={lang} dir="auto" required readOnly={pending} defaultValue={typed ?? value} className="field" />
+    </div>
+  );
+}
+
+interface SelectFieldProps {
+  name: string;
+  label: string;
+  /** For a label that the column of a table already shows */
+  labelHidden?: boolean;
+  value?: string;
+  required?: boolean;
+  options: { value: string; label: string }[];
+}
+
+export function SelectField({ name, label, labelHidden, value = "", required, options }: SelectFieldProps) {
+  const { attempt, typed = value, attributes, help } = useField(name);
+  return (
+    <div className="min-w-0 grow basis-40">
+      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "font-semibold"}>
+        {label}
+      </label>
+      {help}
+      {/* key: React resets the form after an action, and a <select> goes back to its very first value otherwise */}
+      <select key={`${attempt} ${value}`} {...attributes} required={required} defaultValue={typed} className="field">
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+interface SubmitButtonProps {
+  name?: string;
+  value?: string;
+  className?: string;
+  children: ReactNode;
+}
+
+export function SubmitButton({ className = "button", ...props }: SubmitButtonProps) {
+  const { pending } = useFormStatus();
+  return <button {...props} disabled={pending} className={`${className} disabled:cursor-wait disabled:opacity-60`} />;
+}

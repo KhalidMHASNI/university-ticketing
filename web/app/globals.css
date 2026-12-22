@@ -12,6 +12,7 @@
   --color-copy-yellow: #f8e9a6;
   --color-copy-pink: #f6cfd6;
   --color-danger: #a01c2c;
+  --color-resolved: #1c6040;
 }
 
 @layer base {
@@ -28,6 +29,61 @@
 
 @utility button {
   @apply inline-flex min-h-11 cursor-pointer items-center rounded-sm bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep;
+}
+
+@utility button-secondary {
+  @apply inline-flex min-h-11 cursor-pointer items-center rounded-sm border-2 border-carbon bg-white px-4 font-semibold text-carbon hover:bg-desk;
+}
+
+/* What users wrote: as they typed it, each line in its own direction, long words cut rather than overflowing */
+@utility user-text {
+  @apply whitespace-pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+@utility field {
+  @apply block min-h-11 w-full rounded-sm border border-muted bg-white px-3 py-2;
+  &[aria-invalid="true"] {
+    @apply border-2 border-danger;
+  }
+}
+
+/* The yellow copy of the form, which stays in the office: only ever for internal notes on a ticket. */
+@utility internal-note {
+  @apply border-2 border-dashed border-ink bg-copy-yellow p-4;
+}
+
+/* Rows on a wide screen, stacked cells with their labels on a narrow one.
+   Fixed layout: the columns have their set widths, so a word is only cut when it is longer than its column. */
+@utility data-table {
+  @apply w-full table-fixed wrap-break-word;
+  & th {
+    @apply border-b-2 border-carbon px-3 py-2 text-start text-sm font-semibold text-muted;
+  }
+  & td {
+    @apply border-b border-line px-3 py-2.5 align-top;
+  }
+  @media (width < 64rem) {
+    &,
+    & tbody,
+    & td {
+      @apply block;
+    }
+    & thead {
+      @apply sr-only;
+    }
+    & tr {
+      @apply flex flex-wrap gap-x-5 border-b border-line py-3;
+    }
+    & td {
+      @apply max-w-full border-0 px-0 py-0.5;
+    }
+    & td[data-label]::before {
+      @apply me-2 text-sm text-muted;
+      content: attr(data-label);
+    }
+  }
 }
 
 /* The boxed fields of a paper form, on a <dl> with one <div> per field */
