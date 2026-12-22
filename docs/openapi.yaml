@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  title: University ticketing API
+  version: 1.0.0
+  license: { name: MIT, identifier: MIT }
+  description: |
+    Every operation needs a Keycloak access token. Errors are `application/problem+json` (RFC 9457).
+
+    Roles come from the token's `realm_access.roles`: `requester`, `agent`, `admin`.
+    The highest one wins; a token with none of them gets 403 everywhere.
+
+    A requester only sees tickets of their own entity. Anything else answers 404, not 403,
+    so that ticket numbers of other entities are not revealed.
+servers:
+  - url: http://localhost:8080
+security:
+  - keycloak: []
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: The signed-in user. Creates or refreshes their profile from the token.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/entities:
+    get:
+      operationId: listEntities
+      summary: All entities, ordered by French name. Any role.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Entity" } } } }
+    post:
+      operationId: createEntity
+      summary: Admin only.
+      requestBody: { $ref: "#/components/requestBodies/Entity" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/entities/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: updateEntity
+      summary: Admin only.
+      requestBody: { $ref: "#/components/requestBodies/Entity" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/users:
+    get:
+      operationId: listUsers
+      summary: Everyone who has signed in, ordered by name. Admin only.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/users/{id}/entity:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setUserEntity
+      summary: Attach a user to an entity, or detach with null. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entityId]
+              properties: { entityId: { type: [string, "null"], format: uuid } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/agents:
+    get:
+      operationId: listAgents
+      summary: Users who can be assigned a ticket (role agent or admin at last sign-in). Agent and admin only.
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Person" } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/tickets:
+    get:
+      operationId: listTickets
+      summary: Tickets the caller may see, last updated first, 20 per page.
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/Status" } }
+        - { name: entityId, in: query, description: Ignored for requesters., schema: { type: string, format: uuid } }
+        - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: OK. A requester without an entity gets an empty page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createTicket
+      summary: Open a ticket for the caller's entity. Requesters attached to an entity only; others get 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, priority, subject, description]
+              properties:
+                category: { $ref: "#/components/schemas/Category" }
+                priority: { $ref: "#/components/schemas/Priority" }
+                subject: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+                description: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    get:
+      operationId: getTicket
+      summary: One ticket with its messages and history.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/messages:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    post:
+      operationId: addMessage
+      summary: Reply, or write an internal note (agent and admin only, 403 for a requester).
+      description: |
+        A requester's reply to a WAITING ticket moves it to IN_PROGRESS in the same transaction.
+        A CLOSED ticket takes no more messages (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+                internal: { type: boolean, default: false }
+      responses:
+        "200": { description: The updated ticket, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/status:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    put:
+      operationId: setTicketStatus
+      summary: Move the ticket. Allowed moves are listed in `Ticket.allowedStatuses`.
+      description: |
+        Agent and admin: NEW to IN_PROGRESS; IN_PROGRESS to WAITING or RESOLVED; WAITING to IN_PROGRESS;
+        RESOLVED to CLOSED or IN_PROGRESS. Requester: RESOLVED to IN_PROGRESS (reopen).
+        Any other move, including to the current status, is 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties: { status: { $ref: "#/components/schemas/Status" } }
+      responses:
+        "200": { description: The updated ticket, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/assignee:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    put:
+      operationId: setTicketAssignee
+      summary: Assign, or unassign with null. Agent and admin only. Does not change the status.
+      description: The assignee must be in `/api/agents` (400 otherwise). A CLOSED ticket cannot be reassigned (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigneeId]
+              properties: { assigneeId: { type: [string, "null"], format: uuid } }
+      responses:
+        "200": { description: The updated ticket, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    keycloak: { type: openIdConnect, openIdConnectUrl: http://localhost:8081/realms/ticketing/.well-known/openid-configuration }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    number: { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
+  requestBodies:
+    Entity:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [nameFr, nameAr, nameEn]
+            properties:
+              nameFr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+              nameAr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+              nameEn: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+  responses:
+    Problem:
+      description: Error
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    Role: { type: string, enum: [REQUESTER, AGENT, ADMIN] }
+    Status: { type: string, enum: [NEW, IN_PROGRESS, WAITING, RESOLVED, CLOSED] }
+    Priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+    Category: { type: string, enum: [ACCOUNT, NETWORK, HARDWARE, SOFTWARE, WEBSITE, OTHER] }
+    Entity:
+      type: object
+      required: [id, nameFr, nameAr, nameEn]
+      properties:
+        id: { type: string, format: uuid }
+        nameFr: { type: string }
+        nameAr: { type: string }
+        nameEn: { type: string }
+    Person:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid, description: The Keycloak subject. }
+        name: { type: string }
+    User:
+      type: object
+      required: [id, name, email, role, entity]
+      properties:
+        id: { type: string, format: uuid, description: The Keycloak subject. }
+        name: { type: string }
+        email: { type: [string, "null"] }
+        role: { $ref: "#/components/schemas/Role" }
+        entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
+    Ticket:
+      type: object
+      required: [number, entity, category, priority, status, subject, requester, assignee, createdAt, updatedAt]
+      properties:
+        number: { type: integer, format: int64 }
+        entity: { $ref: "#/components/schemas/Entity" }
+        category: { $ref: "#/components/schemas/Category" }
+        priority: { $ref: "#/components/schemas/Priority" }
+        status: { $ref: "#/components/schemas/Status" }
+        subject: { type: string }
+        requester: { $ref: "#/components/schemas/Person" }
+        assignee: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, description: "Not changed by an internal note, which requesters must not notice." }
+    TicketPage:
+      type: object
+      required: [items, page, totalPages, totalItems]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Ticket" } }
+        page: { type: integer }
+        totalPages: { type: integer }
+        totalItems: { type: integer, format: int64 }
+    TicketDetail:
+      allOf:
+        - $ref: "#/components/schemas/Ticket"
+        - type: object
+          required: [description, allowedStatuses, messages, history]
+          properties:
+            description: { type: string }
+            allowedStatuses:
+              type: array
+              description: Statuses the caller may move this ticket to now.
+              items: { $ref: "#/components/schemas/Status" }
+            messages: { type: array, description: Oldest first. Internal notes are left out for requesters., items: { $ref: "#/components/schemas/Message" } }
+            history: { type: array, description: Oldest first., items: { $ref: "#/components/schemas/HistoryEntry" } }
+    Message:
+      type: object
+      required: [id, author, body, internal, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { $ref: "#/components/schemas/Person" }
+        body: { type: string }
+        internal: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    HistoryEntry:
+      type: object
+      required: [id, actor, type, from, to, at]
+      properties:
+        id: { type: integer, format: int64 }
+        actor: { $ref: "#/components/schemas/Person" }
+        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE] }
+        from: { type: [string, "null"], description: "Previous status, or previous assignee's name." }
+        to: { type: [string, "null"], description: "New status, or new assignee's name." }
+        at: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

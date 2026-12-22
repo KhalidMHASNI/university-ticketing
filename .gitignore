@@ -1,0 +1,11 @@
+.env
+.env.local
+node_modules/
+.next/
+target/
+*.log
+*.tsbuildinfo
+.idea/
+.vscode/
+.DS_Store
+k8s/**/secret.env
