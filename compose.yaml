@@ -1,0 +1,75 @@
+# Development: PostgreSQL and Keycloak. First run: see README.md
+# Passwords, the client secret and the realm file are only read when the volume is empty.
+# To apply a change to them: docker compose down -v, which also deletes all local data.
+name: university-ticketing
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    ports: ["127.0.0.1:5433:5432"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see README.md}
+      TICKETING_DB_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?see README.md}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?see README.md}
+    configs:
+      - source: databases
+        target: /docker-entrypoint-initdb.d/databases.sql
+    volumes:
+      # From 18 on the image keeps its data in a version subfolder, so the volume is the parent, not .../data
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # -h: the temporary server that runs the init script listens on the socket only and must not count as healthy
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    ports: ["127.0.0.1:8081:8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?see README.md}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?see README.md}
+      # Fixed, so that the issuer in tokens does not depend on the address a request came in on
+      KC_HOSTNAME: http://localhost:8081
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders in keycloak/ticketing-realm.json, inserted as raw text: avoid " and \ in these two,
+      # and $$ or ${ in any Keycloak password
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?see README.md}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?see README.md}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    # Keycloak sizes its heap from this; without it, from all the memory Docker has
+    mem_limit: 1g
+    healthcheck:
+      # The image has no curl
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 5s
+      start_period: 120s
+      retries: 5
+
+configs:
+  # Runs once, on an empty volume
+  databases:
+    content: |
+      \getenv ticketing_password TICKETING_DB_PASSWORD
+      \getenv keycloak_password KEYCLOAK_DB_PASSWORD
+      CREATE USER ticketing PASSWORD :'ticketing_password';
+      CREATE USER keycloak PASSWORD :'keycloak_password';
+      CREATE DATABASE ticketing OWNER ticketing;
+      CREATE DATABASE keycloak OWNER keycloak;
+      -- By default every user may connect to every database
+      REVOKE ALL ON DATABASE ticketing, keycloak FROM PUBLIC;
+
+volumes:
+  postgres:
