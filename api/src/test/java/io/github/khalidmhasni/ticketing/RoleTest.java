@@ -14,25 +14,33 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 
 class RoleTest extends ApiTest {
 
-    /** The allowed calls answer 200, or 400 because the body is empty: both are past the role check. */
+    /** The allowed calls answer 200, or 400 for the empty body, or 404 for the missing ticket: all are past the role check. */
     @ParameterizedTest
     @CsvSource({
-            "GET,  /api/me,                requester agent admin",
-            "GET,  /api/entities,          requester agent admin",
-            "POST, /api/entities,          admin",
-            "PUT,  /api/entities/{id},     admin",
-            "GET,  /api/users,             admin",
-            "PUT,  /api/users/{id}/entity, admin",
-            "GET,  /api/agents,            agent admin",
+            "GET,  /api/me,                     requester agent admin",
+            "GET,  /api/entities,               requester agent admin",
+            "POST, /api/entities,               admin",
+            "PUT,  /api/entities/{id},          admin",
+            "GET,  /api/users,                  admin",
+            "PUT,  /api/users/{id}/entity,      admin",
+            "GET,  /api/agents,                 agent admin",
+            "GET,  /api/tickets,                requester agent admin",
+            "POST, /api/tickets,                requester",
+            "GET,  /api/tickets/0,              requester agent admin",
+            "POST, /api/tickets/0/messages,     requester agent admin",
+            "PUT,  /api/tickets/0/status,       requester agent admin",
+            "PUT,  /api/tickets/0/assignee,     agent admin",
     })
     void endpointIsOpenToTheseRolesOnly(String method, String path, String allowed) {
         for (var role : List.of("requester", "agent", "admin", "offline_access")) {
             var token = KEYCLOAK.token(UUID.randomUUID(), "Role Test", role);
             var body = method.equals("GET") ? null : "{}";
-            var response = call(HttpMethod.valueOf(method), path.replace("{id}", UUID.randomUUID().toString()), token, body);
+            var target = path.replace("{id}", UUID.randomUUID().toString());
+            var response = call(HttpMethod.valueOf(method), target, token, body);
 
             if (List.of(allowed.split(" ")).contains(role)) {
-                response.expectStatus().value(status -> assertThat(status).as(role).isEqualTo(body == null ? 200 : 400));
+                response.expectStatus().value(status -> assertThat(status).as(role)
+                        .isIn(body == null ? List.of(200, 404) : List.of(400)));
             } else {
                 expectProblem(response, FORBIDDEN);
             }

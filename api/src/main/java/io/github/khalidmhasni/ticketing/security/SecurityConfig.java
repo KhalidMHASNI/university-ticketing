@@ -50,6 +50,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
                         .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
+                        .requestMatchers("/api/tickets/*/assignee").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers("/api/tickets/**").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter()))

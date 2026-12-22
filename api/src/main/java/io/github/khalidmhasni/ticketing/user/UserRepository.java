@@ -52,7 +52,8 @@ public class UserRepository {
         return jdbc.sql(SELECT_USER + "ORDER BY u.name, u.id").query(UserRepository::toUser).list();
     }
 
-    List<Person> findAgents() {
+    /** Users who can be assigned a ticket. */
+    public List<Person> findAgents() {
         return jdbc.sql("SELECT id, name FROM app_user WHERE role IN ('AGENT', 'ADMIN') ORDER BY name, id")
                 .query(Person.class)
                 .list();

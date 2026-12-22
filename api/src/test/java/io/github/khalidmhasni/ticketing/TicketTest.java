@@ -1,0 +1,431 @@
+package io.github.khalidmhasni.ticketing;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
+/** Each test has its own entity, so the tickets of the other tests do not get in its way. */
+class TicketTest extends ApiTest {
+
+    private static final String PRINTER = """
+            {"category": "HARDWARE", "priority": "HIGH", "subject": "Imprimante en panne",
+             "description": "  الطابعة لا تعمل\\n<b>2e étage</b> 🖨  "}""";
+    private static final long MISSING = 0;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Autowired
+    private TransactionTemplate transaction;
+
+    private final UUID agentId = UUID.randomUUID();
+    private final String agent = KEYCLOAK.token(agentId, "Karim", "agent");
+    private final UUID requesterId = UUID.randomUUID();
+    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private UUID entity;
+
+    @BeforeEach
+    void signIn() {
+        entity = newEntity();
+        get("/api/me", agent).expectStatus().isOk();
+        attach(requesterId, requester, entity);
+    }
+
+    @Test
+    void ticketLivesFromNewToClosed() {
+        var created = json(post("/api/tickets", requester, PRINTER));
+        var number = created.get("number").asLong();
+        assertThat(created.get("description").asString()).isEqualTo("  الطابعة لا تعمل\n<b>2e étage</b> 🖨  ");
+        assertThat(created.get("subject").asString()).isEqualTo("Imprimante en panne");
+        assertThat(created.get("category").asString()).isEqualTo("HARDWARE");
+        assertThat(created.get("priority").asString()).isEqualTo("HIGH");
+        assertThat(created.get("status").asString()).isEqualTo("NEW");
+        assertThat(created.get("entity").get("id").asString()).isEqualTo(entity.toString());
+        assertThat(created.get("requester").get("name").asString()).isEqualTo("Amina");
+        assertThat(created.get("assignee").isNull()).isTrue();
+        assertThat(created.get("allowedStatuses")).isEmpty();
+        assertThat(created.get("updatedAt")).isEqualTo(created.get("createdAt"));
+
+        var assigned = json(assign(number, agent, agentId));
+        assertThat(assigned.get("assignee").get("id").asString()).isEqualTo(agentId.toString());
+        assertThat(updatedAt(assigned)).isAfter(updatedAt(created));
+        var started = json(move(number, agent, "IN_PROGRESS"));
+        assertThat(updatedAt(started)).isAfter(updatedAt(assigned));
+        reply(number, agent, "Quel étage ?").expectStatus().isOk()
+                .expectBody().jsonPath("$.messages[0].internal").isEqualTo(false);
+        move(number, agent, "WAITING").expectStatus().isOk();
+        reply(number, requester, "Le 2e").expectStatus().isOk()
+                .expectBody().jsonPath("$.status").isEqualTo("IN_PROGRESS");
+        move(number, agent, "RESOLVED").expectStatus().isOk();
+        move(number, requester, "IN_PROGRESS").expectStatus().isOk();
+        move(number, agent, "RESOLVED").expectStatus().isOk();
+        move(number, agent, "CLOSED").expectStatus().isOk();
+
+        expectProblem(reply(number, requester, "Merci"), CONFLICT);
+        expectProblem(note(number, agent, "Fin"), CONFLICT);
+        expectProblem(assign(number, agent, null), CONFLICT);
+
+        var ticket = json(get(path(number), requester));
+        assertThat(ticket.get("messages").valueStream().map(message ->
+                message.get("author").get("name").asString() + ": " + message.get("body").asString()))
+                .containsExactly("Karim: Quel étage ?", "Amina: Le 2e");
+        assertThat(history(ticket)).containsExactly(
+                "Amina CREATED null NEW",
+                "Karim ASSIGNEE null Karim",
+                "Karim STATUS NEW IN_PROGRESS",
+                "Karim STATUS IN_PROGRESS WAITING",
+                "Amina STATUS WAITING IN_PROGRESS",
+                "Karim STATUS IN_PROGRESS RESOLVED",
+                "Amina STATUS RESOLVED IN_PROGRESS",
+                "Karim STATUS IN_PROGRESS RESOLVED",
+                "Karim STATUS RESOLVED CLOSED");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "requester, NEW,         ''",
+            "requester, IN_PROGRESS, ''",
+            "requester, WAITING,     ''",
+            "requester, RESOLVED,    IN_PROGRESS",
+            "requester, CLOSED,      ''",
+            "agent,     NEW,         IN_PROGRESS",
+            "agent,     IN_PROGRESS, WAITING RESOLVED",
+            "agent,     WAITING,     IN_PROGRESS",
+            "agent,     RESOLVED,    CLOSED IN_PROGRESS",
+            "agent,     CLOSED,      ''",
+    })
+    void onlyTheseMovesAreAllowed(String role, String from, String allowed) {
+        var token = role.equals("agent") ? agent : requester;
+        var number = create();
+        for (var to : List.of("NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED")) {
+            forceStatus(number, from);
+            assertThat(json(get(path(number), token)).get("allowedStatuses").valueStream().map(JsonNode::asString))
+                    .containsExactlyInAnyOrder(allowed.isEmpty() ? new String[0] : allowed.split(" "));
+
+            var response = move(number, token, to);
+            if (Arrays.asList(allowed.split(" ")).contains(to)) {
+                response.expectStatus().isOk().expectBody().jsonPath("$.status").isEqualTo(to);
+            } else {
+                expectProblem(response, CONFLICT);
+            }
+        }
+    }
+
+    @Test
+    void ticketsBelongToTheEntity() {
+        var number = create();
+        var colleague = attachedRequester(entity);
+        get(path(number), colleague).expectStatus().isOk();
+        reply(number, colleague, "Moi aussi").expectStatus().isOk();
+
+        attach(requesterId, requester, newEntity());
+        expectInvisible(number, requester);
+
+        attach(requesterId, requester, null);
+        expectInvisible(number, requester);
+        expectProblem(post("/api/tickets", requester, PRINTER), FORBIDDEN);
+    }
+
+    /** Refusals are the same for a ticket of another entity and for one that does not exist. */
+    private void expectInvisible(long number, String token) {
+        assertThat(json(get("/api/tickets", token)).get("totalItems").asLong()).isZero();
+        assertThat(json(get("/api/tickets?entityId=" + entity, token)).get("items")).isEmpty();
+        for (var target : List.of(number, MISSING)) {
+            expectProblem(get(path(target), token), NOT_FOUND);
+            expectProblem(reply(target, token, "Bonjour"), NOT_FOUND);
+            expectProblem(move(target, token, "IN_PROGRESS"), NOT_FOUND);
+            expectProblem(note(target, token, "Bonjour"), FORBIDDEN);
+            expectProblem(assign(target, token, agentId), FORBIDDEN);
+        }
+    }
+
+    @Test
+    void requesterCannotNoticeInternalNotes() {
+        var number = create();
+        create();
+        // The status in which a public reply from the requester would move the ticket
+        forceStatus(number, "WAITING");
+        var ticket = json(get(path(number), requester));
+        var list = json(get("/api/tickets", requester));
+
+        note(number, agent, "Encore eux").expectStatus().isOk()
+                .expectBody().jsonPath("$.messages[0].internal").isEqualTo(true);
+
+        assertThat(json(get(path(number), requester))).isEqualTo(ticket);
+        assertThat(json(get("/api/tickets", requester))).isEqualTo(list);
+        expectProblem(note(number, requester, "Et moi ?"), FORBIDDEN);
+        assertThat(json(get(path(number), agent)).get("messages")).hasSize(1);
+    }
+
+    @Test
+    void replyFromAnAgentLeavesAWaitingTicketWaiting() {
+        var number = create();
+        forceStatus(number, "WAITING");
+
+        var ticket = json(reply(number, agent, "Une précision"));
+
+        assertThat(ticket.get("status").asString()).isEqualTo("WAITING");
+        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW");
+    }
+
+    @Test
+    void strangerIsRefusedWithoutWaitingForTheLock() {
+        var number = create();
+        var stranger = attachedRequester(newEntity());
+
+        transaction.executeWithoutResult(status -> {
+            jdbc.sql("SELECT number FROM ticket WHERE number = ? FOR UPDATE").param(number)
+                    .query(Long.class).single();
+            // The time limit only matters on failure: the request would wait for this transaction, which waits for it.
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+                expectProblem(reply(number, stranger, "Bonjour"), NOT_FOUND);
+                expectProblem(move(number, stranger, "IN_PROGRESS"), NOT_FOUND);
+            });
+        });
+    }
+
+    @Test
+    void publicReplyBringsTheTicketToTheTop() {
+        var first = create();
+        var second = create();
+        assertThat(numbers(get("/api/tickets", requester))).containsExactly(second, first);
+
+        reply(first, agent, "Bonjour").expectStatus().isOk();
+        assertThat(numbers(get("/api/tickets", requester))).containsExactly(first, second);
+    }
+
+    @Test
+    void listHasPagesOfTwentyWithAStableOrder() {
+        var expected = new ArrayList<>(IntStream.range(0, 25).mapToObj(i -> create()).toList());
+        Collections.reverse(expected);
+        jdbc.sql("UPDATE ticket SET updated_at = now() WHERE entity_id = ?").param(entity).update();
+
+        var pages = Stream.of(0, 1, 2, Integer.MAX_VALUE)
+                .map(page -> json(get("/api/tickets?page=" + page, requester))).toList();
+
+        assertThat(pages).allSatisfy(page -> {
+            assertThat(page.get("totalItems").asLong()).isEqualTo(25);
+            assertThat(page.get("totalPages").asInt()).isEqualTo(2);
+        });
+        assertThat(pages.stream().map(page -> page.get("page").asInt())).containsExactly(0, 1, 2, Integer.MAX_VALUE);
+        assertThat(pages.stream().map(page -> page.get("items").size())).containsExactly(20, 5, 0, 0);
+        assertThat(pages.stream().flatMap(page -> page.get("items").valueStream())
+                .map(ticket -> ticket.get("number").asLong())).isEqualTo(expected);
+    }
+
+    @Test
+    void agentFiltersByEntityAndStatus() {
+        var waiting = create();
+        var untouched = create();
+        forceStatus(waiting, "WAITING");
+        var other = newEntity();
+        var otherTicket = create(attachedRequester(other));
+
+        assertThat(numbers(get("/api/tickets?entityId=" + entity, agent))).containsExactly(untouched, waiting);
+        for (var filtered : List.of(json(get("/api/tickets?status=WAITING&entityId=" + entity, agent)),
+                json(get("/api/tickets?status=WAITING", requester)))) {
+            assertThat(numbers(filtered)).containsExactly(waiting);
+            assertThat(filtered.get("totalItems").asLong()).isEqualTo(1);
+            assertThat(filtered.get("totalPages").asInt()).isEqualTo(1);
+        }
+        assertThat(numbers(get("/api/tickets", agent))).startsWith(otherTicket, untouched, waiting);
+        // Ignored for a requester
+        assertThat(numbers(get("/api/tickets?entityId=" + other, requester))).containsExactly(untouched, waiting);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"?page=-1", "?page=abc", "?page=99999999999", "?status=OPEN", "?entityId=abc", "/abc"})
+    void invalidAddressIsRejected(String end) {
+        expectProblem(get("/api/tickets" + end, agent), BAD_REQUEST);
+    }
+
+    @Test
+    void invalidTicketIsRejected() {
+        for (var subject : List.of("null", "\" \"", "\"a\\u0000b\"", "\"" + "x".repeat(151) + "\"")) {
+            expectProblem(post("/api/tickets", requester,
+                    PRINTER.replace("\"Imprimante en panne\"", subject)), BAD_REQUEST);
+        }
+        for (var description : List.of("", "a\\u0000b", "x".repeat(5001))) {
+            expectProblem(post("/api/tickets", requester, """
+                    {"category": "OTHER", "priority": "LOW", "subject": "Test", "description": "%s"}"""
+                    .formatted(description)), BAD_REQUEST);
+        }
+        for (var category : List.of("null", "\"PRINTER\"", "\"\"", "0", "\"0\"")) {
+            expectProblem(post("/api/tickets", requester, PRINTER.replace("\"HARDWARE\"", category)), BAD_REQUEST);
+        }
+        assertThat(numbers(get("/api/tickets", requester))).isEmpty();
+    }
+
+    @Test
+    void invalidChangeIsRejected() {
+        var number = create();
+
+        for (var body : List.of("{}", "{\"body\": \" \"}", "{\"body\": \"a\\u0000b\"}",
+                "{\"body\": \"%s\"}".formatted("x".repeat(5001)))) {
+            expectProblem(post(path(number) + "/messages", requester, body), BAD_REQUEST);
+        }
+        for (var body : List.of("{}", "{\"status\": \"OPEN\"}", "{\"status\": 1}", "{\"status\": \"\"}")) {
+            expectProblem(put(path(number) + "/status", agent, body), BAD_REQUEST);
+        }
+        for (var body : List.of("{}", "{\"assigneeId\": \"\"}", "{\"assigneeId\": \"%s\"}".formatted(requesterId),
+                "{\"assigneeId\": \"%s\"}".formatted(UUID.randomUUID()))) {
+            expectProblem(put(path(number) + "/assignee", agent, body), BAD_REQUEST);
+        }
+        assertThat(history(json(get(path(number), agent)))).containsExactly("Amina CREATED null NEW");
+    }
+
+    @Test
+    void historyKeepsNamesAndSkipsAssignmentsThatChangeNothing() {
+        var number = create();
+        var assigned = json(assign(number, agent, agentId));
+        assertThat(json(assign(number, agent, agentId))).isEqualTo(assigned);
+
+        var renamed = KEYCLOAK.token(agentId, "Karim B.", "agent");
+        var unassigned = json(assign(number, renamed, null));
+
+        assertThat(unassigned.get("assignee").isNull()).isTrue();
+        assertThat(history(unassigned)).containsExactly(
+                "Amina CREATED null NEW", "Karim ASSIGNEE null Karim", "Karim B. ASSIGNEE Karim B. null");
+    }
+
+    @RepeatedTest(10)
+    void simultaneousMovesSucceedOnce() throws Exception {
+        var number = create();
+
+        var statuses = simultaneously(() -> move(number, agent, "IN_PROGRESS"));
+
+        assertThat(statuses).containsOnly(200, 409).containsOnlyOnce(200);
+        assertThat(history(json(get(path(number), agent)))).hasSize(2);
+    }
+
+    @RepeatedTest(10)
+    void simultaneousRepliesMoveAWaitingTicketOnce() throws Exception {
+        var number = create();
+        forceStatus(number, "WAITING");
+
+        assertThat(simultaneously(() -> reply(number, requester, "Voici"))).containsOnly(200);
+
+        var ticket = json(get(path(number), agent));
+        assertThat(ticket.get("messages")).hasSize(16);
+        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW", "Amina STATUS WAITING IN_PROGRESS");
+    }
+
+    @RepeatedTest(10)
+    void simultaneousAssignmentsAreRecordedOnce() throws Exception {
+        var number = create();
+
+        assertThat(simultaneously(() -> assign(number, agent, agentId))).containsOnly(200);
+
+        assertThat(history(json(get(path(number), agent)))).hasSize(2);
+    }
+
+    private static List<Integer> simultaneously(Callable<ResponseSpec> request) throws Exception {
+        var statuses = new ArrayList<Integer>();
+        try (var executor = Executors.newFixedThreadPool(16)) {
+            for (var response : executor.invokeAll(Collections.nCopies(16, request))) {
+                statuses.add(response.get().returnResult(String.class).getStatus().value());
+            }
+        }
+        return statuses;
+    }
+
+    private UUID newEntity() {
+        return jdbc.sql("INSERT INTO entity (name_fr, name_ar, name_en) VALUES ('Test', 'Test', 'Test') RETURNING id")
+                .query(UUID.class).single();
+    }
+
+    private void attach(UUID user, String token, UUID entity) {
+        get("/api/me", token).expectStatus().isOk();
+        jdbc.sql("UPDATE app_user SET entity_id = :entity WHERE id = :user")
+                .param("entity", entity).param("user", user).update();
+    }
+
+    private String attachedRequester(UUID entity) {
+        var id = UUID.randomUUID();
+        var token = KEYCLOAK.token(id, "Youssef", "requester");
+        attach(id, token, entity);
+        return token;
+    }
+
+    private void forceStatus(long number, String status) {
+        jdbc.sql("UPDATE ticket SET status = ? WHERE number = ?").params(status, number).update();
+    }
+
+    private long create() {
+        return create(requester);
+    }
+
+    private long create(String token) {
+        return json(post("/api/tickets", token, PRINTER)).get("number").asLong();
+    }
+
+    private ResponseSpec reply(long number, String token, String text) {
+        return post(path(number) + "/messages", token, "{\"body\": \"%s\"}".formatted(text));
+    }
+
+    private ResponseSpec note(long number, String token, String text) {
+        return post(path(number) + "/messages", token, "{\"body\": \"%s\", \"internal\": true}".formatted(text));
+    }
+
+    private ResponseSpec move(long number, String token, String status) {
+        return put(path(number) + "/status", token, "{\"status\": \"%s\"}".formatted(status));
+    }
+
+    private ResponseSpec assign(long number, String token, UUID assignee) {
+        var id = assignee == null ? "null" : "\"%s\"".formatted(assignee);
+        return put(path(number) + "/assignee", token, "{\"assigneeId\": %s}".formatted(id));
+    }
+
+    private static String path(long number) {
+        return "/api/tickets/" + number;
+    }
+
+    private static JsonNode json(ResponseSpec response) {
+        return response.expectStatus().is2xxSuccessful().expectBody(JsonNode.class).returnResult().getResponseBody();
+    }
+
+    private static OffsetDateTime updatedAt(JsonNode ticket) {
+        return OffsetDateTime.parse(ticket.get("updatedAt").asString());
+    }
+
+    private static List<Long> numbers(ResponseSpec response) {
+        return numbers(json(response));
+    }
+
+    private static List<Long> numbers(JsonNode page) {
+        return page.get("items").valueStream().map(ticket -> ticket.get("number").asLong()).toList();
+    }
+
+    private static List<String> history(JsonNode ticket) {
+        return ticket.get("history").valueStream().map(entry -> "%s %s %s %s".formatted(
+                entry.get("actor").get("name").asString(), entry.get("type").asString(),
+                entry.get("from").asString("null"), entry.get("to").asString("null"))).toList();
+    }
+}

@@ -1,0 +1,128 @@
+package io.github.khalidmhasni.ticketing.ticket;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
+import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
+import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
+import io.github.khalidmhasni.ticketing.user.UserRepository;
+
+@Service
+class TicketService {
+
+    private static final int PAGE_SIZE = 20;
+
+    private final TicketRepository tickets;
+    private final UserRepository users;
+
+    TicketService(TicketRepository tickets, UserRepository users) {
+        this.tickets = tickets;
+        this.users = users;
+    }
+
+    TicketPage list(Caller caller, Status status, UUID requestedEntityId, int page) {
+        if (!caller.isStaff() && caller.entityId() == null) {
+            return new TicketPage(List.of(), page, 0, 0);
+        }
+        var entityId = caller.isStaff() ? requestedEntityId : caller.entityId();
+        var total = tickets.count(status, entityId);
+        return new TicketPage(tickets.findPage(status, entityId, PAGE_SIZE, (long) page * PAGE_SIZE),
+                page, (int) Math.ceilDiv(total, PAGE_SIZE), total);
+    }
+
+    TicketDetail get(Caller caller, long number) {
+        return detail(caller, findVisible(caller, number));
+    }
+
+    @Transactional
+    TicketDetail create(Caller caller, NewTicket ticket) {
+        var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
+        tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
+        return get(caller, number);
+    }
+
+    @Transactional
+    TicketDetail addMessage(Caller caller, long number, NewMessage message) {
+        // Checked before the lookup: the answer must not depend on whether the ticket exists.
+        if (message.internal() && !caller.isStaff()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Internal notes are for agents");
+        }
+        var ticket = lockVisible(caller, number);
+        rejectIfClosed(ticket);
+        tickets.addMessage(number, caller.id(), message);
+        if (!caller.isStaff() && ticket.status() == Status.WAITING) {
+            changeStatus(caller, ticket, Status.IN_PROGRESS);
+        } else if (!message.internal()) {
+            tickets.touch(number);
+        }
+        return get(caller, number);
+    }
+
+    @Transactional
+    TicketDetail setStatus(Caller caller, long number, Status status) {
+        var ticket = lockVisible(caller, number);
+        if (!ticket.status().nextFor(caller.role()).contains(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The ticket cannot go from %s to %s".formatted(ticket.status(), status));
+        }
+        changeStatus(caller, ticket, status);
+        return get(caller, number);
+    }
+
+    @Transactional
+    TicketDetail setAssignee(Caller caller, long number, UUID assigneeId) {
+        var ticket = lockVisible(caller, number);
+        rejectIfClosed(ticket);
+        var current = ticket.assignee();
+        if (!Objects.equals(assigneeId, current == null ? null : current.id())) {
+            var assignee = assigneeId == null ? null : users.findAgents().stream()
+                    .filter(agent -> agent.id().equals(assigneeId))
+                    .findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown agent"));
+            tickets.setAssignee(number, assigneeId);
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
+                    current == null ? null : current.name(), assignee == null ? null : assignee.name());
+        }
+        return get(caller, number);
+    }
+
+    private void changeStatus(Caller caller, Ticket ticket, Status status) {
+        tickets.setStatus(ticket.number(), status);
+        tickets.addHistory(ticket.number(), caller.id(), HistoryEntry.Type.STATUS,
+                ticket.status().name(), status.name());
+    }
+
+    /** Changes to one ticket wait for each other, so each one is checked against the result of the one before. */
+    private Ticket lockVisible(Caller caller, long number) {
+        // Checked twice: before, so that a stranger never waits for the lock; after, to read the latest state.
+        findVisible(caller, number);
+        tickets.lock(number);
+        return findVisible(caller, number);
+    }
+
+    private Ticket findVisible(Caller caller, long number) {
+        return tickets.find(number)
+                .filter(caller::canSee)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown ticket"));
+    }
+
+    private TicketDetail detail(Caller caller, Ticket ticket) {
+        var number = ticket.number();
+        return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
+                tickets.findMessages(number, caller.isStaff()), tickets.findHistory(number));
+    }
+
+    private static void rejectIfClosed(Ticket ticket) {
+        if (ticket.status() == Status.CLOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is closed");
+        }
+    }
+}

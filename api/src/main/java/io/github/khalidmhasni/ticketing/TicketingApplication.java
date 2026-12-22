@@ -6,6 +6,7 @@ import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomize
 import org.springframework.context.annotation.Bean;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
+import tools.jackson.databind.cfg.EnumFeature;
 
 @SpringBootApplication
 public class TicketingApplication {
@@ -14,10 +15,15 @@ public class TicketingApplication {
         SpringApplication.run(TicketingApplication.class, args);
     }
 
-    /** An empty string is not an id. By default Jackson reads it as null, which would detach a user. */
+    /**
+     * By default Jackson reads an empty string as a null id, which would detach a user,
+     * and a number as the position of an enum constant.
+     */
     @Bean
-    JsonMapperBuilderCustomizer rejectEmptyIds() {
-        return json -> json.withCoercionConfigDefaults(
-                config -> config.setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail));
+    JsonMapperBuilderCustomizer strictJson() {
+        return json -> json
+                .withCoercionConfigDefaults(
+                        config -> config.setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail))
+                .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
     }
 }

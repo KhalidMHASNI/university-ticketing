@@ -1,0 +1,100 @@
+package io.github.khalidmhasni.ticketing.ticket;
+
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import io.github.khalidmhasni.ticketing.user.Role;
+import io.github.khalidmhasni.ticketing.user.UserRepository;
+
+@RestController
+@RequestMapping("/api/tickets")
+class TicketController {
+
+    private final TicketService tickets;
+    private final UserRepository users;
+
+    TicketController(TicketService tickets, UserRepository users) {
+        this.tickets = tickets;
+        this.users = users;
+    }
+
+    @GetMapping
+    TicketPage list(@AuthenticationPrincipal Jwt token, @RequestParam(required = false) Status status,
+            @RequestParam(required = false) UUID entityId, @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return tickets.list(caller(token), status, entityId, page);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    TicketDetail create(@AuthenticationPrincipal Jwt token, @Valid @RequestBody NewTicket ticket) {
+        return tickets.create(caller(token), ticket);
+    }
+
+    @GetMapping("/{number}")
+    TicketDetail get(@AuthenticationPrincipal Jwt token, @PathVariable long number) {
+        return tickets.get(caller(token), number);
+    }
+
+    @PostMapping("/{number}/messages")
+    TicketDetail addMessage(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody NewMessage message) {
+        return tickets.addMessage(caller(token), number, message);
+    }
+
+    @PutMapping("/{number}/status")
+    TicketDetail setStatus(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody StatusChange change) {
+        return tickets.setStatus(caller(token), number, change.status());
+    }
+
+    @PutMapping("/{number}/assignee")
+    TicketDetail setAssignee(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @RequestBody Assignment assignment) {
+        return tickets.setAssignee(caller(token), number, assignment.assigneeId());
+    }
+
+    private Caller caller(Jwt token) {
+        var profile = users.find(UUID.fromString(token.getSubject())).orElseThrow();
+        var entity = profile.entity();
+        return new Caller(profile.id(), Role.of(token).orElseThrow(), entity == null ? null : entity.id());
+    }
+
+    record NewTicket(
+            @NotNull Category category,
+            @NotNull Priority priority,
+            @NotBlank @Size(max = 150) String subject,
+            @NotBlank @Size(max = 5000) String description) {
+    }
+
+    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal) {
+
+        NewMessage {
+            internal = internal != null && internal;
+        }
+    }
+
+    record StatusChange(@NotNull Status status) {
+    }
+
+    /** Null unassigns, so a forgotten field must be an error and not a null. */
+    record Assignment(@JsonProperty(required = true) UUID assigneeId) {
+    }
+}
