@@ -1,0 +1,75 @@
+{
+  "app": {
+    "name": "Service numérique",
+    "description": "Demandes adressées au pôle de digitalisation et suivi de leur traitement."
+  },
+  "languages": "Langue",
+  "skip": "Aller au contenu",
+  "landing": {
+    "title": "Une demande pour le pôle de digitalisation ?",
+    "intro": "Ouvrez un ticket, échangez avec l’agent qui le traite et suivez‑le jusqu’à sa résolution.",
+    "signIn": "Se connecter",
+    "failed": "La connexion n’a pas abouti. Réessayez ; si le problème persiste, contactez le pôle de digitalisation.",
+    "who": "Pour qui",
+    "whoText": "Le personnel des facultés, des écoles et des services de la présidence.",
+    "account": "Quel compte utiliser",
+    "accountText": "Votre compte universitaire habituel. Il n’y a pas d’inscription à faire ici.",
+    "first": "Première connexion",
+    "firstText": "Un administrateur rattache votre compte à votre entité. Vous pouvez ensuite ouvrir des tickets."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "tickets": "Tickets",
+    "newTicket": "Nouveau ticket",
+    "entities": "Entités",
+    "users": "Utilisateurs",
+    "signOut": "Se déconnecter"
+  },
+  "home": {
+    "title": "Accueil",
+    "greeting": "Bonjour, {name}",
+    "role": "Rôle",
+    "entity": "Entité",
+    "email": "Adresse électronique",
+    "noEntityTitle": "Votre compte n’est pas encore rattaché à une entité",
+    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre faculté, école ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
+  },
+  "roles": {
+    "REQUESTER": { "name": "Demandeur", "text": "Vous ouvrez des tickets pour votre entité et suivez leur traitement." },
+    "AGENT": { "name": "Agent du pôle", "text": "Vous traitez les tickets de toutes les entités." },
+    "ADMIN": {
+      "name": "Administrateur",
+      "text": "Vous traitez les tickets et gérez les entités et les utilisateurs."
+    }
+  },
+  "failures": {
+    "retry": "Réessayer",
+    "invalid": { "title": "Demande non valide", "text": "Vérifiez les informations saisies, puis recommencez." },
+    "unauthorized": {
+      "title": "Votre session n’est plus valable",
+      "text": "Reconnectez-vous pour continuer."
+    },
+    "forbidden": {
+      "title": "Accès refusé",
+      "text": "Votre compte ne dispose pas des droits nécessaires. Si vous en avez besoin, adressez-vous à un administrateur du pôle de digitalisation."
+    },
+    "notFound": {
+      "title": "Page introuvable",
+      "text": "L’adresse est erronée, ou cet élément n’existe pas ou ne vous est pas accessible."
+    },
+    "conflict": {
+      "title": "Action impossible dans l’état actuel",
+      "text": "Le ticket a changé entre-temps. Actualisez la page pour voir son état."
+    },
+    "unavailable": {
+      "title": "Le service est momentanément indisponible",
+      "text": "Vos données ne sont pas perdues. Réessayez dans quelques minutes."
+    },
+    "unexpected": {
+      "title": "Une erreur est survenue",
+      "text": "La page n’a pas pu s’afficher. Réessayez ; si le problème persiste, contactez le pôle de digitalisation."
+    },
+    "backHome": "Retour à l’accueil"
+  }
+}

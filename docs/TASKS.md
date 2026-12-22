@@ -7,7 +7,7 @@ One task, one reviewed commit. The rules are in [PLAN.md](PLAN.md#agent-loop).
 - [x] 1.0 Plan and API contract
 - [ ] 1.1 Platform: Keycloak realm, and `compose.yaml` with PostgreSQL and Keycloak for development
 - [x] 1.2 API: project, token security, profile, entities, users
-- [ ] 1.3 Web: project, three languages, sign-in, layout
+- [x] 1.3 Web: project, three languages, sign-in, layout
 - [ ] 1.4 API: tickets, messages, history
 - [ ] 1.5 Web: ticket pages for requesters and agents, admin pages
 - [ ] 1.6 Whole app checked in a browser with the three roles and three languages; lesson 1

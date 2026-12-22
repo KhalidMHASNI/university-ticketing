@@ -1,0 +1,69 @@
+{
+  "app": {
+    "name": "Digital Service Desk",
+    "description": "Requests to the digitalisation unit, and how they are progressing."
+  },
+  "languages": "Language",
+  "skip": "Skip to content",
+  "landing": {
+    "title": "Need something from the digitalisation unit?",
+    "intro": "Open a ticket, talk to the agent handling it and follow it until it is resolved.",
+    "signIn": "Sign in",
+    "failed": "Sign-in did not complete. Try again; if it keeps failing, contact the digitalisation unit.",
+    "who": "Who it is for",
+    "whoText": "Staff of the faculties, schools and presidency services.",
+    "account": "Which account to use",
+    "accountText": "Your usual university account. There is nothing to register for here.",
+    "first": "Signing in for the first time",
+    "firstText": "An administrator attaches your account to your entity. You can then open tickets."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "tickets": "Tickets",
+    "newTicket": "New ticket",
+    "entities": "Entities",
+    "users": "Users",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "title": "Home",
+    "greeting": "Hello, {name}",
+    "role": "Role",
+    "entity": "Entity",
+    "email": "Email",
+    "noEntityTitle": "Your account is not attached to an entity yet",
+    "noEntityText": "An administrator of the digitalisation unit has to attach it to your faculty, school or service. You can then open tickets and see those of your entity."
+  },
+  "roles": {
+    "REQUESTER": { "name": "Requester", "text": "You open tickets for your entity and follow their progress." },
+    "AGENT": { "name": "Agent", "text": "You handle tickets from every entity." },
+    "ADMIN": { "name": "Administrator", "text": "You handle tickets and manage entities and users." }
+  },
+  "failures": {
+    "retry": "Try again",
+    "invalid": { "title": "Invalid request", "text": "Check what you entered, then try again." },
+    "unauthorized": { "title": "Your session is no longer valid", "text": "Sign in again to continue." },
+    "forbidden": {
+      "title": "Access denied",
+      "text": "Your account does not have the rights for this. If you need them, ask an administrator of the digitalisation unit."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "text": "The address is wrong, or this item does not exist or is not available to you."
+    },
+    "conflict": {
+      "title": "Not possible in the current state",
+      "text": "The ticket has changed in the meantime. Refresh the page to see where it stands."
+    },
+    "unavailable": {
+      "title": "The service is temporarily unavailable",
+      "text": "Your data is not lost. Try again in a few minutes."
+    },
+    "unexpected": {
+      "title": "Something went wrong",
+      "text": "The page could not be displayed. Try again; if it keeps failing, contact the digitalisation unit."
+    },
+    "backHome": "Back to home"
+  }
+}

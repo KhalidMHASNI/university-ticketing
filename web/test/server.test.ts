@@ -1,0 +1,64 @@
+import { encode } from "next-auth/jwt";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { api } from "@/lib/api";
+import { missingEnv } from "@/lib/env";
+import messages from "@/messages/fr.json";
+
+const COOKIE = "authjs.session-token";
+const request = vi.hoisted(() => ({ headers: new Headers(), setCookie: vi.fn() }));
+
+vi.mock("next/headers", () => ({
+  headers: async () => request.headers,
+  cookies: async () => ({ set: request.setCookie }),
+}));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "ar" }));
+
+const variables = {
+  API_URL: "http://api.test",
+  AUTH_URL: "http://localhost:3000",
+  AUTH_SECRET: "test-secret",
+  AUTH_KEYCLOAK_ID: "web",
+  AUTH_KEYCLOAK_SECRET: "client-secret",
+  AUTH_KEYCLOAK_ISSUER: "http://keycloak.test/realms/ticketing",
+};
+
+beforeEach(async () => {
+  for (const [name, value] of Object.entries(variables)) vi.stubEnv(name, value);
+  const token = { accessToken: "access", refreshToken: "refresh", idToken: "id", expiresAt: Date.now() / 1000 + 200 };
+  const cookie = await encode({ token, secret: variables.AUTH_SECRET, salt: COOKIE });
+  request.headers = new Headers({ cookie: `${COOKIE}=${cookie}` });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("missing variables are named", () => {
+  expect(missingEnv()).toEqual([]);
+  vi.stubEnv("API_URL", "");
+  vi.stubEnv("AUTH_SECRET", undefined);
+  expect(missingEnv()).toEqual(["API_URL", "AUTH_SECRET"]);
+});
+
+test("without a session the API is not called and the user goes to the sign-in page", async () => {
+  request.headers = new Headers();
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  await expect(api("/api/me")).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/ar;/) });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("a 401 from the API asks the user to sign in again", async () => {
+  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  vi.stubGlobal("fetch", async () => Response.json({ status: 401 }, { status: 401 }));
+  const result = await api("/api/me");
+  expect(result).toEqual({ ok: false, failure: "unauthorized" });
+  expect(messages.failures.unauthorized.text).toMatch(/^Reconnectez-vous/);
+});
+
+test("sign-out deletes the session cookie, then ends the Keycloak session", async () => {
+  // Auth.js reads the environment when auth.ts is loaded
+  const { signOutEverywhere } = await import("@/app/actions");
+  await expect(signOutEverywhere()).rejects.toMatchObject({
+    digest: expect.stringContaining("http://keycloak.test/realms/ticketing/protocol/openid-connect/logout?id_token_hint=id&"),
+  });
+  expect(request.setCookie).toHaveBeenCalledWith(COOKIE, "", expect.objectContaining({ maxAge: 0 }));
+});

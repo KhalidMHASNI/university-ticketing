@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Carbon-copy forms: a white top sheet, a yellow and a pink copy under it, blue carbon ink. */
+@theme {
+  --font-sans: var(--font-latin), var(--font-arabic), sans-serif;
+  --color-carbon: #2a2e7f;
+  --color-carbon-deep: #1d2059;
+  --color-ink: #1b1d33;
+  --color-muted: #555a75;
+  --color-line: #b9bed0;
+  --color-desk: #e3e7ee;
+  --color-copy-yellow: #f8e9a6;
+  --color-copy-pink: #f6cfd6;
+  --color-danger: #a01c2c;
+}
+
+@layer base {
+  body {
+    @apply bg-desk text-ink;
+  }
+  /* Two rings, so that it shows on the white sheet and on the carbon header alike */
+  :focus-visible {
+    outline: 3px solid var(--color-carbon);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-copy-yellow);
+  }
+}
+
+@utility button {
+  @apply inline-flex min-h-11 cursor-pointer items-center rounded-sm bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep;
+}
+
+/* The boxed fields of a paper form, on a <dl> with one <div> per field */
+@utility fields {
+  @apply grid gap-px border border-line bg-line;
+  & > div {
+    @apply min-w-0 bg-white px-4 py-3;
+  }
+  & dt {
+    @apply text-sm text-muted;
+  }
+  & dd {
+    @apply break-words;
+  }
+}
+
+@utility language-links {
+  @apply flex gap-4;
+  & a {
+    @apply block py-2 hover:underline;
+  }
+  & [aria-current] {
+    @apply font-bold underline underline-offset-4;
+  }
+}
+
+/* The current language is the white top sheet; the other two are the yellow and the pink copy, in that order. */
+@utility language-tabs {
+  @apply flex gap-1;
+  & a {
+    @apply block rounded-t-md border border-b-0 border-line bg-copy-yellow px-3 py-2 hover:underline sm:px-5;
+  }
+  & li:last-child a:not([aria-current]),
+  &:has(li:last-child [aria-current]) li:nth-child(2) a {
+    @apply bg-copy-pink;
+  }
+  & [aria-current] {
+    @apply relative -mb-px bg-white pb-2.25 font-bold;
+  }
+}
+
+/* The two copies under the top sheet. Logical shadows do not exist, hence the RTL variant. */
+@utility sheet {
+  --side: 1;
+  box-shadow:
+    calc(var(--side) * 5px) 5px 0 -1px var(--color-copy-yellow),
+    calc(var(--side) * 5px) 5px 0 var(--color-line),
+    calc(var(--side) * 10px) 10px 0 -1px var(--color-copy-pink),
+    calc(var(--side) * 10px) 10px 0 var(--color-line);
+  &:dir(rtl) {
+    --side: -1;
+  }
+}
