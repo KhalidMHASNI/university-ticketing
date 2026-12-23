@@ -14,7 +14,7 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 
 class RoleTest extends ApiTest {
 
-    /** The allowed calls answer 200, or 400 for the empty body, or 404 for the missing ticket: all are past the role check. */
+    /** The allowed calls answer 200, or 400 for the empty body, or 404 for what is missing: all are past the role check. */
     @ParameterizedTest
     @CsvSource({
             "GET,  /api/me,                     requester agent admin",
@@ -30,11 +30,23 @@ class RoleTest extends ApiTest {
             "POST, /api/tickets/0/messages,     requester agent admin",
             "PUT,  /api/tickets/0/status,       requester agent admin",
             "PUT,  /api/tickets/0/assignee,     agent admin",
+            "GET,  /api/templates,              agent admin",
+            "POST, /api/templates,              admin",
+            "PUT,  /api/templates/{id},         admin",
+            "DELETE, /api/templates/{id},       admin",
+            "GET,  /api/announcements,          requester agent admin",
+            "POST, /api/announcements,          admin",
+            "PUT,  /api/announcements/{id},     admin",
+            "DELETE, /api/announcements/{id},   admin",
+            "GET,  /api/articles,               requester agent admin",
+            "POST, /api/articles,               admin",
+            "PUT,  /api/articles/{id},          admin",
+            "DELETE, /api/articles/{id},        admin",
     })
     void endpointIsOpenToTheseRolesOnly(String method, String path, String allowed) {
         for (var role : List.of("requester", "agent", "admin", "offline_access")) {
             var token = KEYCLOAK.token(UUID.randomUUID(), "Role Test", role);
-            var body = method.equals("GET") ? null : "{}";
+            var body = List.of("GET", "DELETE").contains(method) ? null : "{}";
             var target = path.replace("{id}", UUID.randomUUID().toString());
             var response = call(HttpMethod.valueOf(method), target, token, body);
 
