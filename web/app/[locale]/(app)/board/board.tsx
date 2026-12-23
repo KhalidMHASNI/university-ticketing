@@ -58,6 +58,11 @@ export function Board({ columns, hrefs }: BoardProps) {
     });
   }
 
+  function endDrag() {
+    setDragged(undefined);
+    setOver(undefined);
+  }
+
   // A card that changes column is a new element: whoever moved it with the keyboard stays on it
   useEffect(() => {
     if (lastMoved.current && document.activeElement === document.body) document.getElementById(`card-${lastMoved.current}`)?.focus();
@@ -106,6 +111,8 @@ export function Board({ columns, hrefs }: BoardProps) {
               onDrop={(event) => {
                 if (!accepts) return;
                 event.preventDefault();
+                // The card may be gone from its column before it can tell that the drag ended
+                endDrag();
                 if (status === "CLOSED") setClosing(dragged);
                 else move(dragged, status);
               }}
@@ -135,10 +142,7 @@ export function Board({ columns, hrefs }: BoardProps) {
                       send={send}
                       onMove={(to) => (to === "CLOSED" ? setClosing(card) : move(card, to))}
                       onDrag={setDragged}
-                      onDragEnd={() => {
-                        setDragged(undefined);
-                        setOver(undefined);
-                      }}
+                      onDragEnd={endDrag}
                     />
                   ))}
                 </ul>
@@ -156,7 +160,7 @@ export function Board({ columns, hrefs }: BoardProps) {
               {/* Over the whole column, so that a card can be dropped anywhere in it */}
               {accepts && (
                 <div
-                  className={`pointer-events-none absolute -inset-x-1.5 top-5 bottom-0 rounded-lg border-2 border-accent bg-accent-soft p-4 text-center font-semibold text-ink ${over === status ? "" : "border-dashed opacity-85"}`}
+                  className={`pointer-events-none absolute -inset-x-1.5 top-13 bottom-0 rounded-lg border-2 border-accent bg-accent-soft p-4 text-center font-semibold text-ink ${over === status ? "" : "border-dashed opacity-85"}`}
                 >
                   {t(dragged.status === "RESOLVED" && status === "IN_PROGRESS" ? "ticket.reopen" : `moves.${status}`)}
                 </div>
@@ -202,7 +206,7 @@ function TicketCard({ card, isDragged, send, onMove, onDrag, onDragEnd }: Ticket
       }}
       onDragEnd={onDragEnd}
       aria-busy={card.moving}
-      className={`panel min-w-0 p-3.5 transition-opacity ${moves.length > 0 ? "cursor-grab active:cursor-grabbing" : ""} ${isDragged || card.moving ? "opacity-60" : ""}`}
+      className={`panel min-w-0 p-3.5 transition-opacity ${moves.length > 0 ? "cursor-grab active:cursor-grabbing" : ""} ${isDragged ? "opacity-60" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm text-muted">
         <span>{t("board.ticket", { number: String(card.number) })}</span>
@@ -236,6 +240,7 @@ function TicketCard({ card, isDragged, send, onMove, onDrag, onDragEnd }: Ticket
         ) : (
           <span className="text-muted">{t("tickets.nobody")}</span>
         )}
+        {card.moving && <span aria-hidden="true" className="ms-auto size-4 animate-spin rounded-full border-2 border-accent border-e-transparent" />}
         {moves.length > 0 && (
           <div className="ms-auto">
             <Menu
