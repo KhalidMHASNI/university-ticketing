@@ -32,6 +32,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | API |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | API |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; administrators change them | API |
+| Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer | API |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
 | Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |

@@ -61,11 +61,13 @@ class SecurityConfig {
                         .requestMatchers("/api/audit").hasRole(ADMIN)
                         // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
-                                "/api/articles")
+                                "/api/articles", "/api/calendar")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/calendar").hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers("/api/calendar/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/settings/**").hasRole(ADMIN)
                         .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)

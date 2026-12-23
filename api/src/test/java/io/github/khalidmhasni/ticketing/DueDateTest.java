@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +22,11 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
-/** Time passes by moving the dates of a ticket into the past. */
+/** Time passes by moving the dates of a ticket into the past. All time is working time here: see CalendarTest. */
 class DueDateTest extends ApiTest {
 
     private static final String DEFAULT_SLA = """
-            {"URGENT": 4, "HIGH": 24, "NORMAL": 72, "LOW": 168}""";
+            {"URGENT": 4, "HIGH": 8, "NORMAL": 24, "LOW": 40}""";
 
     @Autowired
     private JdbcClient jdbc;
@@ -39,11 +40,28 @@ class DueDateTest extends ApiTest {
         get("/api/me", requester).expectStatus().isOk();
         jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity LIMIT 1) WHERE id = ?")
                 .param(requesterId).update();
+        jdbc.sql("""
+                CREATE TABLE saved_hours AS TABLE working_hours;
+                CREATE TABLE saved_day_off AS TABLE day_off;
+                DELETE FROM working_hours;
+                DELETE FROM day_off;
+                INSERT INTO working_hours (weekday, opens, closes) SELECT day, '00:00', '24:00' FROM generate_series(1, 7) AS day
+                """).update();
+    }
+
+    @AfterEach
+    void putBackTheCalendar() {
+        jdbc.sql("""
+                DELETE FROM working_hours;
+                INSERT INTO working_hours TABLE saved_hours;
+                INSERT INTO day_off TABLE saved_day_off;
+                DROP TABLE saved_hours, saved_day_off
+                """).update();
     }
 
     @Test
     void dueDateIsTheCreationPlusTheHoursOfThePriority() {
-        Map.of("URGENT", 4, "HIGH", 24, "NORMAL", 72, "LOW", 168).forEach((priority, hours) -> {
+        Map.of("URGENT", 4, "HIGH", 8, "NORMAL", 24, "LOW", 40).forEach((priority, hours) -> {
             var ticket = create(priority);
             assertThat(time(ticket, "dueAt")).isEqualTo(time(ticket, "createdAt").plusHours(hours));
             assertThat(ticket.get("overdue").asBoolean()).isFalse();
@@ -70,9 +88,9 @@ class DueDateTest extends ApiTest {
         move(ticket, "WAITING");
         letPass(ticket, 10);
         var raised = json(classify(ticket, "HARDWARE", "HIGH"));
-        assertThat(time(raised, "dueAt")).isCloseTo(time(raised, "createdAt").plusHours(24 + 50), within(9, SECONDS));
+        assertThat(time(raised, "dueAt")).isCloseTo(time(raised, "createdAt").plusHours(8 + 50), within(9, SECONDS));
         var again = move(ticket, "IN_PROGRESS");
-        assertThat(time(again, "dueAt")).isCloseTo(time(again, "createdAt").plusHours(24 + 60), within(9, SECONDS));
+        assertThat(time(again, "dueAt")).isCloseTo(time(again, "createdAt").plusHours(8 + 60), within(9, SECONDS));
     }
 
     @Test
@@ -86,7 +104,7 @@ class DueDateTest extends ApiTest {
 
         var reopened = json(put(path(ticket) + "/status", requester, "{\"status\": \"IN_PROGRESS\"}"));
         assertThat(reopened.get("resolvedAt").isNull()).isTrue();
-        assertThat(time(reopened, "dueAt")).isCloseTo(time(reopened, "updatedAt").plusHours(24), within(9, SECONDS));
+        assertThat(time(reopened, "dueAt")).isCloseTo(time(reopened, "updatedAt").plusHours(8), within(9, SECONDS));
         // A new priority counts from the reopening too: the ticket would otherwise be late at once
         assertThat(time(json(classify(ticket, "HARDWARE", "URGENT")), "dueAt"))
                 .isCloseTo(time(reopened, "updatedAt").plusHours(4), within(9, SECONDS));
@@ -112,7 +130,7 @@ class DueDateTest extends ApiTest {
         assertThat(changes(moved)).containsExactly("CATEGORY HARDWARE NETWORK");
 
         var lowered = json(classify(created, "NETWORK", "LOW"));
-        assertThat(time(lowered, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(168));
+        assertThat(time(lowered, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(40));
         assertThat(changes(lowered)).containsExactly("CATEGORY HARDWARE NETWORK", "PRIORITY HIGH LOW");
     }
 
@@ -137,18 +155,18 @@ class DueDateTest extends ApiTest {
         get("/api/settings/sla", agent).expectStatus().isOk().expectBody().json(DEFAULT_SLA);
         var existing = create("URGENT");
         try {
-            var changed = DEFAULT_SLA.replace("4,", "2,").replace("72", "8760");
+            var changed = DEFAULT_SLA.replace(" 4,", " 2,").replace("24", "2000");
             put("/api/settings/sla", admin(), changed).expectStatus().isOk().expectBody().json(changed);
             get("/api/settings/sla", agent).expectStatus().isOk().expectBody().json(changed);
 
             assertThat(reload(existing).get("dueAt")).isEqualTo(existing.get("dueAt"));
             var created = create("NORMAL");
-            assertThat(time(created, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(8760));
+            assertThat(time(created, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(2000));
             var urgent = json(classify(created, "HARDWARE", "URGENT"));
             assertThat(time(urgent, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(2));
 
-            for (var hours : List.of("0", "8761", "null", "\"soon\"")) {
-                expectProblem(put("/api/settings/sla", admin(), DEFAULT_SLA.replace("72", hours)), BAD_REQUEST);
+            for (var hours : List.of("0", "2001", "null", "\"soon\"")) {
+                expectProblem(put("/api/settings/sla", admin(), DEFAULT_SLA.replace("24", hours)), BAD_REQUEST);
             }
             get("/api/settings/sla", agent).expectBody().json(changed);
         } finally {
@@ -207,7 +225,9 @@ class DueDateTest extends ApiTest {
         jdbc.sql("""
                         UPDATE ticket SET created_at = created_at - passed, updated_at = updated_at - passed,
                             due_from = due_from - passed, due_at = due_at - passed,
-                            waiting_since = waiting_since - passed, resolved_at = resolved_at - passed
+                            waiting_since = waiting_since - passed, resolved_at = resolved_at - passed,
+                            waits = (SELECT coalesce(range_agg(tstzrange(lower(w) - passed, upper(w) - passed)), '{}')
+                                     FROM unnest(waits) AS w)
                         FROM make_interval(hours => :hours) AS passed WHERE number = :number
                         """)
                 .param("hours", hours).param("number", ticket.get("number").asLong()).update();
