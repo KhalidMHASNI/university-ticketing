@@ -33,7 +33,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | Yes |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |
-| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; administrators change them | API |
+| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them through the API for now | Yes |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | Yes |
 | Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | Yes |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed | Yes |
