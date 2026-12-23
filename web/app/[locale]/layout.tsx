@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { IBM_Plex_Sans_Arabic, Source_Sans_3 } from "next/font/google";
+import { Mona_Sans, Readex_Pro } from "next/font/google";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
+import { readPreference } from "@/lib/preferences";
 import "../globals.css";
 
-const latin = Source_Sans_3({
+const latin = Mona_Sans({
   subsets: ["latin"],
+  // Titles are the same family, wider
+  axes: ["wdth"],
   variable: "--font-latin",
   // The generated fallback is Arial, whose Arabic letters would come before the Arabic font
   adjustFontFallback: false,
 });
-const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "600", "700"], variable: "--font-arabic" });
+const arabic = Readex_Pro({ subsets: ["arabic"], variable: "--font-arabic", adjustFontFallback: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app");
@@ -23,8 +27,15 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
+  const jar = await cookies();
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${latin.variable} ${arabic.variable}`}>
+    <html
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      data-theme={readPreference("theme", jar.get("theme")?.value)}
+      data-sidebar={readPreference("sidebar", jar.get("sidebar")?.value)}
+      className={`${latin.variable} ${arabic.variable}`}
+    >
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>

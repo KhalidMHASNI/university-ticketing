@@ -4,9 +4,10 @@ import { currentHref, navigation } from "@/lib/navigation";
 const hrefs = (role: Parameters<typeof navigation>[0]) => navigation(role).map(({ href }) => href);
 
 test("only a requester opens tickets, only an admin manages entities and users", () => {
-  expect(hrefs("REQUESTER")).toEqual(["/home", "/tickets", "/tickets/new"]);
-  expect(hrefs("AGENT")).toEqual(["/home", "/tickets"]);
-  expect(hrefs("ADMIN")).toEqual(["/home", "/tickets", "/admin/entities", "/admin/users"]);
+  expect(hrefs("REQUESTER")).toEqual(["/home", "/tickets", "/tickets/new", "/help"]);
+  expect(hrefs("AGENT")).toEqual(["/home", "/tickets", "/board", "/stats", "/help"]);
+  expect(hrefs("ADMIN")).toEqual([...hrefs("AGENT"), ...navigation("ADMIN").filter(({ admin }) => admin).map(({ href }) => href)]);
+  expect(hrefs("ADMIN")).toEqual(expect.arrayContaining(["/admin/entities", "/admin/users"]));
 });
 
 test("the most specific link is the current one", () => {

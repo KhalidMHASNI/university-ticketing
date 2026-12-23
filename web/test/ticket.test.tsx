@@ -34,10 +34,12 @@ test("history entries are sentences", () => {
         { ...entry, id: 1, type: "STATUS", from: "NEW", to: "IN_PROGRESS" },
         { ...entry, id: 2, type: "ASSIGNEE", from: null, to: "Karim" },
         { ...entry, id: 3, type: "ASSIGNEE", from: "Karim", to: null },
+        { ...entry, id: 4, type: "PRIORITY", from: "LOW", to: "URGENT" },
       ]}
     />,
   ).replace(/[\u2068\u2069]/g, "");
   expect(html).toContain("Imane changed the status from “New” to “In progress”.");
   expect(html).toContain("Imane assigned the ticket to Karim.");
   expect(html).toContain("Imane unassigned Karim.");
+  expect(html).toContain("Imane changed the priority from “Low” to “Urgent”.");
 });

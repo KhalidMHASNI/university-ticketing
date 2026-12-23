@@ -1,10 +1,10 @@
 import { NotFoundMessage } from "@/components/not-found-message";
-import { Sheet } from "@/components/sheet";
+import { Frame } from "@/components/shell/frame";
 
 export default function NotFound() {
   return (
-    <Sheet>
+    <Frame>
       <NotFoundMessage />
-    </Sheet>
+    </Frame>
   );
 }

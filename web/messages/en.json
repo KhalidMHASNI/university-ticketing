@@ -15,7 +15,14 @@
     "account": "Which account to use",
     "accountText": "Your usual university account. There is nothing to register for here.",
     "first": "Signing in for the first time",
-    "firstText": "An administrator attaches your account to your entity. You can then open tickets."
+    "firstText": "An administrator attaches your account to your entity. You can then open tickets.",
+    "journey": "How a request travels",
+    "steps": {
+      "NEW": "You describe what you need. Your entity sees the ticket too.",
+      "IN_PROGRESS": "An agent of the unit takes it on and answers you in the ticket.",
+      "WAITING": "Something is missing: your reply sets the work going again.",
+      "RESOLVED": "You check the result. If the problem comes back, reopen the ticket."
+    }
   },
   "nav": {
     "label": "Main navigation",
@@ -24,7 +31,46 @@
     "newTicket": "New ticket",
     "entities": "Entities",
     "users": "Users",
+    "shortcuts": "Shortcuts",
+    "menu": "Menu",
+    "administration": "Administration",
+    "board": "Board",
+    "stats": "Statistics",
+    "help": "Help centre",
+    "notifications": "Notifications",
+    "templates": "Ready-made replies",
+    "announcements": "Announcements",
+    "articles": "Help articles",
+    "sla": "Due dates",
+    "audit": "Audit log",
     "signOut": "Sign out"
+  },
+  "ui": {
+    "trail": "Breadcrumb",
+    "close": "Close",
+    "account": "Your account",
+    "collapse": "Collapse the menu",
+    "expand": "Expand the menu",
+    "theme": {
+      "label": "Theme",
+      "system": "Auto",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "announcements": {
+      "label": "Announcements",
+      "INFO": "Information:",
+      "WARNING": "Warning:",
+      "OUTAGE": "Outage:"
+    },
+    "due": {
+      "onTime": "Due {when}",
+      "soon": "Due {when}",
+      "overdue": "Overdue, was due {when}",
+      "paused": "Clock paused",
+      "met": "Resolved in time",
+      "missed": "Resolved after the due date"
+    }
   },
   "home": {
     "title": "Home",
@@ -181,7 +227,9 @@
     "CREATED": "{actor} opened the ticket.",
     "STATUS": "{actor} changed the status from “{from}” to “{to}”.",
     "ASSIGNEE": "{actor} assigned the ticket to {to}.",
-    "UNASSIGNED": "{actor} unassigned {from}."
+    "UNASSIGNED": "{actor} unassigned {from}.",
+    "CATEGORY": "{actor} changed the category from “{from}” to “{to}”.",
+    "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”."
   },
   "entities": {
     "title": "Entities",

@@ -15,7 +15,14 @@
     "account": "Quel compte utiliser",
     "accountText": "Votre compte universitaire habituel. Il n’y a pas d’inscription à faire ici.",
     "first": "Première connexion",
-    "firstText": "Un administrateur rattache votre compte à votre entité. Vous pouvez ensuite ouvrir des tickets."
+    "firstText": "Un administrateur rattache votre compte à votre entité. Vous pouvez ensuite ouvrir des tickets.",
+    "journey": "Le trajet d’une demande",
+    "steps": {
+      "NEW": "Vous décrivez le besoin. Votre entité voit le ticket aussi.",
+      "IN_PROGRESS": "Un agent du pôle s’en charge et vous répond dans le ticket.",
+      "WAITING": "Il manque une information : votre réponse relance le traitement.",
+      "RESOLVED": "Vous vérifiez. Si le problème revient, rouvrez le ticket."
+    }
   },
   "nav": {
     "label": "Navigation principale",
@@ -24,7 +31,46 @@
     "newTicket": "Nouveau ticket",
     "entities": "Entités",
     "users": "Utilisateurs",
+    "shortcuts": "Raccourcis",
+    "menu": "Menu",
+    "administration": "Administration",
+    "board": "Tableau",
+    "stats": "Statistiques",
+    "help": "Centre d’aide",
+    "notifications": "Notifications",
+    "templates": "Réponses types",
+    "announcements": "Annonces",
+    "articles": "Articles d’aide",
+    "sla": "Délais",
+    "audit": "Journal d’audit",
     "signOut": "Se déconnecter"
+  },
+  "ui": {
+    "trail": "Fil d’Ariane",
+    "close": "Fermer",
+    "account": "Votre compte",
+    "collapse": "Réduire le menu",
+    "expand": "Déplier le menu",
+    "theme": {
+      "label": "Thème",
+      "system": "Auto",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "announcements": {
+      "label": "Annonces",
+      "INFO": "Information :",
+      "WARNING": "Attention :",
+      "OUTAGE": "Panne :"
+    },
+    "due": {
+      "onTime": "Échéance {when}",
+      "soon": "Échéance {when}",
+      "overdue": "En retard, échéance {when}",
+      "paused": "Délai suspendu",
+      "met": "Résolu dans les délais",
+      "missed": "Résolu après l’échéance"
+    }
   },
   "home": {
     "title": "Accueil",
@@ -181,7 +227,9 @@
     "CREATED": "{actor} a ouvert le ticket.",
     "STATUS": "{actor} a changé le statut de « {from} » à « {to} ».",
     "ASSIGNEE": "{actor} a assigné le ticket à {to}.",
-    "UNASSIGNED": "{actor} a retiré l’assignation de {from}."
+    "UNASSIGNED": "{actor} a retiré l’assignation de {from}.",
+    "CATEGORY": "{actor} a changé la catégorie de « {from} » à « {to} ».",
+    "PRIORITY": "{actor} a changé la priorité de « {from} » à « {to} »."
   },
   "entities": {
     "title": "Entités",

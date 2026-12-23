@@ -2,11 +2,20 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Form from "next/form";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
-import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
 import { NoEntityNotice } from "@/components/no-entity-notice";
-import { PriorityLabel, StatusLabel } from "@/components/ticket-labels";
+import { Avatar } from "@/components/ui/avatar";
+import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { LinkPending } from "@/components/ui/link-pending";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
+import { Panel } from "@/components/ui/panel";
+import { Cell, Row, Table } from "@/components/ui/table";
+import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
 import { api, type Entity, getMe, type TicketPage } from "@/lib/api";
 import { statusValues } from "@/lib/api-schema";
@@ -28,11 +37,10 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const t = await getTranslations();
   const locale = await getLocale();
   const isRequester = me.data.role === "REQUESTER";
-  const title = <h1 className="me-auto text-3xl font-bold text-carbon">{t("tickets.title")}</h1>;
   if (isRequester && !me.data.entity) {
     return (
       <>
-        {title}
+        <PageHeader title={t("tickets.title")} />
         <NoEntityNotice />
       </>
     );
@@ -48,20 +56,21 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
 
   const { items, totalItems, totalPages } = tickets.data;
   const filtered = Boolean(query.status || (query.entityId && !isRequester));
-  const newTicket = (
-    <Link href="/tickets/new" className="button">
-      {t("nav.newTicket")}
-    </Link>
-  );
   return (
     <>
-      <div className="flex flex-wrap items-center gap-4">
-        {title}
-        {isRequester && newTicket}
-      </div>
+      <PageHeader
+        title={t("tickets.title")}
+        actions={
+          isRequester && (
+            <ButtonLink href="/tickets/new" variant="primary" icon="plus">
+              {t("nav.newTicket")}
+            </ButtonLink>
+          )
+        }
+      />
 
-      <Form action={`/${locale}/tickets`} role="search" aria-label={t("tickets.filters")} className="mt-5 flex flex-wrap items-end gap-3">
-        <Select name="status" label={t("tickets.status")} value={query.status}>
+      <Form action={`/${locale}/tickets`} role="search" aria-label={t("tickets.filters")} className="mb-4 flex flex-wrap items-end gap-3">
+        <Select name="status" label={t("tickets.status")} defaultValue={query.status}>
           <option value="">{t("tickets.all")}</option>
           {statusValues.map((status) => (
             <option key={status} value={status}>
@@ -70,7 +79,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
           ))}
         </Select>
         {!isRequester && (
-          <Select name="entityId" label={t("tickets.entity")} value={query.entityId}>
+          <Select name="entityId" label={t("tickets.entity")} defaultValue={query.entityId}>
             <option value="">{t("tickets.allEntities")}</option>
             {entities.data.map((entity) => (
               <option key={entity.id} value={entity.id}>
@@ -79,105 +88,81 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
             ))}
           </Select>
         )}
-        <button className="button-secondary">{t("tickets.filter")}</button>
+        <button className="button-secondary">
+          <Icon name="filter" />
+          {t("tickets.filter")}
+        </button>
         {filtered && (
-          <Link href="/tickets" className="py-2.5 text-carbon underline underline-offset-4">
+          <ButtonLink href="/tickets" variant="quiet" icon="close">
             {t("tickets.clear")}
-          </Link>
+          </ButtonLink>
         )}
       </Form>
 
       {/* One element in every case, so that a screen reader says what a filter found */}
-      <p role="status" className={items.length > 0 ? "mt-5 text-sm text-muted" : "mt-6 border border-line px-4 py-8 text-center"}>
+      <p role="status" className="mb-2 text-sm text-muted">
         {items.length > 0
           ? t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })
           : totalItems > 0
             ? t("tickets.beyond")
             : t(filtered ? "tickets.noMatch" : isRequester ? "tickets.noneYet" : "tickets.none")}
       </p>
-      {items.length === 0 && totalItems > 0 && (
-        <Link href={ticketsHref({ ...query, page: 1 })} className="mt-3 inline-block text-carbon underline underline-offset-4">
-          {t("tickets.firstPage")}
-        </Link>
-      )}
-      {items.length > 0 && (
-        <>
-          {/* The roles keep it a table for screen readers when CSS stacks the cells */}
-          <table role="table" className="data-table mt-1">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th role="columnheader" className="w-18">{t("tickets.number")}</th>
-                <th role="columnheader">{t("tickets.subject")}</th>
-                <th role="columnheader" className="w-36">{t("tickets.status")}</th>
-                <th role="columnheader" className="w-24">{t("tickets.priority")}</th>
-                {!isRequester && <th role="columnheader" className="w-38">{t("tickets.entity")}</th>}
-                <th role="columnheader" className="w-34">{t("tickets.assignee")}</th>
-                <th role="columnheader" className="w-32">{t("tickets.updated")}</th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {items.map((ticket) => (
-                <tr key={ticket.number} role="row">
-                  <td role="cell" data-label={t("tickets.number")}>
-                    {ticket.number}
-                  </td>
-                  <td role="cell" className="max-lg:basis-full">
-                    <Link href={`/tickets/${ticket.number}`} className="font-semibold text-carbon underline underline-offset-4">
-                      <bdi>{ticket.subject}</bdi>
-                    </Link>
-                  </td>
-                  <td role="cell" data-label={t("tickets.status")}>
-                    <StatusLabel status={ticket.status} />
-                  </td>
-                  <td role="cell" data-label={t("tickets.priority")}>
-                    <PriorityLabel priority={ticket.priority} />
-                  </td>
-                  {!isRequester && (
-                    <td role="cell" data-label={t("tickets.entity")}>
-                      {entityName(ticket.entity, locale)}
-                    </td>
+      <Panel flush>
+        {items.length === 0 ? (
+          <EmptyState icon={filtered ? "search" : "ticket"} title={t(filtered ? "tickets.noMatch" : "tickets.none")}>
+            {totalItems > 0 && (
+              <ButtonLink href={ticketsHref({ ...query, page: 1 })}>{t("tickets.firstPage")}</ButtonLink>
+            )}
+          </EmptyState>
+        ) : (
+          <Table
+            columns={[
+              { label: t("tickets.number"), className: "w-20" },
+              { label: t("tickets.subject") },
+              { label: t("tickets.status"), className: "w-60" },
+              { label: t("tickets.priority"), className: "w-28" },
+              ...(isRequester ? [] : [{ label: t("tickets.entity"), className: "w-48" }]),
+              { label: t("tickets.assignee"), className: "w-44" },
+              { label: t("tickets.updated"), className: "w-36" },
+            ]}
+          >
+            {items.map((ticket) => (
+              <Row key={ticket.number}>
+                <Cell label={t("tickets.number")} className="text-muted">
+                  {ticket.number}
+                </Cell>
+                <Cell wide>
+                  <Link href={`/tickets/${ticket.number}`} className="font-semibold hover:text-accent hover:underline">
+                    <bdi>{ticket.subject}</bdi>
+                    <LinkPending />
+                  </Link>
+                </Cell>
+                <Cell>
+                  <StatusBadge status={ticket.status} />
+                </Cell>
+                <Cell>
+                  <PriorityBadge priority={ticket.priority} />
+                </Cell>
+                {!isRequester && <Cell label={t("tickets.entity")}>{entityName(ticket.entity, locale)}</Cell>}
+                <Cell label={t("tickets.assignee")}>
+                  {ticket.assignee ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Avatar name={ticket.assignee.name} className="size-6 text-xs" />
+                      <bdi>{ticket.assignee.name}</bdi>
+                    </span>
+                  ) : (
+                    <span className="text-muted">{t("tickets.nobody")}</span>
                   )}
-                  <td role="cell" data-label={t("tickets.assignee")}>
-                    {ticket.assignee ? <bdi>{ticket.assignee.name}</bdi> : t("tickets.nobody")}
-                  </td>
-                  <td role="cell" data-label={t("tickets.updated")}>
-                    <DateTime value={ticket.updatedAt} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {totalPages > 1 && (
-            <nav aria-label={t("tickets.pages")} className="mt-5 flex flex-wrap items-center gap-4">
-              {query.page > 1 && (
-                <Link href={ticketsHref({ ...query, page: query.page - 1 })} className="button-secondary">
-                  {t("tickets.previous")}
-                </Link>
-              )}
-              <span>
-                {t("tickets.page", { page: formatNumber(query.page, locale), total: formatNumber(totalPages, locale) })}
-              </span>
-              {query.page < totalPages && (
-                <Link href={ticketsHref({ ...query, page: query.page + 1 })} className="button-secondary">
-                  {t("tickets.next")}
-                </Link>
-              )}
-            </nav>
-          )}
-        </>
-      )}
+                </Cell>
+                <Cell label={t("tickets.updated")} className="text-muted">
+                  <Time value={ticket.updatedAt} />
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Panel>
+      <Pagination page={query.page} totalPages={totalPages} href={(page) => ticketsHref({ ...query, page })} />
     </>
-  );
-}
-
-function Select({ name, label, value, children }: { name: string; label: string; value?: string; children: ReactNode }) {
-  return (
-    <label className="max-w-full font-semibold">
-      {label}
-      {/* key: the choice follows the address, also after "clear" or the back button */}
-      <select key={value} name={name} defaultValue={value ?? ""} className="field font-normal">
-        {children}
-      </select>
-    </label>
   );
 }

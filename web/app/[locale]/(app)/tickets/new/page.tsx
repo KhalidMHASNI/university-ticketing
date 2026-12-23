@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
 import { NoEntityNotice } from "@/components/no-entity-notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { getMe } from "@/lib/api";
 import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
@@ -22,13 +24,16 @@ export default async function NewTicketPage() {
   const { entity } = me.data;
   return (
     <>
-      <h1 className="text-3xl font-bold text-carbon">{t("newTicket.title")}</h1>
+      <PageHeader
+        title={t("newTicket.title")}
+        trail={[{ href: "/tickets", label: t("tickets.title") }]}
+        description={entity && t("newTicket.for", { entity: entityName(entity, await getLocale()) })}
+      />
       {!entity ? (
         <NoEntityNotice />
       ) : (
-        <>
-          <p className="mt-2">{t("newTicket.for", { entity: entityName(entity, await getLocale()) })}</p>
-          <ActionForm action={createTicket} className="mt-6 grid max-w-3xl gap-5">
+        <Panel className="max-w-3xl">
+          <ActionForm action={createTicket} className="grid gap-5">
             <div className="grid gap-5 sm:grid-cols-2">
               <SelectField
                 name="category"
@@ -58,7 +63,7 @@ export default async function NewTicketPage() {
               <SubmitButton>{t("newTicket.submit")}</SubmitButton>
             </div>
           </ActionForm>
-        </>
+        </Panel>
       )}
     </>
   );
