@@ -281,7 +281,7 @@
     "new": "Nouvelle réponse type",
     "edit": "Modifier la réponse type",
     "none": "Aucune réponse type",
-    "noneText": "Rédigez une fois ce que les agents écrivent souvent : demande de précisions, prise en charge, solution apportée.",
+    "noneText": "Rédigez une fois ce que les agents écrivent souvent : demande de précisions, prise en charge, solution apportée.",
     "name": "Titre",
     "nameHint": "Seuls les agents le voient, dans la liste où ils choisissent.",
     "text": "Texte",
@@ -290,7 +290,7 @@
     "saved": "Réponse type enregistrée.",
     "created": "Réponse type ajoutée.",
     "deleted": "Réponse type supprimée.",
-    "deleteTitle": "Supprimer cette réponse type ?",
+    "deleteTitle": "Supprimer cette réponse type ?",
     "deleteText": "Les agents ne pourront plus l’insérer. Les réponses déjà envoyées ne changent pas."
   },
   "announcements": {
@@ -328,7 +328,7 @@
     "saved": "Annonce enregistrée.",
     "created": "Annonce ajoutée.",
     "deleted": "Annonce supprimée.",
-    "deleteTitle": "Supprimer cette annonce ?",
+    "deleteTitle": "Supprimer cette annonce ?",
     "deleteText": "Elle disparaît aussitôt pour tout le monde. Pour garder une trace, indiquez plutôt une date de fin."
   },
   "articles": {
@@ -350,7 +350,7 @@
     "bodyFr": "Texte en français",
     "bodyAr": "Texte en arabe",
     "bodyEn": "Texte en anglais",
-    "format": "Laissez une ligne vide entre deux paragraphes. Commencez une ligne par « - » ou « 1. » pour faire une liste. Une ligne courte, seule et sans point devient un intertitre.",
+    "format": "Laissez une ligne vide entre deux paragraphes. Commencez une ligne par « - » ou « 1. » pour faire une liste. Une ligne courte, seule et sans point devient un intertitre.",
     "saveDraft": "Enregistrer le brouillon",
     "publish": "Publier",
     "unpublish": "Repasser en brouillon",
@@ -358,7 +358,7 @@
     "saved": "Article enregistré.",
     "created": "Article ajouté.",
     "deleted": "Article supprimé.",
-    "deleteTitle": "Supprimer cet article ?",
+    "deleteTitle": "Supprimer cet article ?",
     "deleteText": "Il disparaît du centre d’aide dans les trois langues. Pour le retirer sans le perdre, repassez-le en brouillon."
   },
   "sla": {
@@ -399,10 +399,10 @@
       "unknown": "{actor} a fait une autre modification."
     },
     "about": {
-      "entityChanged": "{actor} a modifié l’entité « {name} ».",
+      "entityChanged": "{actor} a modifié l’entité « {name} ».",
       "userAttached": "{actor} a modifié le rattachement de {name}.",
-      "templateChanged": "{actor} a modifié la réponse type « {name} ».",
-      "articleChanged": "{actor} a modifié l’article d’aide « {name} »."
+      "templateChanged": "{actor} a modifié la réponse type « {name} ».",
+      "articleChanged": "{actor} a modifié l’article d’aide « {name} »."
     }
   },
   "help": {
@@ -419,8 +419,8 @@
     "noMatchText": "Essayez un seul mot, ou une autre catégorie.",
     "none": "Le centre d’aide est encore vide",
     "clear": "Voir tous les articles",
-    "stillStuck": "Le problème persiste ?",
-    "stillStuckText": "Ouvrez un ticket : la catégorie sera déjà choisie.",
+    "stillStuck": "Le problème persiste ?",
+    "stillStuckText": "Ouvrez un ticket : la catégorie sera déjà choisie.",
     "openTicket": "Ouvrir un ticket",
     "related": "Dans la même catégorie"
   },

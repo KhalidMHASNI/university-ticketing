@@ -36,7 +36,7 @@ const props = <Params extends object>(params: Params, search = {}) => ({
 });
 const show = (page: ReactNode) =>
   renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={messages}>
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
       {page}
     </NextIntlClientProvider>,
   );
@@ -65,7 +65,7 @@ test.each(Object.entries(pages))("%s: not there for others, who do not make it a
 
   user.role = "ADMIN";
   api.mockResolvedValue({ ok: false, failure: "unavailable" });
-  expect(show(await page())).toContain(messages.failures.unavailable.title);
+  expect((await page()).props).toEqual({ failure: "unavailable" });
   expect(api).toHaveBeenCalled();
 });
 

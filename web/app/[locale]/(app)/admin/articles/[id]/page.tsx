@@ -93,7 +93,7 @@ export default async function ArticlePage({ params }: Props) {
           );
         })}
         {/* The first button is the one that Enter in a title uses: it never changes who sees the article */}
-        <div className="flex flex-wrap gap-2">
+        <div className="panel flex w-fit flex-wrap gap-2 p-2 shadow-raised lg:sticky lg:bottom-4">
           {article?.published ? (
             <>
               <SubmitButton name="published" value="true">

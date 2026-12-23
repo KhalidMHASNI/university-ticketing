@@ -12,7 +12,7 @@ import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import { adminApi } from "@/lib/admin";
-import { announcementState, announcementStates } from "@/lib/announcements";
+import { announcementState } from "@/lib/announcements";
 import type { Announcement } from "@/lib/api";
 import { inLanguage } from "@/lib/languages";
 
@@ -30,13 +30,6 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/[l
 
   const t = await getTranslations("announcements");
   const locale = await getLocale();
-  const rows = announcements.data
-    .map((announcement) => ({ ...announcement, state: announcementState(announcement) }))
-    .sort(
-      (a, b) =>
-        announcementStates.indexOf(a.state) - announcementStates.indexOf(b.state) ||
-        Date.parse(b.startsAt) - Date.parse(a.startsAt),
-    );
   return (
     <>
       <PageHeader
@@ -50,7 +43,7 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/[l
       />
       <Outcome kind="announcements" done={(await searchParams).done} />
       <Panel flush>
-        {rows.length === 0 ? (
+        {announcements.data.length === 0 ? (
           <EmptyState icon="megaphone" title={t("none")} text={t("noneText")} />
         ) : (
           <Table
@@ -61,28 +54,31 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/[l
               { label: t("period"), className: "w-72" },
             ]}
           >
-            {rows.map(({ state, ...announcement }) => (
-              <Row key={announcement.id}>
-                <Cell wide>
-                  <Link
-                    href={`/admin/announcements/${announcement.id}`}
-                    className="line-clamp-2 font-semibold hover:text-accent hover:underline"
-                  >
-                    <bdi>{inLanguage(announcement, "text", locale)}</bdi>
-                    <LinkPending />
-                  </Link>
-                </Cell>
-                <Cell>
-                  <Badge tone={levelTones[announcement.level]}>{t(`levels.${announcement.level}`)}</Badge>
-                </Cell>
-                <Cell>
-                  <Badge tone={stateTones[state]}>{t(`states.${state}`)}</Badge>
-                </Cell>
-                <Cell wide className="text-sm text-muted">
-                  <Period {...announcement} />
-                </Cell>
-              </Row>
-            ))}
+            {announcements.data.map((announcement) => {
+              const state = announcementState(announcement);
+              return (
+                <Row key={announcement.id}>
+                  <Cell wide>
+                    <Link
+                      href={`/admin/announcements/${announcement.id}`}
+                      className="line-clamp-2 font-semibold hover:text-accent hover:underline"
+                    >
+                      <bdi>{inLanguage(announcement, "text", locale)}</bdi>
+                      <LinkPending />
+                    </Link>
+                  </Cell>
+                  <Cell>
+                    <Badge tone={levelTones[announcement.level]}>{t(`levels.${announcement.level}`)}</Badge>
+                  </Cell>
+                  <Cell>
+                    <Badge tone={stateTones[state]}>{t(`states.${state}`)}</Badge>
+                  </Cell>
+                  <Cell wide className="text-sm text-muted">
+                    <Period {...announcement} />
+                  </Cell>
+                </Row>
+              );
+            })}
           </Table>
         )}
       </Panel>

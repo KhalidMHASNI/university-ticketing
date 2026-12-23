@@ -52,7 +52,7 @@ export default async function HelpArticlePage(props: Props) {
           { href: `/help${helpSearch({ category })}`, label: t(`categories.${category}`) },
         ]}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,48rem)_20rem]">
         <Panel>
           <ArticleBody text={inLanguage(article, "body", locale)} />
         </Panel>

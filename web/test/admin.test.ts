@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { announcementState } from "@/lib/announcements";
 import { describeAudit } from "@/lib/audit";
-import { helpSearch, parseHelpQuery } from "@/lib/help-query";
+import { helpSearch, parseHelpQuery, searchArticles } from "@/lib/help-query";
 import { fromMoroccanClock, toMoroccanClock } from "@/lib/moroccan-time";
 import { parseText } from "@/lib/plain-text";
 import { fold, matches } from "@/lib/text-search";
@@ -89,7 +89,13 @@ test("the help centre reads its address and writes it back", () => {
   expect(parseHelpQuery({ q: " wifi & co ", category: "NETWORK" })).toEqual({ q: "wifi & co", category: "NETWORK" });
   expect(helpSearch({ q: "wifi & co", category: "NETWORK" })).toBe("?q=wifi+%26+co&category=NETWORK");
   expect(helpSearch(parseHelpQuery({ q: " ", category: "" })!)).toBe("");
-  // The API refuses a longer search
   expect(parseHelpQuery({ q: "x".repeat(101) })!.q).toHaveLength(100);
   for (const nonsense of [{ category: "x" }, { q: ["a", "b"] }]) expect(parseHelpQuery(nonsense)).toBeNull();
+});
+
+test("an article is found in any language, with the apostrophe of the keyboard, and never while it is a draft", () => {
+  const article = { id, category: "OTHER" as const, titleFr: "L’accès à distance", titleAr: "الولوج", titleEn: "Access", bodyFr: "x", bodyAr: "y", bodyEn: "z", published: true };
+  for (const query of ["l'acces", "L’ACCÈS distance", "الولوج", "access"]) expect(searchArticles([article], query)).toEqual([article]);
+  expect(searchArticles([article], "wifi")).toEqual([]);
+  expect(searchArticles([{ ...article, published: false }])).toEqual([]);
 });

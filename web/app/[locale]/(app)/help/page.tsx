@@ -15,7 +15,7 @@ import { Link } from "@/i18n/navigation";
 import { api, type Article, getMe } from "@/lib/api";
 import { categoryValues } from "@/lib/api-schema";
 import { formatNumber } from "@/lib/format";
-import { helpSearch, parseHelpQuery, SEARCH_LENGTH } from "@/lib/help-query";
+import { helpSearch, parseHelpQuery, SEARCH_LENGTH, searchArticles } from "@/lib/help-query";
 import { inLanguage } from "@/lib/languages";
 import { parseText } from "@/lib/plain-text";
 
@@ -27,14 +27,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HelpPage({ searchParams }: PageProps<"/[locale]/help">) {
   const query = parseHelpQuery(await searchParams);
   if (!query) notFound();
-  const [me, result] = await Promise.all([getMe(), api<Article[]>(`/api/articles${helpSearch(query)}`)]);
+  const [me, result] = await Promise.all([getMe(), api<Article[]>("/api/articles")]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   if (!result.ok) return <FailureMessage failure={result.failure} />;
 
   const t = await getTranslations();
   const locale = await getLocale();
-  // An admin also gets drafts from the API; here everybody sees the same
-  const articles = result.data.filter(({ published }) => published);
+  const found = searchArticles(result.data, query.q);
+  const articles = query.category ? found.filter(({ category }) => category === query.category) : found;
   const filtered = Boolean(query.q || query.category);
   const groups = categoryValues
     .map((category) => ({ category, articles: articles.filter((article) => article.category === category) }))
@@ -60,10 +60,11 @@ export default async function HelpPage({ searchParams }: PageProps<"/[locale]/he
       <Tabs
         label={t("help.categories")}
         items={[
-          { href: `/help${helpSearch({ q: query.q })}`, label: t("help.all"), current: !query.category },
+          { href: `/help${helpSearch({ q: query.q })}`, label: t("help.all"), count: formatNumber(found.length, locale), current: !query.category },
           ...categoryValues.map((category) => ({
             href: `/help${helpSearch({ q: query.q, category })}`,
             label: t(`categories.${category}`),
+            count: formatNumber(found.filter((article) => article.category === category).length, locale),
             current: category === query.category,
           })),
         ]}
