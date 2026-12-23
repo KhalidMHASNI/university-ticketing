@@ -32,13 +32,12 @@ class TicketService {
         this.notifications = notifications;
     }
 
-    TicketPage list(Caller caller, Status status, UUID requestedEntityId, int page) {
+    TicketPage list(Caller caller, TicketFilter filter, int page) {
         if (!caller.isStaff() && caller.entityId() == null) {
             return new TicketPage(List.of(), page, 0, 0);
         }
-        var entityId = caller.isStaff() ? requestedEntityId : caller.entityId();
-        var total = tickets.count(status, entityId);
-        return new TicketPage(tickets.findPage(status, entityId, PAGE_SIZE, (long) page * PAGE_SIZE),
+        var total = tickets.count(caller, filter);
+        return new TicketPage(tickets.findPage(caller, filter, PAGE_SIZE, (long) page * PAGE_SIZE),
                 page, (int) Math.ceilDiv(total, PAGE_SIZE), total);
     }
 
@@ -75,8 +74,9 @@ class TicketService {
     }
 
     @Transactional
-    TicketDetail setStatus(Caller caller, long number, Status status) {
+    TicketDetail setStatus(Caller caller, long number, Status status, Integer expectedVersion) {
         var ticket = lockVisible(caller, number);
+        rejectIfOutdated(ticket, expectedVersion);
         if (!ticket.status().nextFor(caller.role()).contains(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The ticket cannot go from %s to %s".formatted(ticket.status(), status));
@@ -87,8 +87,9 @@ class TicketService {
     }
 
     @Transactional
-    TicketDetail setAssignee(Caller caller, long number, UUID assigneeId) {
+    TicketDetail setAssignee(Caller caller, long number, UUID assigneeId, Integer expectedVersion) {
         var ticket = lockVisible(caller, number);
+        rejectIfOutdated(ticket, expectedVersion);
         rejectIfClosed(ticket);
         var current = ticket.assignee();
         if (!Objects.equals(assigneeId, current == null ? null : current.id())) {
@@ -107,8 +108,8 @@ class TicketService {
     @Transactional
     TicketDetail setClassification(Caller caller, long number, Classification change) {
         var ticket = lockVisible(caller, number);
+        rejectIfOutdated(ticket, change.version());
         rejectIfClosed(ticket);
-        // shortcut: change.version() is not checked yet, do it as soon as tickets have a version.
         var newCategory = change.category() != ticket.category();
         var newPriority = change.priority() != ticket.priority();
         if (newCategory || newPriority) {
@@ -154,6 +155,13 @@ class TicketService {
         var number = ticket.number();
         return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
                 tickets.findMessages(number, caller.isStaff()), tickets.findHistory(number));
+    }
+
+    /** The expected version may be null: then the caller accepts whatever others changed. */
+    private static void rejectIfOutdated(Ticket ticket, Integer expectedVersion) {
+        if (expectedVersion != null && expectedVersion != ticket.version()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket was changed by someone else");
+        }
     }
 
     private static void rejectIfClosed(Ticket ticket) {

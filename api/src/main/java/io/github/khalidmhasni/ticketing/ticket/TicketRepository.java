@@ -20,17 +20,21 @@ import io.github.khalidmhasni.ticketing.user.Person;
 @Repository
 class TicketRepository {
 
-    private static final String SELECT_TICKET = """
-            SELECT t.number, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
-                   t.due_at, t.resolved_at, t.status IN ('NEW', 'IN_PROGRESS') AND t.due_at < now() AS overdue,
-                   t.entity_id, e.name_fr, e.name_ar, e.name_en,
-                   t.requester_id, requester.name AS requester_name,
-                   t.assignee_id, assignee.name AS assignee_name
+    static final String FROM_TICKET = """
             FROM ticket t
             JOIN entity e ON e.id = t.entity_id
             JOIN app_user requester ON requester.id = t.requester_id
             LEFT JOIN app_user assignee ON assignee.id = t.assignee_id
             """;
+
+    private static final String SELECT_TICKET = """
+            SELECT t.number, t.version, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
+                   t.due_at, t.resolved_at, """ + TicketFilter.OVERDUE + """
+                    AS overdue,
+                   t.entity_id, e.name_fr, e.name_ar, e.name_en,
+                   t.requester_id, requester.name AS requester_name,
+                   t.assignee_id, assignee.name AS assignee_name
+            """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
 
@@ -38,27 +42,20 @@ class TicketRepository {
         this.jdbc = jdbc;
     }
 
-    /** Status and entity are optional filters. */
-    List<Ticket> findPage(Status status, UUID entityId, int limit, long offset) {
-        var order = " ORDER BY t.updated_at DESC, t.number DESC LIMIT :limit OFFSET :offset";
-        return filtered(SELECT_TICKET, status, entityId, order)
+    List<Ticket> findPage(Caller caller, TicketFilter filter, int limit, long offset) {
+        return jdbc.sql(SELECT_TICKET + filter.where(caller) + filter.orderBy() + " LIMIT :limit OFFSET :offset")
+                .params(filter.params(caller))
                 .param("limit", limit)
                 .param("offset", offset)
                 .query(TicketRepository::toTicket)
                 .list();
     }
 
-    long count(Status status, UUID entityId) {
-        return filtered("SELECT count(*) FROM ticket t", status, entityId, "").query(Long.class).single();
-    }
-
-    private JdbcClient.StatementSpec filtered(String select, Status status, UUID entityId, String end) {
-        var where = " WHERE true"
-                + (status == null ? "" : " AND t.status = :status")
-                + (entityId == null ? "" : " AND t.entity_id = :entityId");
-        return jdbc.sql(select + where + end)
-                .param("status", status == null ? null : status.name())
-                .param("entityId", entityId);
+    long count(Caller caller, TicketFilter filter) {
+        return jdbc.sql("SELECT count(*) FROM ticket t" + filter.where(caller))
+                .params(filter.params(caller))
+                .query(Long.class)
+                .single();
     }
 
     Optional<Ticket> find(long number) {
@@ -126,6 +123,7 @@ class TicketRepository {
                 .optional();
     }
 
+    // The version is raised by a trigger, see V6.
     void setStatus(long number, Status status) {
         jdbc.sql("""
                         UPDATE ticket
@@ -221,8 +219,9 @@ class TicketRepository {
     private static Ticket toTicket(ResultSet row, int rowNumber) throws SQLException {
         var entity = new Entity(row.getObject("entity_id", UUID.class),
                 row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
-        return new Ticket(row.getLong("number"), entity, Category.valueOf(row.getString("category")),
-                Priority.valueOf(row.getString("priority")), Status.valueOf(row.getString("status")),
+        return new Ticket(row.getLong("number"), row.getInt("version"), entity,
+                Category.valueOf(row.getString("category")), Priority.valueOf(row.getString("priority")),
+                Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
                 toTime(row, "created_at"), toTime(row, "updated_at"),
                 toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"));

@@ -1,0 +1,79 @@
+package io.github.khalidmhasni.ticketing.ticket;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Which tickets, in which order: the query parameters shared by the list and the export. All are optional. */
+record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Priority priority, Category category,
+        @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
+        Boolean mine, Boolean overdue, Sort sort) {
+
+    enum Sort {
+        UPDATED("t.updated_at DESC"),
+        CREATED("t.created_at DESC"),
+        DUE("t.due_at NULLS LAST"),
+        PRIORITY("array_position(ARRAY['URGENT', 'HIGH', 'NORMAL', 'LOW'], t.priority), t.updated_at DESC");
+
+        private final String columns;
+
+        Sort(String columns) {
+            this.columns = columns;
+        }
+    }
+
+    /** The statistics and the notifications follow the same rule. */
+    static final String OVERDUE = "(t.status IN ('NEW', 'IN_PROGRESS') AND t.due_at < now())";
+
+    // An array, not a plain IN: the texts are searched once, whatever plan is chosen for the rest.
+    private static final String IN_TICKET = """
+             AND t.number = ANY (ARRAY(
+                SELECT number FROM ticket WHERE search LIKE lower(:pattern COLLATE "und-x-icu")
+                UNION ALL
+                SELECT ticket_number FROM ticket_message WHERE search LIKE lower(:pattern COLLATE "und-x-icu")""";
+
+    TicketFilter {
+        // An empty parameter is an empty form field, so no filter.
+        q = q == null || q.isBlank() ? null : q.strip();
+        assignee = assignee == null || assignee.isEmpty() ? null : assignee;
+        sort = sort == null ? Sort.UPDATED : sort;
+    }
+
+    /** Only the tickets this caller may see. Made of constants: what the caller sent goes into the parameters. */
+    String where(Caller caller) {
+        var where = " WHERE true"
+                + (status == null ? "" : " AND t.status = :status")
+                + (priority == null ? "" : " AND t.priority = :priority")
+                + (category == null ? "" : " AND t.category = :category")
+                + (Boolean.TRUE.equals(mine) ? " AND t.requester_id = :callerId" : "")
+                + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "");
+        if (!caller.isStaff()) {
+            return where + " AND t.entity_id = :entityId" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
+        }
+        return where
+                + (entityId == null ? "" : " AND t.entity_id = :entityId")
+                + (assignee == null ? "" : assignee.equals("none")
+                        ? " AND t.assignee_id IS NULL" : " AND t.assignee_id = :assigneeId")
+                + (q == null ? "" : IN_TICKET + "))");
+    }
+
+    String orderBy() {
+        return " ORDER BY " + sort.columns + ", t.number DESC";
+    }
+
+    Map<String, Object> params(Caller caller) {
+        var params = new HashMap<String, Object>();
+        params.put("status", status == null ? null : status.name());
+        params.put("priority", priority == null ? null : priority.name());
+        params.put("category", category == null ? null : category.name());
+        params.put("callerId", caller.id());
+        params.put("entityId", caller.isStaff() ? entityId : caller.entityId());
+        params.put("assigneeId", assignee == null || assignee.equals("none") ? null
+                : assignee.equals("me") ? caller.id() : UUID.fromString(assignee));
+        params.put("pattern", q == null ? null : "%" + q.replaceAll("[\\\\%_]", "\\\\$0") + "%");
+        return params;
+    }
+}

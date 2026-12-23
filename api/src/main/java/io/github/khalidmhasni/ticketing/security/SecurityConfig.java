@@ -53,7 +53,7 @@ class SecurityConfig {
                         .requestMatchers("/api/settings/**").hasRole(ADMIN)
                         .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
-                        .requestMatchers("/api/tickets/*/assignee", "/api/tickets/*/classification")
+                        .requestMatchers("/api/tickets/export", "/api/tickets/*/assignee", "/api/tickets/*/classification")
                         .hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/tickets/**").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/templates").hasAnyRole(AGENT, ADMIN)
