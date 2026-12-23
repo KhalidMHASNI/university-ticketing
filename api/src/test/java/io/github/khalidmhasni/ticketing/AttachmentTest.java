@@ -361,10 +361,10 @@ class AttachmentTest extends ApiTest {
                 .reduce((first, second) -> second).orElseThrow().get("id").asString();
     }
 
-    /** As a browser sends it: the name in UTF-8, quotes as %22. */
+    /** As curl sends it: the name in UTF-8, quotes after a backslash. */
     private ResponseSpec upload(long number, String token, String name, byte[] content) {
         return send(number, token, form("Content-Disposition: form-data; name=\"file\"; filename=\"%s\""
-                .formatted(name.replace("\"", "%22")), content));
+                .formatted(name.replace("\"", "\\\"")), content));
     }
 
     private ResponseSpec uploadInternal(long number, String token) {
