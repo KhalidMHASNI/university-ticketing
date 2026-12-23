@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 
@@ -25,6 +26,8 @@ import static org.awaitility.Awaitility.await;
 
 /** With the limits of application.yaml. Counts start again every minute, so a test may need twice the limit. */
 class RateLimitTest extends ApiTest {
+
+    private final Random random = new Random();
 
     @ParameterizedTest
     @CsvSource({"GET, /api/tickets?q=printer", "HEAD, /api/tickets?q=printer", "GET, /api/tickets/export",
@@ -96,6 +99,8 @@ class RateLimitTest extends ApiTest {
 
     private int send(HttpClient client, String path, String token) {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        // A new lie each time, which must not make a new caller.
+        request.header("X-Forwarded-For", "10.0.%d.%d".formatted(random.nextInt(256), random.nextInt(256)));
         if (token != null) {
             request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
         }

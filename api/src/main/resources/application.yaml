@@ -9,9 +9,9 @@ spring:
       data-source-properties:
         # Seconds. Without them a database that stops answering blocks its connections forever.
         connectTimeout: 3
-        socketTimeout: 30
+        socketTimeout: 20
         options: -c statement_timeout=15s
-        # The details quote the stored values, and would put the texts of tickets in the logs.
+        # Otherwise error messages, and so the logs, contain what users wrote.
         logServerErrorDetail: false
   security:
     oauth2:
@@ -27,8 +27,8 @@ spring:
     factory:
       constraints:
         read:
-          # Characters. The largest legitimate body is a help article in three languages.
-          max-document-length: 262144
+          # Bytes. The longest valid request, an article with every character escaped, takes under 200 KB.
+          max-document-length: 1000000
           max-nesting-depth: 20
   mvc:
     problemdetails:
