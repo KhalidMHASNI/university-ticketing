@@ -128,6 +128,31 @@ class StatsTest extends ApiTest {
                         """).param(entity).query(String.class).list());
     }
 
+    /** The rating of 1 is too old, and the one of 5 from another entity only counts for the staff. */
+    @Test
+    void averageRatingIsThatOfThePeriodAndTheEntity() {
+        for (var rating : List.of("4, now()", "3, now()", "1, now() - interval '8 days'")) {
+            rate(entity, rating);
+        }
+        rate(newEntity(), "5, now()");
+
+        assertThat(stats(requester, 7).get("averageRating").asDouble()).isEqualTo(3.5);
+        assertThat(stats(agent(), 7).get("averageRating").asDouble()).isEqualTo(jdbc.sql(
+                "SELECT avg(score)::float8 FROM ticket_rating WHERE at > now() - interval '5 days'")
+                .query(Double.class).single());
+    }
+
+    private void rate(UUID entityId, String scoreAndTime) {
+        jdbc.sql("""
+                        WITH rated AS (
+                            INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                            VALUES (:entity, :requester, 'OTHER', 'LOW', 'Test', 'Test', now()) RETURNING number
+                        )
+                        INSERT INTO ticket_rating (ticket_number, score, at) SELECT number, %s FROM rated
+                        """.formatted(scoreAndTime))
+                .param("entity", entityId).param("requester", requesterId).update();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"6", "366", "abc"})
     void invalidPeriodIsRejected(String days) {

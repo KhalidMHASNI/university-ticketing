@@ -254,7 +254,7 @@ paths:
       operationId: addAttachment
       summary: Add a file. An internal file is for agents and admins only (403 for a requester).
       description: |
-        At most 10 MB per file (413) and 20 files per ticket (409). PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
+        At most 10 MB per file (413) and 20 files per ticket (409), public and internal files counted apart. PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
         The type is decided from the content, not from the name or the header (415). A CLOSED ticket takes no files (409).
       requestBody:
         required: true

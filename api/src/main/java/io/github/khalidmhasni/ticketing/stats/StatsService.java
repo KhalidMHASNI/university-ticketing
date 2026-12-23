@@ -29,15 +29,18 @@ class StatsService {
     }
 
     Stats ofAll(int days) {
-        return toStats(stats.findGroups(days), stats.findEntities(days), stats.findDays(days));
+        return toStats(stats.findGroups(days), stats.findEntities(days), stats.findDays(days),
+                stats.findAverageRating(days));
     }
 
     /** Null, for a user without an entity, matches no ticket. */
     Stats ofEntity(UUID entityId, int days) {
-        return toStats(stats.findGroups(entityId, days), List.of(), stats.findDays(entityId, days));
+        return toStats(stats.findGroups(entityId, days), List.of(), stats.findDays(entityId, days),
+                stats.findAverageRating(entityId, days));
     }
 
-    private static Stats toStats(List<Group> groups, List<EntityCount> byEntity, List<Stats.Day> perDay) {
+    private static Stats toStats(List<Group> groups, List<EntityCount> byEntity, List<Stats.Day> perDay,
+            Double averageRating) {
         var open = groups.stream().filter(group -> isOpen(group.status())).toList();
         var resolved = sum(groups, Group::resolved);
         var hours = groups.stream().mapToDouble(Group::resolutionHours).sum();
@@ -50,7 +53,7 @@ class StatsService {
                 resolved,
                 resolved == 0 ? null : hours / resolved,
                 resolved == 0 ? null : 100.0 * sum(groups, Group::resolvedInTime) / resolved,
-                null, // shortcut: no average rating yet, calculate it as soon as tickets can be rated.
+                averageRating,
                 count(Status.values(), groups, Group::status, Group::total),
                 count(Priority.values(), open, Group::priority, Group::total),
                 count(Category.values(), groups, Group::category, Group::created),

@@ -87,6 +87,24 @@ class StatsRepository {
                 .param("days", days);
     }
 
+    /** Of the ratings given in the period; null if there are none. */
+    Double findAverageRating(int days) {
+        return averageRating(ALL, days).query(Double.class).optional().orElse(null);
+    }
+
+    Double findAverageRating(UUID entityId, int days) {
+        return averageRating(ONE_ENTITY, days).param("entityId", entityId).query(Double.class).optional().orElse(null);
+    }
+
+    private JdbcClient.StatementSpec averageRating(String scope, int days) {
+        return jdbc.sql(PERIOD + """
+                        SELECT avg(r.score)::float8
+                        FROM ticket_rating r JOIN ticket t ON t.number = r.ticket_number CROSS JOIN period
+                        WHERE r.at >= start AND %s
+                        """.formatted(scope))
+                .param("days", days);
+    }
+
     /** The ten entities that opened the most tickets. */
     List<EntityCount> findEntities(int days) {
         return jdbc.sql(PERIOD + """
