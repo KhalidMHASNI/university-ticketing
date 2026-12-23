@@ -102,9 +102,10 @@ test("a requester is refused in words, without the API's answer", async () => {
 });
 
 test("a failure leads back to the list with its filters", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
   fetch.mockResolvedValueOnce(new Response("", { status: 503 }));
-  await expect(exported("?status=NEW")).rejects.toMatchObject({ digest: expect.stringContaining(";/ar/tickets?status=NEW&export=failed;") });
+  await expect(exported("?q=private")).rejects.toMatchObject({ digest: expect.stringContaining(";/ar/tickets?q=private&export=failed;") });
+  expect(log).toHaveBeenCalledWith("API GET /api/tickets/export: 503 ");
   fetch.mockRejectedValueOnce(new TypeError("fetch failed"));
   await expect(exported()).rejects.toMatchObject({ digest: expect.stringContaining(";/ar/tickets?export=failed;") });
 });

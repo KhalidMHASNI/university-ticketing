@@ -15,17 +15,17 @@ export async function GET(request: NextRequest) {
   const query = parseTicketQuery(Object.fromEntries(request.nextUrl.searchParams));
   if (!query) return refuse(400, "invalid");
 
-  const path = exportApiPath(query);
   let response: Response | undefined;
   try {
-    response = await fetch(env("API_URL") + path, {
+    response = await fetch(env("API_URL") + exportApiPath(query), {
       headers: { Authorization: `Bearer ${tokens.accessToken}` },
       // For the whole file, and no longer than somebody waits for it
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]),
     });
-    if (!response.ok) console.error(`API GET ${path}: ${response.status} ${await response.text()}`);
+    // Without the query, which holds what the user searched for
+    if (!response.ok) console.error(`API GET /api/tickets/export: ${response.status} ${await response.text()}`);
   } catch (error) {
-    console.error(`API GET ${path}:`, error);
+    console.error("API GET /api/tickets/export:", error);
   }
   if (response?.ok) {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());

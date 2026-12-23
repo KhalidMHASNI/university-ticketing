@@ -48,6 +48,8 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
     return redirect({ href: "/", locale: await getLocale() });
   }
 
+  // Without the query, which holds what the user searched for
+  const call = `API ${init?.method ?? "GET"} ${path.split("?")[0]}`;
   try {
     const response = await fetch(env("API_URL") + path, {
       method: init?.method,
@@ -58,10 +60,10 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
     if (response.ok) return { ok: true, data: await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message
-    console.error(`API ${init?.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`);
+    console.error(`${call}: ${response.status} ${await response.text()}`);
     return { ok: false, failure: failures[response.status as keyof typeof failures] ?? "unavailable" };
   } catch (error) {
-    console.error(`API ${init?.method ?? "GET"} ${path}:`, error);
+    console.error(`${call}:`, error);
     return { ok: false, failure: "unavailable" };
   }
 }
