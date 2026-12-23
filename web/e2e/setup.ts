@@ -13,7 +13,7 @@ test("two requesters in different entities, and a ticket", async ({ as }) => {
 
   // Lists and the board are looked at with something in them
   const requester = await as("requester");
-  await requester.goto("/en/tickets/new");
+  await requester.goto("/en/tickets/new?service=none");
   await requester.getByLabel(en.tickets.category).selectOption("OTHER");
   await requester.getByLabel(en.tickets.subject).fill("e2e: a first ticket");
   await requester.getByLabel(en.newTicket.description).fill("So that nothing is empty");

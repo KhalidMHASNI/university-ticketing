@@ -795,5 +795,27 @@
     "byStatus": "Tickets non résolus par statut",
     "byPriority": "Tickets non résolus par priorité",
     "noneOpen": "Aucun ticket à résoudre."
+  },
+  "serviceChoice": {
+    "service": "Service",
+    "question": "De quel service avez-vous besoin ?",
+    "other": "Autre demande",
+    "otherText": "Votre besoin ne correspond à aucun service de cette liste.",
+    "hint": "Ce qu’il faut nous dire",
+    "goneTitle": "Service indisponible",
+    "goneText": "Ce service n’existe pas ou n’est plus proposé. Choisissez-en un autre, ou « Autre demande »."
+  },
+  "receipt": {
+    "link": "Récépissé",
+    "title": "Récépissé de la demande n° {number}",
+    "unit": "Pôle de digitalisation",
+    "back": "Retour au ticket",
+    "print": "Imprimer",
+    "printYourself": "Pour l’imprimer, utilisez la commande « Imprimer » de votre navigateur.",
+    "opened": "Déposée le",
+    "resolved": "Résolue le",
+    "description": "Début de la description",
+    "signature": "Signature et cachet",
+    "printed": "Imprimé le {when}, heure du Maroc"
   }
 }

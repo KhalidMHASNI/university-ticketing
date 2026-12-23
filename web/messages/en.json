@@ -795,5 +795,27 @@
     "byStatus": "Open tickets by status",
     "byPriority": "Open tickets by priority",
     "noneOpen": "No ticket is open."
+  },
+  "serviceChoice": {
+    "service": "Service",
+    "question": "Which service do you need?",
+    "other": "Something else",
+    "otherText": "What you need does not match any service in this list.",
+    "hint": "What to tell us",
+    "goneTitle": "Service not available",
+    "goneText": "This service does not exist or is no longer offered. Choose another one, or “Something else”."
+  },
+  "receipt": {
+    "link": "Receipt",
+    "title": "Receipt of request no. {number}",
+    "unit": "Digitalisation unit",
+    "back": "Back to the ticket",
+    "print": "Print",
+    "printYourself": "To print it, use the “Print” command of your browser.",
+    "opened": "Submitted on",
+    "resolved": "Resolved on",
+    "description": "Start of the description",
+    "signature": "Signature and stamp",
+    "printed": "Printed on {when}, Moroccan time"
   }
 }
