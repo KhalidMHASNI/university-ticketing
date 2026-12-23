@@ -57,6 +57,12 @@ test("a 401 from the API asks the user to sign in again", async () => {
   expect(messages.failures.unauthorized.text).toMatch(/^Reconnectez-vous/);
 });
 
+test("too many requests are not taken for an outage", async () => {
+  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
+  expect(await api("/api/tickets", { method: "POST", body: {} })).toEqual({ ok: false, failure: "busy" });
+});
+
 test("sign-out deletes the session cookie, then ends the Keycloak session", async () => {
   // Auth.js reads the environment when auth.ts is loaded
   const { signOutEverywhere } = await import("@/app/actions");

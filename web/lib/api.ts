@@ -35,6 +35,8 @@ const failures = {
   403: "forbidden",
   404: "notFound",
   409: "conflict",
+  // More requests than one user may send, see the rate limits of the API: nothing was done
+  429: "busy",
 } as const;
 
 /** Each one has a message under `failures` in the message files. */

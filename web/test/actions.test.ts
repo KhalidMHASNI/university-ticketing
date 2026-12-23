@@ -44,7 +44,7 @@ test("a success refreshes the page, a conflict too but keeps the text", async ()
 
 test("other problems keep the text and leave the page alone", async () => {
   const fields = { category: "OTHER", priority: "LOW", subject: "s", description: "d" };
-  for (const failure of ["invalid", "unauthorized", "forbidden", "notFound", "unavailable"]) {
+  for (const failure of ["invalid", "unauthorized", "forbidden", "notFound", "busy", "unavailable"]) {
     api.mockResolvedValue({ ok: false, failure });
     expect(await createTicket(emptyForm, form(fields))).toMatchObject({ failure, values: fields });
     expect(await addNote(7, emptyForm, form({ body: "x" }))).toMatchObject({ failure, values: { body: "x" } });

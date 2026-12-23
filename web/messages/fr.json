@@ -166,6 +166,10 @@
       "title": "Action impossible dans l’état actuel",
       "text": "Le ticket a changé entre-temps. Actualisez la page pour voir son état."
     },
+    "busy": {
+      "title": "Trop de demandes à la fois",
+      "text": "Attendez une minute, puis réessayez."
+    },
     "unavailable": {
       "title": "Le service est momentanément indisponible",
       "text": "Vos données ne sont pas perdues. Réessayez dans quelques minutes."
@@ -483,6 +487,7 @@
       "forbidden": "Votre compte ne dispose pas des droits nécessaires pour cette action.",
       "notFound": "Cet élément n’existe pas ou ne vous est plus accessible.",
       "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
+      "busy": "Trop de demandes à la fois. Rien n’a été enregistré : attendez une minute, puis réessayez.",
       "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
     }
   },
@@ -574,6 +579,7 @@
       "forbidden": "Le ticket n° {number} n’a pas été déplacé : votre compte n’en a pas le droit.",
       "unauthorized": "Le ticket n° {number} n’a pas été déplacé : votre session n’est plus valide. Reconnectez-vous.",
       "invalid": "Le ticket n° {number} n’a pas été déplacé : la demande n’est pas valide. Rechargez la page.",
+      "busy": "Trop de demandes à la fois : le ticket n° {number} est revenu à sa place. Attendez une minute avant de réessayer.",
       "unavailable": "Le service n’a pas répondu : le ticket n° {number} est revenu à sa place. Rechargez la page avant de réessayer, le déplacement a peut-être été enregistré."
     }
   },

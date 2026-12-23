@@ -166,6 +166,10 @@
       "title": "Not possible in the current state",
       "text": "The ticket has changed in the meantime. Refresh the page to see where it stands."
     },
+    "busy": {
+      "title": "Too many requests at once",
+      "text": "Wait a minute, then try again."
+    },
     "unavailable": {
       "title": "The service is temporarily unavailable",
       "text": "Your data is not lost. Try again in a few minutes."
@@ -483,6 +487,7 @@
       "forbidden": "Your account does not have the rights for this action.",
       "notFound": "This item does not exist or is no longer available to you.",
       "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
+      "busy": "Too many requests at once. Nothing was saved: wait a minute, then try again.",
       "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
     }
   },
@@ -574,6 +579,7 @@
       "forbidden": "Ticket no. {number} was not moved: your account does not have the rights for it.",
       "unauthorized": "Ticket no. {number} was not moved: your session is no longer valid. Sign in again.",
       "invalid": "Ticket no. {number} was not moved: the request is not valid. Reload the page.",
+      "busy": "Too many requests at once, so ticket no. {number} is back where it was. Wait a minute before you try again.",
       "unavailable": "The service did not answer, so ticket no. {number} is back where it was. Reload the page before you try again: the move may have been saved."
     }
   },
