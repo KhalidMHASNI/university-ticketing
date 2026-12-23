@@ -35,11 +35,12 @@ class TicketSearchTest extends ApiTest {
     }
 
     @Test
-    void searchTakesTheTextLiterallyAndIgnoresCase() {
+    void searchTakesTheTextLiterallyAndIgnoresCaseAndAccents() {
         var percent = create("Remise de 50% sur l'ÉCOLE");
         var underscore = create("Fichier plan_b perdu");
         var backslash = create("Dossier C:\\temp");
         var arabic = create("الطابعة لا تعمل");
+        var hamza = create("أعطال الشَّبكة");
 
         assertThat(search("50%")).containsExactly(percent);
         assertThat(search("%")).containsExactly(percent);
@@ -48,11 +49,16 @@ class TicketSearchTest extends ApiTest {
         assertThat(search("planxb")).isEmpty();
         assertThat(search("\\")).containsExactly(backslash);
         assertThat(search("c:\\TEMP")).containsExactly(backslash);
-        assertThat(search("école")).containsExactly(percent);
+        for (var school : List.of("école", "ecole", "ÉCOLE", "e\u0301cole")) {
+            assertThat(search(school)).containsExactly(percent);
+        }
         assertThat(search("' OR true --")).isEmpty();
         assertThat(search("طابعة")).containsExactly(arabic);
         assertThat(search("لا")).containsExactly(arabic);
-        assertThat(search("  ")).hasSize(4);
+        for (var faults : List.of("أعطال الشبكة", "اعطال الشبكة")) {
+            assertThat(search(faults)).containsExactly(hamza);
+        }
+        assertThat(search("  ")).hasSize(5);
         assertThat(search(String.valueOf(arabic))).containsExactly(arabic);
     }
 

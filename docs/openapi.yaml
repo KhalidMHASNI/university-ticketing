@@ -451,7 +451,7 @@ components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     number: { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
-    q: { name: q, in: query, description: "Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
+    q: { name: q, in: query, description: "Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
     priority: { name: priority, in: query, schema: { $ref: "#/components/schemas/Priority" } }
     category: { name: category, in: query, schema: { $ref: "#/components/schemas/Category" } }
     assignee: { name: assignee, in: query, description: "A user id, or me, or none. Ignored for requesters.", schema: { type: string } }
