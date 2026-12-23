@@ -6,7 +6,7 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Link, usePathname } from "@/i18n/navigation";
 import { currentHref, type NavigationLink } from "@/lib/navigation";
 
-const icons: Record<NavigationLink["item"], IconName> = {
+export const navigationIcons: Record<NavigationLink["item"], IconName> = {
   home: "home",
   tickets: "ticket",
   newTicket: "plus",
@@ -48,7 +48,7 @@ export function MainNavigation({ links }: { links: NavigationLink[] }) {
             >
               {/* The lamp of the section one is in */}
               <span className="absolute inset-y-2 start-0 w-0.75 origin-center scale-y-0 rounded-full bg-accent transition-transform group-aria-[current]:scale-y-100" />
-              <Icon name={icons[item]} className="size-4.5 group-aria-[current]:text-accent" />
+              <Icon name={navigationIcons[item]} className="size-4.5 group-aria-[current]:text-accent" />
               <span className="truncate collapsed:lg:sr-only">{t(item)}</span>
               <LinkPending />
             </Link>
@@ -81,7 +81,7 @@ export function BottomNavigation({ links, children }: { links: NavigationLink[];
         {links.slice(0, 4).map(({ item, href }) => (
           <li key={href}>
             <Link href={href} aria-current={href === current ? "page" : undefined} className="bottom-link">
-              <Icon name={icons[item]} className="size-5" />
+              <Icon name={navigationIcons[item]} className="size-5" />
               <span className="w-full truncate text-center">{t(item)}</span>
               <LinkPending />
             </Link>

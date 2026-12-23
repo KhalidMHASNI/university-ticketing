@@ -5,6 +5,53 @@
   },
   "languages": "Langue",
   "skip": "Aller au contenu",
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Ce qui s’est passé sur les tickets que vous suivez, les 50 dernières.",
+    "all": "Tout voir",
+    "close": "Fermer",
+    "loading": "Chargement de vos notifications",
+    "none": "Aucune notification",
+    "noneText": "Les réponses et les changements sur les tickets que vous suivez s’afficheront ici.",
+    "failed": "Les notifications n’ont pas pu être chargées. Réessayez dans quelques minutes.",
+    "unread": "Non lue",
+    "unreadCount": "{count, plural, one {{n} notification non lue} other {{n} notifications non lues}}",
+    "markAll": "Tout marquer comme lu",
+    "markOne": "Marquer comme lue",
+    "markOneOf": "Marquer comme lue : ticket n° {number}",
+    "marked": "Marqué comme lu.",
+    "types": {
+      "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
+      "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
+      "REPLY": "{actor} a répondu au ticket n° {number}",
+      "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
+      "STATUS": "{actor} a changé le statut du ticket n° {number}",
+      "OVERDUE": "Le ticket n° {number} est en retard"
+    }
+  },
+  "palette": {
+    "open": "Rechercher ou aller à",
+    "label": "Numéro de ticket, mots ou page",
+    "results": "Suggestions",
+    "close": "Fermer",
+    "pages": "Aller à",
+    "display": "Affichage",
+    "tickets": "Tickets",
+    "openTicket": "Ouvrir le ticket n° {number}",
+    "searchAll": "Chercher « {name} » dans tous les tickets",
+    "theme": "Thème : {name}",
+    "shortcuts": "Raccourcis clavier",
+    "found": "{count, plural, =0 {Aucun ticket trouvé} one {{n} ticket trouvé} other {{n} tickets trouvés}}",
+    "failed": "La recherche de tickets n’a pas répondu. Réessayez dans quelques minutes.",
+    "ctrl": "Ctrl",
+    "enter": "Entrée",
+    "escape": "Échap",
+    "keys": {
+      "move": "Parcourir les suggestions",
+      "choose": "Ouvrir la suggestion",
+      "close": "Fermer"
+    }
+  },
   "landing": {
     "title": "Une demande pour le pôle de digitalisation ?",
     "intro": "Ouvrez un ticket, échangez avec l’agent qui le traite et suivez‑le jusqu’à sa résolution.",

@@ -1,4 +1,9 @@
-/** Slot in the top bar: the bell and its count go here. A server component, inside its own <Suspense>. */
-export async function NotificationBell() {
-  return null;
+import { Bell } from "@/components/notifications/bell";
+import { api, type UnreadCount } from "@/lib/api";
+
+/** Slot in the top bar. */
+export function NotificationBell() {
+  // Not awaited: the bell is there at once, also without JavaScript, and its count follows
+  const count = api<UnreadCount>("/api/notifications/unread-count").then((result) => (result.ok ? result.data.count : 0));
+  return <Bell count={count} />;
 }

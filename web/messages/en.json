@@ -5,6 +5,53 @@
   },
   "languages": "Language",
   "skip": "Skip to content",
+  "notifications": {
+    "title": "Notifications",
+    "intro": "What happened on the tickets you follow, the latest 50.",
+    "all": "See all",
+    "close": "Close",
+    "loading": "Loading your notifications",
+    "none": "No notifications",
+    "noneText": "Replies and changes on the tickets you follow will show here.",
+    "failed": "The notifications could not be loaded. Try again in a few minutes.",
+    "unread": "Unread",
+    "unreadCount": "{count, plural, one {{n} unread notification} other {{n} unread notifications}}",
+    "markAll": "Mark all as read",
+    "markOne": "Mark as read",
+    "markOneOf": "Mark as read: ticket no. {number}",
+    "marked": "Marked as read.",
+    "types": {
+      "NEW_TICKET": "{actor} opened ticket no. {number}",
+      "ASSIGNED": "{actor} assigned ticket no. {number} to you",
+      "REPLY": "{actor} replied on ticket no. {number}",
+      "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
+      "STATUS": "{actor} changed the status of ticket no. {number}",
+      "OVERDUE": "Ticket no. {number} is overdue"
+    }
+  },
+  "palette": {
+    "open": "Search or go to",
+    "label": "Ticket number, words, or page",
+    "results": "Suggestions",
+    "close": "Close",
+    "pages": "Go to",
+    "display": "Display",
+    "tickets": "Tickets",
+    "openTicket": "Open ticket no. {number}",
+    "searchAll": "Search all tickets for “{name}”",
+    "theme": "Theme: {name}",
+    "shortcuts": "Keyboard shortcuts",
+    "found": "{count, plural, =0 {No ticket found} one {{n} ticket found} other {{n} tickets found}}",
+    "failed": "The ticket search did not answer. Try again in a few minutes.",
+    "ctrl": "Ctrl",
+    "enter": "Enter",
+    "escape": "Esc",
+    "keys": {
+      "move": "Move through the suggestions",
+      "choose": "Open the suggestion",
+      "close": "Close"
+    }
+  },
   "landing": {
     "title": "Need something from the digitalisation unit?",
     "intro": "Open a ticket, talk to the agent handling it and follow it until it is resolved.",

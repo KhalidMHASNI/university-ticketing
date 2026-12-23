@@ -21,4 +21,13 @@ export function readPreference<Name extends Preference>(name: Name, value: strin
 export function applyPreference(name: Preference, value: string) {
   document.documentElement.dataset[name] = value;
   document.cookie = `${name}=${value}; path=/; max-age=${YEAR_SECONDS}; samesite=lax`;
+  document.dispatchEvent(new Event(CHANGED));
+}
+
+const CHANGED = "preference";
+
+/** For useSyncExternalStore: the theme can be changed in more than one place. */
+export function onPreferenceChange(changed: () => void) {
+  document.addEventListener(CHANGED, changed);
+  return () => document.removeEventListener(CHANGED, changed);
 }

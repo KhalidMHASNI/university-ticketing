@@ -20,6 +20,8 @@ export type TicketDetail = Schemas["TicketDetail"];
 export type Message = Schemas["Message"];
 export type HistoryEntry = Schemas["HistoryEntry"];
 export type Announcement = Schemas["Announcement"];
+export type Notification = Schemas["Notification"];
+export type UnreadCount = Schemas["UnreadCount"];
 
 const failures = {
   400: "invalid",
@@ -55,6 +57,7 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
       headers: { Authorization: `Bearer ${tokens.accessToken}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
+    if (response.status === 204) return { ok: true, data: undefined as T };
     if (response.ok) return { ok: true, data: await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message

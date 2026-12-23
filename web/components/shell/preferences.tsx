@@ -1,25 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { savePreference } from "@/app/actions";
 import { Icon } from "@/components/ui/icon";
-import { applyPreference, isPreference, preferences, type Theme } from "@/lib/preferences";
+import { applyPreference, isPreference, onPreferenceChange, preferences, type Theme } from "@/lib/preferences";
 
 const icons = { system: "screen", light: "sun", dark: "moon" } as const;
 
-/** A form, so that its buttons also work without JavaScript. `onChange` gets the value of the button used. */
-function PreferenceForm({ className, onChange, children }: { className?: string; onChange?: (value: string) => void; children: ReactNode }) {
+/** A form, so that its buttons also work without JavaScript. */
+function PreferenceForm({ children }: { children: ReactNode }) {
   return (
     <form
       action={savePreference}
-      className={className}
       onSubmit={(event) => {
         const { submitter } = event.nativeEvent as SubmitEvent;
         if (!(submitter instanceof HTMLButtonElement) || !isPreference(submitter.name, submitter.value)) return;
         event.preventDefault();
         applyPreference(submitter.name, submitter.value);
-        onChange?.(submitter.value);
       }}
     >
       {children}
@@ -29,9 +27,9 @@ function PreferenceForm({ className, onChange, children }: { className?: string;
 
 export function ThemeSwitch({ value }: { value: Theme }) {
   const t = useTranslations("ui.theme");
-  const [theme, setTheme] = useState<string>(value);
+  const theme = useSyncExternalStore<string | undefined>(onPreferenceChange, () => document.documentElement.dataset.theme, () => value);
   return (
-    <PreferenceForm onChange={setTheme}>
+    <PreferenceForm>
       <div role="group" aria-label={t("label")} className="segmented">
         {preferences.theme.map((option) => (
           <button key={option} name="theme" value={option} aria-pressed={option === theme}>
