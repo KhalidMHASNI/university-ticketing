@@ -21,8 +21,6 @@ export const views = {
   mineInProgress: "mine=true&status=IN_PROGRESS",
 } as const;
 
-export const attention = ["overdue", "unassigned", "assignedToMe", "waiting"] as const;
-
 const tickets = (view: keyof typeof views) => api<TicketPage>(`/api/tickets?${views[view]}`);
 
 /** Several pages of tickets as one list. Without one of them the list would be wrong. */
@@ -40,36 +38,39 @@ const byUpdate = (a: Ticket, b: Ticket) => Date.parse(b.updatedAt) - Date.parse(
 
 export type StaffData = Awaited<ReturnType<typeof loadStaffHome>>;
 
-/** Everything at once; each part can fail by itself. */
+/** Everything at once; each part can fail by itself. The statistics count overdue and waiting tickets as the list does. */
 export async function loadStaffHome(role: Role) {
   const isAdmin = role === "ADMIN";
-  const [counts, dueNew, dueInProgress, stats, entities, users, articles] = await Promise.all([
-    Promise.all(attention.map(tickets)),
+  const [unassigned, assignedToMe, dueNew, dueInProgress, stats, entities, users] = await Promise.all([
+    tickets("unassigned"),
+    tickets("assignedToMe"),
     tickets("dueNew"),
     tickets("dueInProgress"),
     api<Stats>("/api/stats?days=14"),
     isAdmin ? api<Entity[]>("/api/entities") : null,
     isAdmin ? api<User[]>("/api/users") : null,
-    isAdmin ? api<Article[]>("/api/articles") : null,
   ]);
+  const listed = (page: Result<TicketPage>) => (page.ok ? page.data.totalItems : null);
   return {
-    attention: attention.map((view, index) => ({ view, page: counts[index]! })),
+    /** Null when it could not be had */
+    attention: {
+      overdue: stats.ok ? stats.data.overdue : null,
+      unassigned: listed(unassigned),
+      assignedToMe: listed(assignedToMe),
+      waiting: stats.ok ? stats.data.waiting : null,
+    },
     due: join([dueNew, dueInProgress], byDue),
     stats,
-    setup: entities?.ok && users?.ok ? setup(entities.data, users.data, articles?.ok ? articles.data : []) : null,
+    setup: entities?.ok && users?.ok ? setup(entities.data, users.data) : null,
     /** There is nothing to show yet: only the first steps make sense */
     unused: stats.ok && stats.data.byStatus.every(({ count }) => count === 0),
   };
 }
 
 /** What an admin has to do before anyone can open a ticket, and who is waiting for them. */
-export function setup(entities: Entity[], users: Pick<User, "role" | "entity">[], articles: Pick<Article, "published">[]) {
+export function setup(entities: Entity[], users: Pick<User, "role" | "entity">[]) {
   const requesters = users.filter(({ role }) => role === "REQUESTER");
-  const steps = {
-    entity: entities.length > 0,
-    person: requesters.some(({ entity }) => entity),
-    article: articles.some(({ published }) => published),
-  };
+  const steps = { entity: entities.length > 0, person: requesters.some(({ entity }) => entity) };
   return { steps, ready: steps.entity && steps.person, unattached: requesters.filter(({ entity }) => !entity).length };
 }
 
@@ -83,6 +84,6 @@ export async function loadRequesterHome(entity: Entity | null) {
   ]);
   return {
     articles,
-    tickets: pages && { waiting: join([pages[0]], byUpdate), open: join([pages[1], pages[2]], byUpdate) },
+    tickets: pages && { waiting: pages[0], open: join([pages[1], pages[2]], byUpdate) },
   };
 }
