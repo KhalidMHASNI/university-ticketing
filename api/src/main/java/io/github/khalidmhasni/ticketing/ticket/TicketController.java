@@ -97,7 +97,9 @@ class TicketController {
         return Caller.of(token, users);
     }
 
+    /** The service may be null. */
     record NewTicket(
+            UUID serviceId,
             @NotNull Category category,
             @NotNull Priority priority,
             @NotBlank @Size(max = 150) String subject,

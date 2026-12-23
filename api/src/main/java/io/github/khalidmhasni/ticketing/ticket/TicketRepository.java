@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
+import io.github.khalidmhasni.ticketing.service.ServiceSummary;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
@@ -26,6 +27,7 @@ class TicketRepository {
             JOIN entity e ON e.id = t.entity_id
             JOIN app_user requester ON requester.id = t.requester_id
             LEFT JOIN app_user assignee ON assignee.id = t.assignee_id
+            LEFT JOIN service ON service.id = t.service_id
             """;
 
     private static final String SELECT_TICKET = """
@@ -34,7 +36,9 @@ class TicketRepository {
                     AS overdue,
                    t.entity_id, e.name_fr, e.name_ar, e.name_en,
                    t.requester_id, requester.name AS requester_name,
-                   t.assignee_id, assignee.name AS assignee_name
+                   t.assignee_id, assignee.name AS assignee_name,
+                   t.service_id, service.name_fr AS service_name_fr, service.name_ar AS service_name_ar,
+                   service.name_en AS service_name_en, service.icon AS service_icon
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
@@ -101,13 +105,15 @@ class TicketRepository {
     /** Opens the ticket for the requester's entity; empty if they have none. */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
-                        SELECT entity_id, id, :category, :priority, :subject, :description,
+                        INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
+                                            due_at)
+                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description,
                                now() + (SELECT make_interval(hours => hours) FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
                         """)
                 .param("requesterId", requesterId)
+                .param("serviceId", ticket.serviceId())
                 .param("category", ticket.category().name())
                 .param("priority", ticket.priority().name())
                 .param("subject", ticket.subject())
@@ -240,12 +246,19 @@ class TicketRepository {
     private static Ticket toTicket(ResultSet row, int rowNumber) throws SQLException {
         var entity = new Entity(row.getObject("entity_id", UUID.class),
                 row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
-        return new Ticket(row.getLong("number"), row.getInt("version"), entity,
+        return new Ticket(row.getLong("number"), row.getInt("version"), entity, toService(row),
                 Category.valueOf(row.getString("category")), Priority.valueOf(row.getString("priority")),
                 Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
                 toTime(row, "created_at"), toTime(row, "updated_at"),
                 toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"));
+    }
+
+    private static ServiceSummary toService(ResultSet row) throws SQLException {
+        var id = row.getObject("service_id", UUID.class);
+        return id == null ? null : new ServiceSummary(id, row.getString("service_name_fr"),
+                row.getString("service_name_ar"), row.getString("service_name_en"),
+                ServiceSummary.Icon.valueOf(row.getString("service_icon")));
     }
 
     /** Reads the columns [prefix]_id and [prefix]_name. */
