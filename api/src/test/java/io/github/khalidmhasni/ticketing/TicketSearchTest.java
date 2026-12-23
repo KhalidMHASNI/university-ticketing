@@ -116,14 +116,12 @@ class TicketSearchTest extends ApiTest {
     void overdueNeedsAPassedDateAndWorkToDo() {
         var late = create("En retard");
         var waiting = create("En attente");
-        var future = create("À venir");
-        create("Sans échéance");
+        create("À venir");
         set(late, "due_at = now() - interval '1 minute', status = 'IN_PROGRESS'");
         set(waiting, "due_at = now() - interval '1 minute', status = 'WAITING'");
-        set(future, "due_at = now() + interval '1 hour'");
 
         assertThat(numbers("overdue=true", requester)).containsExactly(late);
-        assertThat(numbers("overdue=false", requester)).hasSize(4);
+        assertThat(numbers("overdue=false", requester)).hasSize(3);
     }
 
     @Test
@@ -131,7 +129,7 @@ class TicketSearchTest extends ApiTest {
         var a = create("A");
         var b = create("B");
         var c = create("C");
-        set(a, "priority = 'LOW', created_at = '2025-01-03', updated_at = '2025-02-01', due_at = NULL");
+        set(a, "priority = 'LOW', created_at = '2025-01-03', updated_at = '2025-02-01', due_at = '2025-03-03'");
         set(b, "priority = 'URGENT', created_at = '2025-01-02', updated_at = '2025-02-02', due_at = '2025-03-02'");
         set(c, "priority = 'HIGH', created_at = '2025-01-01', updated_at = '2025-02-03', due_at = '2025-03-01'");
 
@@ -162,7 +160,7 @@ class TicketSearchTest extends ApiTest {
         var quoted = create("Écran \"4K\"; noir\nالطابعة");
         // In a spreadsheet that cuts at commas, the second part would be a cell of its own
         var hidden = create("a,=1+1");
-        set(formula, "created_at = '2025-12-23 12:00Z', updated_at = '2025-03-10 12:00Z'");
+        set(formula, "created_at = '2025-12-23 12:00Z', updated_at = '2025-03-10 12:00Z', due_at = '2025-12-24 12:00Z'");
 
         var response = get("/api/tickets/export?sort=CREATED&entityId=" + entity, agent);
         response.expectStatus().isOk()
@@ -178,7 +176,7 @@ class TicketSearchTest extends ApiTest {
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"a,'=1+1\"".formatted(hidden));
         // Morocco is one hour ahead, except during Ramadan
         assertThat(csv).endsWith(("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"'=1+1\";\"Test\";\"Test\";\"Test\";\"Amina\";;"
-                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";;\r\n").formatted(formula));
+                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";\r\n").formatted(formula));
         assertThat(csv.indexOf("\"" + quoted)).isLessThan(csv.indexOf("\"" + formula));
     }
 
@@ -192,8 +190,8 @@ class TicketSearchTest extends ApiTest {
     @Test
     void exportUsesTheFiltersAndStopsAtTenThousandRows() {
         jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description)
-                        SELECT ?, ?, 'OTHER', 'LOW', 'Lot', 'Lot' FROM generate_series(1, 10001)
+                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                        SELECT ?, ?, 'OTHER', 'LOW', 'Lot', 'Lot', now() FROM generate_series(1, 10001)
                         """).params(entity, requesterId).update();
         var one = create("Imprimante");
 
@@ -248,8 +246,8 @@ class TicketSearchTest extends ApiTest {
 
     private long create(String subject) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description)
-                        VALUES (?, ?, 'OTHER', 'LOW', ?, 'Bonjour') RETURNING number
+                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                        VALUES (?, ?, 'OTHER', 'LOW', ?, 'Bonjour', now() + interval '1 day') RETURNING number
                         """).params(entity, requesterId, subject).query(Long.class).single();
     }
 

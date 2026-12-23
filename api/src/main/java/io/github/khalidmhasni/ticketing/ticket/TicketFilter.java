@@ -28,7 +28,8 @@ record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Pri
     /** The statistics and the notifications follow the same rule. */
     static final String OVERDUE = "(t.status IN ('NEW', 'IN_PROGRESS') AND t.due_at < now())";
 
-    // An array, not a plain IN: the texts are searched once, whatever plan is chosen for the rest.
+    // An array, not a plain IN: each statement searches the texts once, whatever plan is chosen for the rest.
+    // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
     private static final String IN_TICKET = """
              AND t.number = ANY (ARRAY(
                 SELECT number FROM ticket WHERE search LIKE lower(:pattern COLLATE "und-x-icu")
