@@ -49,7 +49,7 @@ All work in server components.
 
 <StatusBadge status="WAITING" />  <PriorityBadge priority="HIGH" />  <Badge tone="warning">…</Badge>
 <Due ticket={ticket} />  <Progress value={0.4} className="fill-accent" />
-<Time value={iso} />  <Time value={iso} exact />  <Avatar name="Salma Benkirane" />
+<Time value={iso} />  <Time value={iso} exact />  <Avatar name="Demandeur A" />
 
 <Panel flush>
   <Table columns={[{ label: "…", className: "w-36" }]}>
