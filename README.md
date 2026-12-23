@@ -29,6 +29,8 @@ Released one feature at a time. "API" means that the pages follow later.
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening | API |
 | Classification | Agents correct the category and the priority; the history shows it | API |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
+| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | API |
+| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | API |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
 | Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |
