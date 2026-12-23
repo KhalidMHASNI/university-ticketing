@@ -176,13 +176,13 @@ class TicketSearchTest extends ApiTest {
         var csv = response.expectBody(String.class).returnResult().getResponseBody();
 
         assertThat(csv).startsWith("\uFEFFnumber;status;priority;category;subject;entityFr;entityAr;entityEn;"
-                + "requester;assignee;createdAt;updatedAt;dueAt;resolvedAt;serviceFr;serviceAr;serviceEn\r\n");
+                + "requester;assignee;createdAt;updatedAt;dueAt;resolvedAt;serviceFr;serviceAr;serviceEn;mainNumber\r\n");
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"Écran \"\"4K\"\"; noir\nالطابعة\";\"Test\""
                 .formatted(quoted));
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"a,'=1+1\"".formatted(hidden));
         // Morocco is one hour ahead, except during Ramadan
         assertThat(csv).endsWith(("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"'=1+1\";\"Test\";\"Test\";\"Test\";\"Amina\";;"
-                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";;;;\r\n").formatted(formula));
+                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";;;;;\r\n").formatted(formula));
         assertThat(csv.indexOf("\"" + quoted)).isLessThan(csv.indexOf("\"" + formula));
     }
 

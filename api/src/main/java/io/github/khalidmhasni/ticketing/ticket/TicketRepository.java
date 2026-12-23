@@ -16,6 +16,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
+import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.Message;
 import io.github.khalidmhasni.ticketing.user.Person;
 
@@ -38,7 +39,8 @@ class TicketRepository {
                    t.requester_id, requester.name AS requester_name,
                    t.assignee_id, assignee.name AS assignee_name,
                    t.service_id, service.name_fr AS service_name_fr, service.name_ar AS service_name_ar,
-                   service.name_en AS service_name_en, service.icon AS service_icon
+                   service.name_en AS service_name_en, service.icon AS service_icon,
+                   t.main_number IS NOT NULL OR EXISTS (SELECT FROM ticket WHERE main_number = t.number) AS wider_problem
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
@@ -81,7 +83,7 @@ class TicketRepository {
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY m.id) AS id,
-                               m.author_id, u.name AS author_name, m.body, m.internal, m.created_at
+                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
@@ -89,26 +91,33 @@ class TicketRepository {
                 .param("number", number)
                 .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new Message(row.getLong("id"), toPerson(row, "author"),
-                        row.getString("body"), row.getBoolean("internal"), toTime(row, "created_at")))
+                        row.getBoolean("from_staff"), row.getString("body"), row.getBoolean("internal"), toTime(row, "created_at")))
                 .list();
     }
 
-    List<HistoryEntry> findHistory(long number) {
-        return jdbc.sql("SELECT * FROM ticket_history WHERE ticket_number = :number ORDER BY id")
+    /** Numbered like the messages: between two tickets resolved together, the real ids would tell how many others were. */
+    List<HistoryEntry> findHistory(long number, boolean includeLinks) {
+        return jdbc.sql("""
+                        SELECT row_number() OVER (ORDER BY id) AS id, actor_id, actor_name, type, old_value, new_value, at
+                        FROM ticket_history
+                        WHERE ticket_number = :number AND (:includeLinks OR type NOT IN ('LINKED', 'UNLINKED'))
+                        ORDER BY ticket_history.id
+                        """)
                 .param("number", number)
+                .param("includeLinks", includeLinks)
                 .query((row, rowNumber) -> new HistoryEntry(row.getLong("id"), toPerson(row, "actor"),
                         HistoryEntry.Type.valueOf(row.getString("type")), row.getString("old_value"),
                         row.getString("new_value"), toTime(row, "at")))
                 .list();
     }
 
-    /** Opens the ticket for the requester's entity; empty if they have none. */
+    /** Opens the ticket for the requester's entity; empty if they have none. To be followed by updateDueDate. */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
                         INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            due_at)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description,
-                               now() + (SELECT make_interval(hours => hours) FROM sla WHERE priority = :priority)
+                                            due_at, due_hours)
+                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, now(),
+                               (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
                         """)
@@ -122,60 +131,182 @@ class TicketRepository {
                 .optional();
     }
 
-    /** Held until the end of the transaction. */
-    void lock(long number) {
-        jdbc.sql("SELECT number FROM ticket WHERE number = :number FOR UPDATE")
-                .param("number", number)
-                .query(Long.class)
-                .optional();
+    /**
+     * The calendar stays as it is until the end of the transaction. Before the lock of the ticket, never after:
+     * an administrator who changes the calendar holds it and waits for the tickets.
+     */
+    void keepCalendar() {
+        jdbc.sql("LOCK TABLE calendar IN SHARE MODE").update();
     }
 
-    // The version is raised by a trigger, see V6.
-    void setStatus(long number, Status status) {
+    void updateDueDate(long number) {
+        jdbc.sql("SELECT set_due_dates(:number)").param("number", number).query((row, rowNumber) -> true).single();
+    }
+
+    /** Held until the end of the transaction. In the order of the numbers, so that two requests cannot block each other. */
+    void lock(Long... numbers) {
+        jdbc.sql("SELECT number FROM ticket WHERE number = ANY (:numbers) ORDER BY number FOR UPDATE")
+                .param("numbers", numbers)
+                .query(Long.class)
+                .list();
+    }
+
+    /**
+     * Until the end of the transaction no ticket is linked to this one, so that all linked ones can be found before they
+     * are locked. To be called first, before keepCalendar.
+     */
+    void keepLinks(long mainNumber) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(:mainNumber)")
+                .param("mainNumber", mainNumber)
+                .query((row, rowNumber) -> true)
+                .single();
+    }
+
+    List<LinkedTicket> findLinked(long mainNumber) {
+        return linkedTickets("t.main_number = :number", mainNumber).list();
+    }
+
+    Optional<LinkedTicket> findMain(long number) {
+        return linkedTickets("t.number = (SELECT main_number FROM ticket WHERE number = :number)", number).optional();
+    }
+
+    private JdbcClient.MappedQuerySpec<LinkedTicket> linkedTickets(String condition, long number) {
+        return jdbc.sql("""
+                        SELECT t.number, t.subject, t.status, t.entity_id, e.name_fr, e.name_ar, e.name_en
+                        FROM ticket t JOIN entity e ON e.id = t.entity_id
+                        WHERE %s ORDER BY t.number
+                        """.formatted(condition))
+                .param("number", number)
+                .query((row, rowNumber) -> new LinkedTicket(row.getLong("number"), row.getString("subject"),
+                        Status.valueOf(row.getString("status")), toEntity(row)));
+    }
+
+    /** Why these tickets cannot be linked to the main one, which is one of them. Empty if they all can. */
+    List<Refusal> findRefusals(long mainNumber, Long... numbers) {
+        return jdbc.sql("""
+                        SELECT * FROM (
+                            SELECT asked.number, CASE
+                                WHEN t.number IS NULL THEN 'UNKNOWN'
+                                WHEN t.main_number = :mainNumber THEN NULL
+                                WHEN t.status IN ('RESOLVED', 'CLOSED') THEN 'NOT_OPEN'
+                                WHEN t.main_number <> :mainNumber OR t.number = :mainNumber AND t.main_number IS NOT NULL
+                                    THEN 'LINKED_ELSEWHERE'
+                                WHEN t.number <> :mainNumber AND EXISTS (SELECT FROM ticket WHERE main_number = t.number)
+                                    THEN 'HAS_LINKED_TICKETS'
+                                END AS reason
+                            FROM unnest(:numbers) AS asked (number) LEFT JOIN ticket t ON t.number = asked.number
+                        ) AS checked
+                        WHERE reason IS NOT NULL ORDER BY number
+                        """)
+                .param("mainNumber", mainNumber)
+                .param("numbers", numbers)
+                .query(Refusal.class)
+                .list();
+    }
+
+    /** Those already linked stay as they are. */
+    void link(long mainNumber, UUID actorId, Long... numbers) {
         jdbc.sql("""
+                        WITH linked AS (
+                            UPDATE ticket SET main_number = :mainNumber
+                            WHERE number = ANY (:numbers) AND main_number IS NULL RETURNING number
+                        )
+                        INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, new_value)
+                        SELECT linked.number, u.id, u.name, 'LINKED', :mainNumber::text
+                        FROM linked, app_user u WHERE u.id = :actorId
+                        """)
+                .param("mainNumber", mainNumber)
+                .param("actorId", actorId)
+                .param("numbers", numbers)
+                .update();
+    }
+
+    /** Does nothing if the ticket has no main ticket. */
+    void unlink(long number, UUID actorId) {
+        jdbc.sql("""
+                        WITH unlinked AS (
+                            UPDATE ticket SET main_number = NULL
+                            WHERE number = :number AND main_number IS NOT NULL RETURNING old.main_number
+                        )
+                        INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, old_value)
+                        SELECT :number, u.id, u.name, 'UNLINKED', unlinked.main_number::text
+                        FROM unlinked, app_user u WHERE u.id = :actorId
+                        """)
+                .param("number", number)
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** The linked tickets that go along when their main ticket is resolved or closed. */
+    Long[] findFollowers(long mainNumber, Status status) {
+        return jdbc.sql("SELECT number FROM ticket WHERE main_number = :mainNumber AND status = ANY (:from)")
+                .param("mainNumber", mainNumber)
+                .param("from", status == Status.CLOSED ? new String[] {"RESOLVED"}
+                        : new String[] {"NEW", "IN_PROGRESS", "WAITING"})
+                .query(Long.class)
+                .list()
+                .toArray(Long[]::new);
+    }
+
+    /**
+     * With its history. All tickets at the same moment, because small differences would tell how many there are.
+     * The version is raised by a trigger, see V6.
+     */
+    void setStatus(Status status, UUID actorId, Long... numbers) {
+        jdbc.sql("""
+                        WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS now),
+                        history AS (
+                            INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, old_value, new_value, at)
+                            SELECT t.number, u.id, u.name, 'STATUS', t.status, :status, clock.now
+                            FROM ticket t, app_user u, clock WHERE t.number = ANY (:numbers) AND u.id = :actorId
+                        )
                         UPDATE ticket
                         SET status = :status, updated_at = clock.now,
                             waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
                             resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
-                        FROM (SELECT clock_timestamp() AS now) AS clock
-                        WHERE number = :number
+                        FROM clock
+                        WHERE number = ANY (:numbers)
                         """)
-                .param("number", number)
+                .param("numbers", numbers)
+                .param("actorId", actorId)
                 .param("status", status.name())
                 .update();
     }
 
-    /** To be called before the status changes. In seconds, because a day is not always 24 hours for PostgreSQL. */
-    void addWaitingTime(long number) {
-        jdbc.sql("""
-                        UPDATE ticket SET due_from = due_from + waited, due_at = due_at + waited
-                        FROM (
-                            SELECT make_interval(secs => extract(epoch FROM clock_timestamp() - waiting_since)) AS waited
-                            FROM ticket WHERE number = :number AND waiting_since IS NOT NULL
-                        ) AS pause
-                        WHERE number = :number
+    /**
+     * To be called before the status changes. Returns those that were waiting: they need a new due date.
+     * They were not overdue meanwhile, so that is announced again.
+     */
+    List<Long> addWaitingTime(Long... numbers) {
+        return jdbc.sql("""
+                        WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS now)
+                        UPDATE ticket
+                        SET waits = waits + tstzmultirange(tstzrange(waiting_since, greatest(waiting_since, clock.now))),
+                            overdue_notified_for = NULL
+                        FROM clock
+                        WHERE number = ANY (:numbers) AND waiting_since IS NOT NULL
+                        RETURNING number
                         """)
-                .param("number", number)
-                .update();
+                .param("numbers", numbers)
+                .query(Long.class)
+                .list();
     }
 
     void restartPeriod(long number) {
         jdbc.sql("""
-                        UPDATE ticket t SET due_from = clock.now, due_at = clock.now + make_interval(hours => sla.hours)
-                        FROM (SELECT clock_timestamp() AS now) AS clock, sla
+                        UPDATE ticket t SET due_from = clock_timestamp(), waits = '{}', due_hours = sla.hours
+                        FROM sla
                         WHERE t.number = :number AND sla.priority = t.priority
                         """)
                 .param("number", number)
                 .update();
     }
 
-    /** Only a new priority changes the due date. */
     void setClassification(long number, Category category, Priority priority) {
         jdbc.sql("""
                         UPDATE ticket t
                         SET category = :category, priority = :priority, updated_at = clock_timestamp(),
-                            due_at = CASE WHEN t.priority = :priority THEN t.due_at
-                                          ELSE t.due_from + make_interval(hours => sla.hours) END
+                            due_hours = CASE WHEN t.priority = :priority THEN t.due_hours ELSE sla.hours END
                         FROM sla
                         WHERE t.number = :number AND sla.priority = :priority
                         """)
@@ -198,13 +329,14 @@ class TicketRepository {
                 .update();
     }
 
-    void addMessage(long number, UUID authorId, NewMessage message) {
+    void addMessage(long number, Caller author, NewMessage message) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, body, internal)
-                        VALUES (:number, :authorId, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, internal)
+                        VALUES (:number, :authorId, :fromStaff, :body, :internal)
                         """)
                 .param("number", number)
-                .param("authorId", authorId)
+                .param("authorId", author.id())
+                .param("fromStaff", author.isStaff())
                 .param("body", message.body())
                 .param("internal", message.internal())
                 .update();
@@ -244,14 +376,26 @@ class TicketRepository {
     }
 
     private static Ticket toTicket(ResultSet row, int rowNumber) throws SQLException {
-        var entity = new Entity(row.getObject("entity_id", UUID.class),
-                row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
-        return new Ticket(row.getLong("number"), row.getInt("version"), entity, toService(row),
+        return new Ticket(row.getLong("number"), row.getInt("version"), toEntity(row), toService(row),
                 Category.valueOf(row.getString("category")), Priority.valueOf(row.getString("priority")),
                 Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
                 toTime(row, "created_at"), toTime(row, "updated_at"),
-                toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"));
+                toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"),
+                row.getBoolean("wider_problem"));
+    }
+
+    private static Entity toEntity(ResultSet row) throws SQLException {
+        return new Entity(row.getObject("entity_id", UUID.class),
+                row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
+    }
+
+    /** A ticket that prevents others from being linked. */
+    record Refusal(long number, Reason reason) {
+
+        enum Reason {
+            UNKNOWN, SAME_TICKET, NOT_OPEN, LINKED_ELSEWHERE, HAS_LINKED_TICKETS
+        }
     }
 
     private static ServiceSummary toService(ResultSet row) throws SQLException {

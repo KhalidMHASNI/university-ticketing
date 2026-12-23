@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
         Category category,
         @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
-        Boolean mine, Boolean overdue, Sort sort) {
+        Long mainNumber, Boolean mine, Boolean overdue, Sort sort) {
 
     enum Sort {
         UPDATED("t.updated_at DESC"),
@@ -60,6 +60,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (entityId == null ? "" : " AND t.entity_id = :entityId")
                 + (assignee == null ? "" : assignee.equals("none")
                         ? " AND t.assignee_id IS NULL" : " AND t.assignee_id = :assigneeId")
+                + (mainNumber == null ? "" : " AND t.main_number = :mainNumber")
                 + (q == null ? "" : IN_TICKET + "))");
     }
 
@@ -73,6 +74,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
         params.put("serviceId", serviceId);
         params.put("priority", priority == null ? null : priority.name());
         params.put("category", category == null ? null : category.name());
+        params.put("mainNumber", mainNumber);
         params.put("callerId", caller.id());
         params.put("entityId", caller.isStaff() ? entityId : caller.entityId());
         params.put("assigneeId", assignee == null || assignee.equals("none") ? null
