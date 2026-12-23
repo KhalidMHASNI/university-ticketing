@@ -231,6 +231,8 @@ class TicketSearchTest extends ApiTest {
             expectProblem(change(ticket, "status", "\"status\": \"WAITING\", \"version\": " + version), CONFLICT);
             expectProblem(change(ticket, "assignee", "\"assigneeId\": \"%s\", \"version\": %d"
                     .formatted(agentId, version)), CONFLICT);
+            expectProblem(change(ticket, "classification", "\"category\": \"NETWORK\", \"priority\": \"LOW\", \"version\": "
+                    + version), CONFLICT);
         }
         assertThat(json("/api/tickets/" + ticket, agent)).isEqualTo(before);
         change(ticket, "status", "\"status\": \"WAITING\", \"version\": null").expectStatus().isOk();
