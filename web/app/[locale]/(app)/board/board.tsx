@@ -93,6 +93,8 @@ export function Board({ columns, hrefs }: BoardProps) {
       <div
         role="group"
         aria-label={t("board.columns")}
+        // To scroll with the keyboard when there is no card to focus
+        tabIndex={0}
         className="-mx-4 grid snap-x snap-mandatory scroll-px-4 auto-cols-[min(20rem,84%)] grid-flow-col gap-4 overflow-x-auto px-4 pt-1 pb-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:snap-none lg:auto-cols-[minmax(15.5rem,1fr)] lg:px-1"
       >
         {shown.map(({ status, cards, total }) => {
