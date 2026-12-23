@@ -13,7 +13,7 @@ export function Frame({ theme, aside, children }: { theme?: Theme; aside?: React
           <Brand className="text-lg" />
           <LanguageSwitcher />
         </header>
-        <main className="flex w-full max-w-2xl grow flex-col justify-center py-10 lg:mx-auto">{children}</main>
+        <main className="flex w-full max-w-2xl grow flex-col justify-center py-10">{children}</main>
         {theme && (
           <footer className="py-5">
             <ThemeSwitch value={theme} />

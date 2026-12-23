@@ -48,8 +48,8 @@ function Journey() {
     <aside className="console journey shrink-0 overflow-hidden px-6 pb-12 sm:px-10 lg:w-[44%] xl:px-16">
       <div className="mx-auto flex h-full max-w-md flex-col">
         <div className="relative h-64 shrink-0 sm:h-72 lg:h-auto lg:min-h-64 lg:grow">
-          {/* Drawn from the bottom up, so that the lines always come out of the top edge */}
-          <svg viewBox="0 0 448 900" width="448" height="900" className="absolute bottom-0 start-0 rtl:-scale-x-100" fill="none" strokeWidth="2" aria-hidden="true">
+          {/* Placed from the bottom up, so that the lines always come out of the top edge. In rem, like the steps they lead to. */}
+          <svg viewBox="0 0 448 900" className="absolute bottom-0 start-0 h-[56.25rem] w-[28rem] max-w-none rtl:-scale-x-100" fill="none" strokeWidth="2" aria-hidden="true">
             {branches.map((branch) => (
               <g key={branch}>
                 <path className="stroke-line" d={line(branch)} />
