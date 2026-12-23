@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { Part } from "@/components/part";
 import { StatsReport } from "@/components/stats/report";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { api, getMe } from "@/lib/api";
@@ -31,10 +32,15 @@ export default async function StatsPage({ searchParams }: PageProps<"/[locale]/s
         title={t("title")}
         description={t("description")}
         actions={
-          <Tabs
-            label={t("period")}
-            items={periods.map((days) => ({ href: `/stats?days=${days}`, label: formatDays(days, locale), current: days === period }))}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs
+              label={t("period")}
+              items={periods.map((days) => ({ href: `/stats?days=${days}`, label: formatDays(days, locale), current: days === period }))}
+            />
+            <ButtonLink href={`/stats/report?days=${period}`} icon="printer">
+              {t("report")}
+            </ButtonLink>
+          </div>
         }
       />
       <Part result={stats}>{(data) => <StatsReport stats={data} period={period} />}</Part>

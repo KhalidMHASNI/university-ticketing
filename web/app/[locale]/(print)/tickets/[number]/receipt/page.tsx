@@ -10,7 +10,7 @@ import { isTicketNumber } from "@/lib/form";
 import { formatDate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { receiptOf } from "@/lib/receipt";
-import "./receipt.css";
+import "../../../sheet.css";
 
 type Props = PageProps<"/[locale]/tickets/[number]/receipt">;
 
@@ -67,7 +67,7 @@ export default async function ReceiptPage({ params }: Props) {
       </header>
 
       {/* French on the left and Arabic on the right, in every language */}
-      <main dir="ltr" lang="fr" className="receipt scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
+      <main dir="ltr" lang="fr" className="sheet scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
         <h1 className="grid grid-cols-2 gap-6 border-b-2 border-ink pb-4 text-lg sm:text-xl">
           {sides.map(({ t, language }) => (
             <span key={language.lang} {...language}>

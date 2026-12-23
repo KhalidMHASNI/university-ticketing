@@ -24,7 +24,13 @@ export interface Column {
 
 /** One column per day. Beyond 90 days one per week, counted back from today; the first takes the days left over. */
 export function toColumns(days: Day[]): Column[] {
-  const size = days.length > 90 ? 7 : 1;
+  return group(days, days.length > 90 ? 7 : 1);
+}
+
+/** One entry per week, for a table: a year stays readable. */
+export const weeks = (days: Day[]) => group(days, 7);
+
+function group(days: Day[], size: number): Column[] {
   const left = days.length % size;
   const columns: Column[] = [];
   days.forEach(({ date, created, resolved }, index) => {

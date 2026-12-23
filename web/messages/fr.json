@@ -796,7 +796,8 @@
     },
     "byStatus": "Tickets non résolus par statut",
     "byPriority": "Tickets non résolus par priorité",
-    "noneOpen": "Aucun ticket à résoudre."
+    "noneOpen": "Aucun ticket à résoudre.",
+    "report": "Rapport à imprimer"
   },
   "serviceChoice": {
     "service": "Service",
@@ -843,5 +844,14 @@
     },
     "widerTitle": "Un problème plus large",
     "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu."
+  },
+  "report": {
+    "title": "Rapport d’activité",
+    "back": "Retour aux statistiques",
+    "period": "Pendant la période",
+    "count": "Tickets",
+    "share": "Part",
+    "byWeek": "Par semaine",
+    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine prend aussi les jours restants."
   }
 }

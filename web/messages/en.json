@@ -796,7 +796,8 @@
     },
     "byStatus": "Open tickets by status",
     "byPriority": "Open tickets by priority",
-    "noneOpen": "No ticket is open."
+    "noneOpen": "No ticket is open.",
+    "report": "Report to print"
   },
   "serviceChoice": {
     "service": "Service",
@@ -843,5 +844,14 @@
     },
     "widerTitle": "A wider problem",
     "widerText": "Other people have the same problem, and the digitalisation unit is working on it. You will be told here as soon as it is resolved."
+  },
+  "report": {
+    "title": "Activity report",
+    "back": "Back to the statistics",
+    "period": "During the period",
+    "count": "Tickets",
+    "share": "Share",
+    "byWeek": "By week",
+    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week also takes the days left over."
   }
 }

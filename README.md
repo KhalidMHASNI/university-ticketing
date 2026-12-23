@@ -32,6 +32,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | Classification | Agents correct the category and the priority; the history shows it | Yes |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem | Yes |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | Yes |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF | Yes |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them through the API for now | Yes |
