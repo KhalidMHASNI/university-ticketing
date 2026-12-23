@@ -1,6 +1,8 @@
 -- One row per recipient. Who may still see it is checked again on each read.
 CREATE TABLE notification (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- What users see: gaps in the real ids would tell them how much happens elsewhere. Exact in JavaScript.
+    public_id     bigint NOT NULL DEFAULT random(1, 9007199254740991),
     recipient_id  uuid NOT NULL REFERENCES app_user,
     ticket_number bigint NOT NULL REFERENCES ticket,
     type          text NOT NULL
@@ -15,7 +17,6 @@ CREATE INDEX ON notification (recipient_id, id);
 CREATE INDEX ON notification (recipient_id) INCLUDE (ticket_number, type) WHERE NOT read;
 CREATE INDEX ON notification (read, at);
 
-ALTER TABLE ticket ADD COLUMN IF NOT EXISTS due_at timestamptz;
 -- The due date of the last alert: another due date may alert again.
 ALTER TABLE ticket ADD COLUMN overdue_notified_for timestamptz;
 -- Holds only the tickets that still have an alert to come.

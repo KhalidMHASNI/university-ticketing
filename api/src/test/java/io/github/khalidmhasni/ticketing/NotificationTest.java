@@ -106,6 +106,8 @@ class NotificationTest extends ApiTest {
         assertThat(notification.get("actor").get("id").asString()).isEqualTo(agentId.toString());
         assertThat(notification.get("actor").get("name").asString()).isEqualTo("Karim");
         assertThat(notification.get("read").asBoolean()).isFalse();
+        assertThat(jdbc.sql("SELECT id FROM notification WHERE recipient_id = ?").param(requesterId)
+                .query(Long.class).single()).isNotEqualTo(notification.get("id").asLong());
     }
 
     @Test

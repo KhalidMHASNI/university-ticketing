@@ -88,7 +88,7 @@ public class NotificationRepository {
 
     List<Notification> findLatest(UUID recipientId, boolean staff) {
         return jdbc.sql("""
-                        SELECT n.id, n.type, n.ticket_number, t.subject, n.actor_id, actor.name AS actor_name,
+                        SELECT n.public_id, n.type, n.ticket_number, t.subject, n.actor_id, actor.name AS actor_name,
                                n.at, n.read
                         FROM notification n
                         JOIN ticket t ON t.number = n.ticket_number
@@ -114,7 +114,7 @@ public class NotificationRepository {
     void markRead(UUID recipientId, boolean staff, List<Long> ids) {
         jdbc.sql("UPDATE notification SET read = true WHERE id IN (SELECT n.id FROM notification n"
                         + " WHERE n.recipient_id = :recipientId AND NOT n.read" + VISIBLE
-                        + (ids == null ? "" : "AND n.id = ANY (:ids) ") + "ORDER BY n.id FOR UPDATE)")
+                        + (ids == null ? "" : "AND n.public_id = ANY (:ids) ") + "ORDER BY n.id FOR UPDATE)")
                 .param("recipientId", recipientId)
                 .param("staff", staff)
                 .param("ids", ids == null ? null : ids.toArray(Long[]::new))
@@ -123,7 +123,7 @@ public class NotificationRepository {
 
     private static Notification toNotification(ResultSet row, int rowNumber) throws SQLException {
         var actorId = row.getObject("actor_id", UUID.class);
-        return new Notification(row.getLong("id"), Notification.Type.valueOf(row.getString("type")),
+        return new Notification(row.getLong("public_id"), Notification.Type.valueOf(row.getString("type")),
                 row.getLong("ticket_number"), row.getString("subject"),
                 actorId == null ? null : new Person(actorId, row.getString("actor_name")),
                 row.getObject("at", OffsetDateTime.class), row.getBoolean("read"));
