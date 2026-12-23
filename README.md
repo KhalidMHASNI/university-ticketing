@@ -30,6 +30,9 @@ Released one feature at a time. "API" means that the pages follow later.
 | Classification | Agents correct the category and the priority; the history shows it | API |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
+| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
+| CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |
+| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | API |
 
 ## How it works
 
