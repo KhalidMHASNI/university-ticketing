@@ -67,6 +67,7 @@ export default async function TicketPage(props: Props) {
   const { assignee } = ticket;
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
+  const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
   return (
@@ -136,6 +137,9 @@ export default async function TicketPage(props: Props) {
                         {ticket.status === "RESOLVED" && status === "IN_PROGRESS" ? t("ticket.reopen") : t(`moves.${status}`)}
                       </SubmitButton>
                     ))}
+                  {followers > 0 && ticket.allowedStatuses.includes("RESOLVED") && (
+                    <p className="basis-full text-sm text-muted">{t("linked.resolvesToo", { count: followers, n: formatNumber(followers, locale) })}</p>
+                  )}
                   {/* The only move without a way back: never one tap away, least of all when buttons shift after an action */}
                   {ticket.allowedStatuses.includes("CLOSED") && (
                     <details className="basis-full">

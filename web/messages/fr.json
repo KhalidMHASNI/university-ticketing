@@ -843,7 +843,8 @@
       "HAS_LINKED_TICKETS": "A déjà ses propres tickets rattachés : {numbers}."
     },
     "widerTitle": "Un problème plus large",
-    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu."
+    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu.",
+    "resolvesToo": "{count, plural, =1 {Le résoudre résout aussi 1 ticket rattaché.} other {Le résoudre résout aussi {n} tickets rattachés.}}"
   },
   "report": {
     "title": "Rapport d’activité",

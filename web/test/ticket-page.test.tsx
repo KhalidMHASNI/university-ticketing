@@ -217,6 +217,12 @@ test("the unit sees the linked tickets and can take one off, a requester only le
   for (const text of ["Printer", "Main one", "Other entity", "mainNumber", "Unlink", 'name="numbers"', "linked ticket"]) expect(theirs).not.toContain(text);
 });
 
+test("resolving a main ticket says what else it resolves", async () => {
+  const linkedTickets = [linked(41, "A"), linked(42, "B"), { ...linked(43, "C"), status: "RESOLVED" as const }];
+  expect(await renderPage(agent, "IN_PROGRESS", ["RESOLVED"], { linkedTickets })).toContain("Resolving it also resolves 2 linked tickets.");
+  expect(await renderPage(agent, "RESOLVED", ["CLOSED"], { linkedTickets })).not.toContain("also resolves");
+});
+
 test("a linked ticket shows its main ticket and takes no others", async () => {
   const html = await renderPage(agent, "NEW", [], { widerProblem: true, mainTicket: linked(40, "Main one") });
   expect(html).toContain("Main one");

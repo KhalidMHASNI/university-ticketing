@@ -843,7 +843,8 @@
       "HAS_LINKED_TICKETS": "Already has linked tickets of its own: {numbers}."
     },
     "widerTitle": "A wider problem",
-    "widerText": "Other people have the same problem, and the digitalisation unit is working on it. You will be told here as soon as it is resolved."
+    "widerText": "Other people have the same problem, and the digitalisation unit is working on it. You will be told here as soon as it is resolved.",
+    "resolvesToo": "{count, plural, =1 {Resolving it also resolves 1 linked ticket.} other {Resolving it also resolves {n} linked tickets.}}"
   },
   "report": {
     "title": "Activity report",
