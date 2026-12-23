@@ -38,7 +38,7 @@ export function ActionForm({ action, done, active = true, className, children }:
   return (
     // noValidate: the browser's own messages are in its language, not in the page's
     <form action={dispatch} onInput={() => setTypedIn(state.attempt)} noValidate className={className}>
-      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md">
+      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md empty:absolute">
         {state.failure && (
           <Notice tone="danger" className="mb-3">
             {t(state.failure)}
