@@ -5,6 +5,9 @@ spring:
     hikari:
       # Milliseconds. With the default of 30 seconds, readiness is slow to report a lost database.
       connection-timeout: 5000
+      data-source-properties:
+        # Otherwise error messages, and so the logs, contain what users wrote.
+        logServerErrorDetail: false
   security:
     oauth2:
       resourceserver:
