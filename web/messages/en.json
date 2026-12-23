@@ -75,9 +75,6 @@
   "home": {
     "title": "Home",
     "greeting": "Hello, {name}",
-    "role": "Role",
-    "entity": "Entity",
-    "email": "Email",
     "noEntityTitle": "Your account is not attached to an entity yet",
     "noEntityText": "An administrator of the digitalisation unit has to attach it to your faculty, school or service. You can then open tickets and see those of your entity."
   },
@@ -269,5 +266,146 @@
       "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
       "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
     }
+  },
+  "dashboard": {
+    "unattached": "{count, plural, one {{n} person is waiting to be attached to an entity.} other {{n} people are waiting to be attached to an entity.}}",
+    "attach": "Attach them to an entity",
+    "attention": {
+      "label": "What needs attention",
+      "unavailable": "Not available at the moment.",
+      "overdue": {
+        "label": "Overdue",
+        "text": "Their due date has passed.",
+        "none": "Nothing is late."
+      },
+      "unassigned": {
+        "label": "New, unassigned",
+        "text": "Nobody has taken them yet.",
+        "none": "Every new ticket has an agent."
+      },
+      "assignedToMe": {
+        "label": "In progress, mine",
+        "text": "Assigned to you.",
+        "none": "You have nothing in progress."
+      },
+      "waiting": {
+        "label": "Waiting for a reply",
+        "text": "The requester has to answer.",
+        "none": "No requester has to answer."
+      }
+    },
+    "due": {
+      "title": "Due first",
+      "text": "New tickets and those in progress, late ones included.",
+      "none": "No new ticket and none in progress."
+    },
+    "trend": {
+      "title": "The last 14 days",
+      "all": "All statistics"
+    },
+    "setup": {
+      "title": "First steps",
+      "text": "People can open tickets once their account is attached to an entity.",
+      "done": "Done",
+      "entity": {
+        "title": "Add the entities",
+        "text": "The faculties, schools and services that will send requests.",
+        "action": "Add an entity"
+      },
+      "person": {
+        "title": "Attach people to their entity",
+        "text": "They appear in the list after they first sign in.",
+        "action": "See the users"
+      },
+      "article": {
+        "title": "Publish a help article",
+        "text": "Answer the most common question before it becomes a ticket. This step can wait.",
+        "action": "Write an article"
+      }
+    },
+    "requester": {
+      "entity": "Your entity: {entity}",
+      "entityTickets": "Tickets of your entity",
+      "waiting": "{count, plural, one {{n} ticket is waiting for your answer} other {{n} tickets are waiting for your answer}}",
+      "waitingText": "The unit needs something from you. Your reply sets the work going again.",
+      "open": "Your open tickets",
+      "openText": "The unit has them; there is nothing for you to do.",
+      "none": "None of your tickets is with the unit",
+      "noneText": "Is something not working, or do you need something? Open a ticket.",
+      "past": "See all my tickets",
+      "all": "See them all"
+    },
+    "articles": {
+      "title": "Help articles",
+      "text": "The answer may already be there.",
+      "all": "Help centre"
+    }
+  },
+  "statistics": {
+    "title": "Statistics",
+    "description": "What comes in, what gets resolved, and how fast.",
+    "period": "Period",
+    "figures": "Key figures",
+    "last": "{count, plural, one {The last {n} day} other {The last {n} days}}",
+    "created": {
+      "label": "Opened",
+      "text": "New tickets in this period."
+    },
+    "resolved": {
+      "label": "Resolved",
+      "text": "Whenever they were opened. Reopened tickets do not count."
+    },
+    "inTime": {
+      "label": "Resolved in time",
+      "text": "Share of the resolved tickets that met their due date.",
+      "none": "Nothing was resolved in this period."
+    },
+    "time": {
+      "label": "Average time to resolve",
+      "text": "From opening to resolution, waiting included.",
+      "none": "Nothing was resolved in this period."
+    },
+    "rating": {
+      "label": "Average rating out of 5",
+      "text": "What requesters thought of the resolution.",
+      "none": "Nobody gave a rating in this period."
+    },
+    "flow": {
+      "title": "Opened and resolved",
+      "daily": "Day by day: opened above the line, resolved below it, on the same scale.",
+      "weekly": "In weeks counted back from today: opened above the line, resolved below it, on the same scale. The first column takes the extra day.",
+      "empty": "No ticket was opened or resolved in this period.",
+      "whole": "Whole period",
+      "created": "Opened",
+      "resolved": "Resolved",
+      "chooseDay": "Choose a day",
+      "chooseWeek": "Choose a week",
+      "table": "Show as a table",
+      "tableLabel": "Opened and resolved tickets as a table",
+      "day": "Day",
+      "week": "Week"
+    },
+    "byCategory": "By category",
+    "byCategoryText": "Tickets opened in this period.",
+    "byEntity": "By entity",
+    "byEntityText": "Tickets opened in this period, at most ten entities.",
+    "noneCreated": "No ticket was opened in this period.",
+    "now": "Right now",
+    "nowText": "The state at this moment, whatever the period.",
+    "open": {
+      "label": "Open",
+      "text": "New, in progress or waiting for the requester."
+    },
+    "unassigned": {
+      "label": "Unassigned",
+      "text": "Open tickets that nobody has taken."
+    },
+    "overdue": {
+      "label": "Overdue",
+      "text": "New or in progress, past their due date."
+    },
+    "byStatus": "Open tickets by status",
+    "byPriority": "Open tickets by priority",
+    "noneOpen": "No ticket is open."
   }
 }

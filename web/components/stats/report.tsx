@@ -1,0 +1,145 @@
+import { useLocale, useTranslations } from "next-intl";
+import { Figures } from "@/components/figures";
+import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
+import { Panel } from "@/components/ui/panel";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { entityName } from "@/lib/entity-name";
+import { formatNumber } from "@/lib/format";
+import { formatDuration, formatPercent, formatRating, type Period, shares, type Stats } from "@/lib/stats";
+import { BarList } from "./bar-list";
+import { FlowChart } from "./flow-chart";
+
+const openStatuses = ["NEW", "IN_PROGRESS", "WAITING"] as const;
+const statusBars = { NEW: "fill-new", IN_PROGRESS: "fill-progress", WAITING: "fill-waiting" };
+const priorities = ["URGENT", "HIGH", "NORMAL", "LOW"] as const;
+const priorityBars = { URGENT: "fill-danger", HIGH: "fill-high", NORMAL: "fill-muted", LOW: "fill-muted" };
+
+function pick<Key extends string>(keys: readonly Key[], counts: Stats["byStatus"]) {
+  return shares(keys.map((key) => ({ key, count: counts.find((item) => item.key === key)?.count ?? 0 })));
+}
+
+export function StatsReport({ stats, period }: { stats: Stats; period: Period }) {
+  const t = useTranslations("statistics");
+  const categories = useTranslations("categories");
+  const locale = useLocale();
+  const number = (value: number) => formatNumber(value, locale);
+  /** Nothing to measure is not zero */
+  const measured = (name: "inTime" | "time" | "rating", value: number | null, format: (value: number, locale: Locale) => string) => ({
+    label: t(`${name}.label`),
+    value: value === null ? "–" : format(value, locale),
+    text: t(`${name}.${value === null ? "none" : "text"}`),
+  });
+  const noneOpen = <p className="text-muted">{t("noneOpen")}</p>;
+  const noneCreated = <p className="text-muted">{t("noneCreated")}</p>;
+  return (
+    <>
+      <section aria-labelledby="period">
+        <h2 id="period" className="mb-3 text-xl">
+          {t("last", { count: period, n: number(period) })}
+        </h2>
+        <div className="grid gap-6">
+          <Figures
+            label={t("figures")}
+            items={[
+              { label: t("created.label"), value: number(stats.created), text: t("created.text") },
+              { label: t("resolved.label"), value: number(stats.resolved), text: t("resolved.text") },
+              measured("inTime", stats.resolvedInTimePercent, formatPercent),
+              measured("time", stats.averageResolutionHours, formatDuration),
+              measured("rating", stats.averageRating, formatRating),
+            ]}
+          />
+          <Panel level={3} title={t("flow.title")} description={t(period > 90 ? "flow.weekly" : "flow.daily")}>
+            <FlowChart days={stats.perDay} />
+          </Panel>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Panel level={3} title={t("byCategory")} description={t("byCategoryText")}>
+              {stats.created === 0 ? (
+                noneCreated
+              ) : (
+                <BarList
+                  items={shares(stats.byCategory)
+                    .sort((a, b) => b.count - a.count)
+                    .map((item) => ({ ...item, label: categories(item.key as "OTHER") }))}
+                />
+              )}
+            </Panel>
+            <Panel level={3} title={t("byEntity")} description={t("byEntityText")}>
+              {stats.byEntity.length === 0 ? (
+                noneCreated
+              ) : (
+                <BarList
+                  items={shares(stats.byEntity, stats.created).map(({ entity, count, share }) => ({
+                    key: entity.id,
+                    count,
+                    share,
+                    label: (
+                      <Link href={`/tickets?entityId=${entity.id}&sort=CREATED`} className="hover:text-accent hover:underline">
+                        {entityName(entity, locale)}
+                      </Link>
+                    ),
+                  }))}
+                />
+              )}
+            </Panel>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="now" className="mt-10">
+        <h2 id="now" className="text-xl">
+          {t("now")}
+        </h2>
+        <p className="mb-3 text-sm text-muted">{t("nowText")}</p>
+        <div className="grid gap-6">
+          <Figures
+            label={t("now")}
+            items={[
+              { label: t("open.label"), value: number(stats.open), text: t("open.text") },
+              { label: t("unassigned.label"), value: number(stats.unassigned), text: t("unassigned.text") },
+              {
+                label: t("overdue.label"),
+                value: number(stats.overdue),
+                text: t("overdue.text"),
+                href: "/tickets?overdue=true&sort=DUE",
+                lamp: stats.overdue ? "danger" : "off",
+              },
+            ]}
+          />
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Panel level={3} title={t("byStatus")}>
+              {stats.open === 0 ? (
+                noneOpen
+              ) : (
+                <BarList
+                  items={pick(openStatuses, stats.byStatus).map((item) => ({
+                    ...item,
+                    className: statusBars[item.key],
+                    label: (
+                      <Link href={`/tickets?status=${item.key}`} className="rounded-sm hover:underline">
+                        <StatusBadge status={item.key} />
+                      </Link>
+                    ),
+                  }))}
+                />
+              )}
+            </Panel>
+            <Panel level={3} title={t("byPriority")}>
+              {stats.open === 0 ? (
+                noneOpen
+              ) : (
+                <BarList
+                  items={pick(priorities, stats.byPriority).map((item) => ({
+                    ...item,
+                    className: priorityBars[item.key],
+                    label: <PriorityBadge priority={item.key} />,
+                  }))}
+                />
+              )}
+            </Panel>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
