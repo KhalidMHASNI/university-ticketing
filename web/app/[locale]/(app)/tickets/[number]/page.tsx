@@ -265,7 +265,7 @@ export default async function TicketPage(props: Props) {
               <h3 className="mb-3 text-lg">{t(ticket.rating ? "rating.yours" : "rating.ask")}</h3>
               <div className="grid gap-4">
                 <RatingField value={ticket.rating ? String(ticket.rating.score) : undefined} />
-                <TextField name="comment" label={t("rating.comment")} value={ticket.rating?.comment ?? undefined} optional rows={3} />
+                <TextField name="comment" label={t("rating.comment")} value={ticket.rating?.comment ?? undefined} required={false} rows={3} />
                 <div>
                   <SubmitButton className="button-secondary">{t(ticket.rating ? "rating.change" : "rating.submit")}</SubmitButton>
                 </div>

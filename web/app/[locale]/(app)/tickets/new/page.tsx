@@ -16,13 +16,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function NewTicketPage() {
+export default async function NewTicketPage({ searchParams }: PageProps<"/[locale]/tickets/new">) {
   const me = await getMe();
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   if (me.data.role !== "REQUESTER") return <FailureMessage failure="forbidden" />;
 
   const t = await getTranslations();
   const { entity } = me.data;
+  // A help article links here with its category
+  const { category } = await searchParams;
   return (
     <>
       <PageHeader
@@ -43,6 +45,7 @@ export default async function NewTicketPage() {
                 name="category"
                 label={t("tickets.category")}
                 required
+                value={categoryValues.find((value) => value === category)}
                 options={[
                   { value: "", label: t("newTicket.choose") },
                   ...categoryValues.map((value) => ({ value, label: t(`categories.${value}`) })),

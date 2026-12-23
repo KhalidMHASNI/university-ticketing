@@ -3,10 +3,8 @@ import type { Failure } from "./api";
 
 export type FormAction = (previous: FormState, form: FormData) => Promise<FormState>;
 
-export interface FieldError {
-  key: "required" | "tooLong";
-  max?: number;
-}
+/** `text` is for what only one form checks: its action writes the message itself. */
+export type FieldError = { key: "required" | "tooLong"; max?: number } | { text: string };
 
 /** What a form's server action gives back to the form. */
 export interface FormState {

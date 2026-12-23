@@ -90,7 +90,7 @@ export function useField(name: string, hint?: string) {
       <p id={`${id}-help`} className="mb-1.5 text-sm text-muted">
         {hint}{" "}
         {error && (
-          <strong className="block font-semibold text-danger">{t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
+          <strong className="block font-semibold text-danger">{"text" in error ? error.text : t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
         )}
       </p>
     ),
@@ -99,15 +99,18 @@ export function useField(name: string, hint?: string) {
 
 interface TextFieldProps {
   name: string;
-  label: string;
+  label: ReactNode;
   hint?: string;
   value?: string;
-  optional?: boolean;
   rows?: number;
   lang?: string;
+  /** Text goes in the direction of what is typed, unless this says otherwise */
+  dir?: "ltr" | "rtl" | "auto";
+  type?: "text" | "number" | "datetime-local";
+  required?: boolean;
 }
 
-export function TextField({ name, label, hint, value, optional, rows, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
@@ -118,7 +121,7 @@ export function TextField({ name, label, hint, value, optional, rows, lang }: Te
         {label}
       </label>
       {help}
-      <Control {...attributes} rows={rows} lang={lang} dir="auto" required={!optional} readOnly={pending} defaultValue={typed ?? value} className="field" />
+      <Control {...attributes} rows={rows} type={type} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
     </div>
   );
 }

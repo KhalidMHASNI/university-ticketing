@@ -42,3 +42,8 @@ export function formatSize(bytes: number, locale: Locale): string {
 export function isolate(text: string): string {
   return `\u2068${text}\u2069`;
 }
+
+/** "mercredi 23 décembre 2026", the day it is in Morocco. */
+export function formatDay(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(regions[locale], { dateStyle: "full", timeZone: "Africa/Casablanca" }).format(new Date(iso));
+}
