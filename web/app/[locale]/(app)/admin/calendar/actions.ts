@@ -19,17 +19,18 @@ const names = ["nameFr", "nameAr", "nameEn"] as const;
 
 export async function saveSchedule(previous: FormState, form: FormData): Promise<FormState> {
   const t = await getTranslations("calendar");
-  const { schedule, errors, values } = await readWeek(form, "");
+  const { schedule, errors, ...week } = await readWeek(form, "");
+  const values = { version: String(form.get("version")), ...week.values };
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   if (workedMinutes(schedule) < MIN_WEEK) return refuse(previous, values, t("weekTooShort"));
-  return change(previous, form, values, "schedule", { schedule });
+  return change(previous, values, "schedule", { schedule });
 }
 
 export async function savePeriods(previous: FormState, form: FormData): Promise<FormState> {
   const t = await getTranslations("calendar");
   const locale = await getLocale();
   const errors: Fields["errors"] = {};
-  const values: Fields["values"] = {};
+  const values: Fields["values"] = { version: String(form.get("version")) };
   const read: { row: string; period: CalendarPeriod }[] = [];
 
   for (const row of rowsOf(form)) {
@@ -62,13 +63,13 @@ export async function savePeriods(previous: FormState, form: FormData): Promise<
   values.rows = read.map(({ row }) => row).join();
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   if (read.length > MAX_PERIODS) return refuse(previous, values, t("tooManyPeriods", { n: String(MAX_PERIODS) }));
-  return change(previous, form, values, "periods", { periods: read.map(({ period }) => period) });
+  return change(previous, values, "periods", { periods: read.map(({ period }) => period) });
 }
 
 export async function saveDaysOff(previous: FormState, form: FormData): Promise<FormState> {
   const t = await getTranslations("calendar");
   const errors: Fields["errors"] = {};
-  const values: Fields["values"] = {};
+  const values: Fields["values"] = { version: String(form.get("version")) };
   const read: { row: string; dayOff: DayOff }[] = [];
 
   for (const row of rowsOf(form)) {
@@ -82,17 +83,17 @@ export async function saveDaysOff(previous: FormState, form: FormData): Promise<
   values.rows = read.map(({ row }) => row).join();
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   if (read.length > MAX_DAYS_OFF) return refuse(previous, values, t("tooManyDaysOff", { n: String(MAX_DAYS_OFF) }));
-  return change(previous, form, values, "days-off", { daysOff: read.map(({ dayOff }) => dayOff) });
+  return change(previous, values, "days-off", { daysOff: read.map(({ dayOff }) => dayOff) });
 }
 
 function refuse(previous: FormState, values: Fields["values"], message: string): FormState {
   return { attempt: previous.attempt + 1, failure: "invalid", message, errors: {}, values };
 }
 
-async function change(previous: FormState, form: FormData, values: Fields["values"], part: string, body: object): Promise<FormState> {
+async function change(previous: FormState, values: Fields["values"], part: string, body: object): Promise<FormState> {
   const state = await submit(previous, values, `/api/calendar/${part}`, {
     method: "PUT",
-    body: { version: Number(form.get("version")), ...body },
+    body: { version: Number(values.version), ...body },
   });
   if (state.failure !== "conflict") return state;
   const t = await getTranslations("calendar");

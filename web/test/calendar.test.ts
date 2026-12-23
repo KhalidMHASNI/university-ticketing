@@ -159,7 +159,7 @@ test("after a change by somebody else nothing typed is lost, and the page is rea
     failure: "conflict",
     message: "conflict",
     errors: {},
-    values: { rows: "0", ...fields },
+    values: { version: "7", rows: "0", ...fields },
   });
   expect(refresh).toHaveBeenCalledTimes(1);
 });

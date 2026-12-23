@@ -16,13 +16,23 @@ import { formatColumn } from "@/lib/stats";
 
 /**
  * What a form shows, with the version that goes with it. Saving another part of the calendar raises the version, which
- * this form follows as long as its own part is the same. If that changed too, the old version stays, for a 409.
+ * this form follows as long as its own part is the same. If that changed too, the old version stays until the API has
+ * refused it: only then does the administrator know that saving again replaces what somebody else did.
  */
 function useShown<Part>(part: Part, version: number) {
-  const { attempt, done } = useOutcome();
-  const [shown, setShown] = useState({ part, version, attempt, round: 0 });
-  if (shown.attempt !== attempt) setShown({ part, version, attempt, round: done ? attempt : shown.round });
-  else if (shown.version !== version && JSON.stringify(shown.part) === JSON.stringify(part)) setShown({ ...shown, version });
+  const { attempt, done, failure, values } = useOutcome();
+  const current = JSON.stringify(part);
+  const told = done || failure === "conflict" || values.version === undefined;
+  const [shown, setShown] = useState({
+    part,
+    version: told ? version : Number(values.version),
+    basis: told ? current : "",
+    attempt,
+    round: 0,
+  });
+  if (shown.attempt !== attempt) {
+    setShown(told ? { part, version, basis: current, attempt, round: done ? attempt : shown.round } : { ...shown, attempt });
+  } else if (shown.version !== version && shown.basis === current) setShown({ ...shown, version });
   return shown;
 }
 
