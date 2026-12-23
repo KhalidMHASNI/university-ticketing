@@ -36,7 +36,11 @@ Ticket: number, entity, category, priority, subject, description, status, assign
 
 Every change of status or assignee is kept in the ticket history. Requesters never receive internal notes.
 
-Left out of version 1: attachments, email, SLA, reports, public sign-up.
+Version 2 adds search and filters, a board, CSV export, attachments, due dates with overdue alerts, statistics,
+notifications, satisfaction ratings, ready-made replies, announcements, help articles, an audit log and rate limiting,
+with a new design in a light and a dark theme.
+
+Left out: email, public sign-up, several organisations in one installation.
 
 ## Architecture
 
@@ -53,6 +57,7 @@ That is settled in stage 2, before Kubernetes adds to it.
 | # | Stage | What you learn | Finished when |
 |---|---|---|---|
 | 1 | App | How the parts fit, OpenID Connect sign-in | Tests pass; the three roles work in three languages |
+| 1b | App, version 2 | Working from one contract with many people at once | Features reviewed and merged, security tested, browser tests pass |
 | 2 | Docker | Images, layers, multi-stage builds, networks, volumes | One `docker compose up` starts everything |
 | 3 | CI | Workflows, jobs, caching, required checks | Every push is tested; a broken test turns the run red |
 | 4 | Kubernetes | Pods, Deployments, Services, Secrets, probes, Kustomize | The app runs on a local kind cluster and survives a deleted pod |

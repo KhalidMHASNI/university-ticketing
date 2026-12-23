@@ -12,6 +12,28 @@ One task, one reviewed commit. The rules are in [PLAN.md](PLAN.md#agent-loop).
 - [x] 1.5 Web: ticket pages for requesters and agents, admin pages
 - [x] 1.6 Whole app checked in a browser with the three roles and three languages; lesson 1
 
+## Stage 1b: app, version 2
+
+API
+
+- [ ] B1 Search, filters, sorting, CSV export, versions against conflicting changes
+- [ ] B2 Attachments and ratings
+- [ ] B3 Due dates, classification, statistics
+- [ ] B4 Notifications and overdue alerts
+- [ ] B5 Ready-made replies, announcements, help articles
+- [ ] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
+
+Web
+
+- [ ] F1 Design system, light and dark theme, layout, landing page
+- [ ] F2 Ticket list and board
+- [ ] F3 Ticket page and new ticket
+- [ ] F4 Home and statistics
+- [ ] F5 Administration and help centre
+- [ ] F6 Notifications, command palette, sign-in page theme, security headers, browser tests
+
+- [ ] Everything merged, attacked by independent reviewers, and fixed
+
 ## Kept for later stages
 
 - Stage 2: a Node.js image with time zone data 2026c or later (22.23.3 or later), and one Keycloak address for everybody
