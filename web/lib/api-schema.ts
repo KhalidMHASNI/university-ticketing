@@ -244,7 +244,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt from the creation date. */
+        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening. */
         put: operations["setTicketClassification"];
         post?: never;
         delete?: never;
@@ -323,10 +323,86 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hours allowed per priority. Agent and admin. */
+        /** Working hours allowed per priority, see /api/calendar. Agent and admin. */
         get: operations["getSla"];
-        /** Admin only. Applies to tickets created or reclassified afterwards. */
+        /** Admin only. Applies to tickets created, reopened or given another priority afterwards. */
         put: operations["setSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The working time that due dates are counted in. Any role.
+         * @description Days and hours are those of Africa/Casablanca. Do not work out with the browser whether it is working time now:
+         *     its time zone data may be too old for Morocco.
+         *
+         *     The three operations below replace one part of the calendar as a whole and answer the new calendar. `version`
+         *     is the one that was read: if another administrator has changed any part since, the answer is 409 and nothing is
+         *     stored. In the same step the tickets that are not RESOLVED or CLOSED get new due dates.
+         */
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the normal week. Admin only. At least 5 hours a week (400 otherwise). */
+        put: operations["setCalendarSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the periods with other hours. Admin only. Two periods may not share a day (400). */
+        put: operations["setCalendarPeriods"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/days-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the days off. Admin only. */
+        put: operations["setCalendarDaysOff"];
         post?: never;
         delete?: never;
         options?: never;
@@ -631,7 +707,7 @@ export interface components {
             updatedAt: string;
             /**
              * Format: date-time
-             * @description Creation plus the hours for the priority. Time spent WAITING is added when it ends. Reopening starts a new period.
+             * @description Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. Changes with the calendar while the ticket is not RESOLVED or CLOSED.
              */
             dueAt: string;
             /** @description NEW or IN_PROGRESS, and dueAt has passed. */
@@ -720,6 +796,76 @@ export interface components {
             HIGH: number;
             NORMAL: number;
             LOW: number;
+        };
+        Calendar: {
+            /** @description Goes up with every change of any part. */
+            version: number;
+            schedule: components["schemas"]["Schedule"];
+            /** @description Earliest first. */
+            periods: components["schemas"]["CalendarPeriod"][];
+            /** @description The yearly ones first, in the order of the year, then the others by date. */
+            daysOff: components["schemas"]["DayOff"][];
+        };
+        /** @description By day, then by hour. A day without an entry is not worked; a break makes two entries. Entries of a day may not overlap. */
+        Schedule: components["schemas"]["WorkingHours"][];
+        WorkingHours: {
+            /** @enum {string} */
+            day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** @example 08:30 */
+            opens: string;
+            /**
+             * @description After opens, on the same day.
+             * @example 16:30
+             */
+            closes: string;
+        };
+        /** @description Replaces the normal week from the first to the last day, for example during Ramadan or in summer. */
+        CalendarPeriod: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /**
+             * Format: date
+             * @description From 2000 to 2100.
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Included. Not before startsOn, and at most 366 days in all.
+             */
+            endsOn: string;
+            /** @description Empty when nothing is worked in this period. */
+            schedule: components["schemas"]["Schedule"];
+        };
+        /** @description Religious days depend on the moon: an administrator enters them each year, one entry per day. */
+        DayOff: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /**
+             * Format: date
+             * @description From 2000 to 2100. If yearly, only its month and day count.
+             */
+            date: string;
+            yearly: boolean;
+        };
+        NewCalendarSchedule: {
+            version: number;
+            schedule: components["schemas"]["Schedule"];
+        };
+        NewCalendarPeriods: {
+            version: number;
+            periods: components["schemas"]["CalendarPeriod"][];
+        };
+        NewCalendarDaysOff: {
+            version: number;
+            daysOff: components["schemas"]["DayOff"][];
         };
         Count: {
             /** @description Every value of the enum is present, also with 0. */
@@ -1599,6 +1745,108 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    getCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    setCalendarSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarSchedule"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setCalendarPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarPeriods"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setCalendarDaysOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarDaysOff"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
     getStats: {
         parameters: {
             query?: {
@@ -2105,6 +2353,7 @@ export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["sche
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
 export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY"];
+export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];

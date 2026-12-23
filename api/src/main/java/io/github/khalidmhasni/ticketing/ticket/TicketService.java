@@ -59,8 +59,10 @@ public class TicketService {
         if (ticket.serviceId() != null && !services.isActive(ticket.serviceId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
+        tickets.keepCalendar();
         var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
+        tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
         notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
         return get(caller, number);
@@ -132,6 +134,7 @@ public class TicketService {
                     ticket.category().name(), change.category().name());
         }
         if (newPriority) {
+            tickets.updateDueDate(number);
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.PRIORITY,
                     ticket.priority().name(), change.priority().name());
         }
@@ -164,8 +167,10 @@ public class TicketService {
     private void changeStatus(Caller caller, Ticket ticket, Status status) {
         if (ticket.status() == Status.WAITING) {
             tickets.addWaitingTime(ticket.number());
+            tickets.updateDueDate(ticket.number());
         } else if (ticket.status() == Status.RESOLVED && status == Status.IN_PROGRESS) {
             tickets.restartPeriod(ticket.number());
+            tickets.updateDueDate(ticket.number());
         }
         tickets.setStatus(ticket.number(), status);
         tickets.addHistory(ticket.number(), caller.id(), HistoryEntry.Type.STATUS,
@@ -176,6 +181,7 @@ public class TicketService {
     private Ticket lockVisible(Caller caller, long number) {
         // Checked twice: before, so that a stranger never waits for the lock; after, to read the latest state.
         findVisible(caller, number);
+        tickets.keepCalendar();
         tickets.lock(number);
         return findVisible(caller, number);
     }

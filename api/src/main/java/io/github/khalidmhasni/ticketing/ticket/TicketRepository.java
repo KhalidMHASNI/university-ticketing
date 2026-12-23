@@ -102,13 +102,13 @@ class TicketRepository {
                 .list();
     }
 
-    /** Opens the ticket for the requester's entity; empty if they have none. */
+    /** Opens the ticket for the requester's entity; empty if they have none. To be followed by updateDueDate. */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
                         INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            due_at)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description,
-                               now() + (SELECT make_interval(hours => hours) FROM sla WHERE priority = :priority)
+                                            due_at, due_hours)
+                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, now(),
+                               (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
                         """)
@@ -120,6 +120,18 @@ class TicketRepository {
                 .param("description", ticket.description())
                 .query(Long.class)
                 .optional();
+    }
+
+    /**
+     * The calendar stays as it is until the end of the transaction. Before the lock of the ticket, never after:
+     * an administrator who changes the calendar holds it and waits for the tickets.
+     */
+    void keepCalendar() {
+        jdbc.sql("LOCK TABLE calendar IN SHARE MODE").update();
+    }
+
+    void updateDueDate(long number) {
+        jdbc.sql("SELECT set_due_dates(:number)").param("number", number).query((row, rowNumber) -> true).single();
     }
 
     /** Held until the end of the transaction. */
@@ -145,15 +157,13 @@ class TicketRepository {
                 .update();
     }
 
-    /** To be called before the status changes. In seconds, because a day is not always 24 hours for PostgreSQL. */
+    /** To be called before the status changes. The ticket was not overdue meanwhile, so that is announced again. */
     void addWaitingTime(long number) {
         jdbc.sql("""
-                        UPDATE ticket SET due_from = due_from + waited, due_at = due_at + waited
-                        FROM (
-                            SELECT make_interval(secs => extract(epoch FROM clock_timestamp() - waiting_since)) AS waited
-                            FROM ticket WHERE number = :number AND waiting_since IS NOT NULL
-                        ) AS pause
-                        WHERE number = :number
+                        UPDATE ticket
+                        SET waits = waits + tstzmultirange(tstzrange(waiting_since, greatest(waiting_since, clock_timestamp()))),
+                            overdue_notified_for = NULL
+                        WHERE number = :number AND waiting_since IS NOT NULL
                         """)
                 .param("number", number)
                 .update();
@@ -161,21 +171,19 @@ class TicketRepository {
 
     void restartPeriod(long number) {
         jdbc.sql("""
-                        UPDATE ticket t SET due_from = clock.now, due_at = clock.now + make_interval(hours => sla.hours)
-                        FROM (SELECT clock_timestamp() AS now) AS clock, sla
+                        UPDATE ticket t SET due_from = clock_timestamp(), waits = '{}', due_hours = sla.hours
+                        FROM sla
                         WHERE t.number = :number AND sla.priority = t.priority
                         """)
                 .param("number", number)
                 .update();
     }
 
-    /** Only a new priority changes the due date. */
     void setClassification(long number, Category category, Priority priority) {
         jdbc.sql("""
                         UPDATE ticket t
                         SET category = :category, priority = :priority, updated_at = clock_timestamp(),
-                            due_at = CASE WHEN t.priority = :priority THEN t.due_at
-                                          ELSE t.due_from + make_interval(hours => sla.hours) END
+                            due_hours = CASE WHEN t.priority = :priority THEN t.due_hours ELSE sla.hours END
                         FROM sla
                         WHERE t.number = :number AND sla.priority = :priority
                         """)

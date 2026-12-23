@@ -12,6 +12,8 @@ export interface FormState {
   attempt: number;
   done?: boolean;
   failure?: Failure;
+  /** Said instead of the general words for the failure */
+  message?: string;
   errors: Record<string, FieldError | undefined>;
   /** The number of a ticket that was opened, for a form that has more to do before it leaves the page */
   created?: number;

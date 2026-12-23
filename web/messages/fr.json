@@ -95,7 +95,8 @@
     "short": {
       "newTicket": "Nouveau",
       "help": "Aide"
-    }
+    },
+    "calendar": "Calendrier"
   },
   "ui": {
     "trail": "Fil d’Ariane",
@@ -416,14 +417,16 @@
   },
   "sla": {
     "title": "Délais",
-    "intro": "Temps accordé pour résoudre un ticket, selon sa priorité. L’attente d’une réponse du demandeur n’est pas comptée.",
-    "scope": "Un changement vaut pour les tickets ouverts ou reclassés ensuite. Les échéances déjà fixées ne bougent pas.",
-    "inHours": "en heures",
-    "days": "{count, plural, one {{n} jour} other {{n} jours}}",
+    "intro": "Heures de travail accordées pour résoudre un ticket, selon sa priorité. L’attente d’une réponse du demandeur n’est pas comptée.",
+    "scope": "Un changement vaut pour les tickets ouverts, rouverts ou reclassés ensuite.",
+    "inHours": "en heures de travail",
+    "days": "{count, plural, one {{n} jour de travail} other {{n} jours de travail}}",
     "hours": "{count, plural, one {{n} heure} other {{n} heures}}",
     "range": "Indiquez un nombre entier d’heures, de 1 à {n}.",
     "save": "Enregistrer les délais",
-    "saved": "Délais enregistrés."
+    "saved": "Délais enregistrés.",
+    "week": "Une semaine normale compte {hours} sur {days}.",
+    "calendar": "Voir le calendrier de travail"
   },
   "audit": {
     "title": "Journal d’audit",
@@ -449,7 +452,10 @@
       "articleChanged": "{actor} a modifié un article d’aide.",
       "articleDeleted": "{actor} a supprimé un article d’aide.",
       "slaChanged": "{actor} a modifié les délais.",
-      "unknown": "{actor} a fait une autre modification."
+      "unknown": "{actor} a fait une autre modification.",
+      "scheduleChanged": "{actor} a modifié les horaires de la semaine normale.",
+      "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
+      "daysOffChanged": "{actor} a modifié les jours chômés."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
@@ -817,5 +823,75 @@
     "description": "Début de la description",
     "signature": "Signature et cachet",
     "printed": "Imprimé le {when}, heure du Maroc"
+  },
+  "calendar": {
+    "title": "Calendrier de travail",
+    "intro": "Les jours et les heures que comptent les échéances, à l’heure du Maroc. Chaque enregistrement recalcule celles des tickets en cours.",
+    "overview": "L’année telle qu’elle est enregistrée.",
+    "otherYears": "Autres années",
+    "today": "aujourd’hui",
+    "states": {
+      "open": "Ouvert",
+      "other": "Autres horaires",
+      "off": "Jour chômé",
+      "closed": "Fermé"
+    },
+    "count": "{count, plural, one {{n} jour} other {{n} jours}}",
+    "days": {
+      "MONDAY": "Lundi",
+      "TUESDAY": "Mardi",
+      "WEDNESDAY": "Mercredi",
+      "THURSDAY": "Jeudi",
+      "FRIDAY": "Vendredi",
+      "SATURDAY": "Samedi",
+      "SUNDAY": "Dimanche"
+    },
+    "schedule": "Semaine normale",
+    "scheduleText": "{count, plural, one {{n} heure} other {{n} heures}} de travail par semaine. Une pause sépare deux plages. Un jour sans heures est fermé.",
+    "opens": "Ouverture, plage {n}",
+    "closes": "Fermeture, plage {n}",
+    "copyMonday": "Reprendre le lundi du mardi au vendredi",
+    "bothTimes": "Indiquez les deux heures, ou laissez les deux vides.",
+    "closesTooEarly": "La fermeture doit venir après l’ouverture, le même jour.",
+    "hoursOverlap": "Cette plage chevauche une autre du même jour.",
+    "weekTooShort": "La semaine normale doit compter au moins 5 heures de travail. Rien n’a été enregistré.",
+    "saveSchedule": "Enregistrer la semaine",
+    "scheduleSaved": "Semaine enregistrée. Les échéances des tickets en cours sont recalculées.",
+    "periods": "Périodes particulières",
+    "periodsText": "D’autres horaires pour un temps, comme le ramadan ou l’été, ou une fermeture complète. Deux périodes ne peuvent pas partager un jour.",
+    "noPeriods": "Aucune période : la semaine normale vaut toute l’année.",
+    "newPeriod": "Nouvelle période",
+    "addPeriod": "Ajouter une période",
+    "removePeriod": "Retirer cette période",
+    "startsOn": "Premier jour",
+    "endsOn": "Dernier jour",
+    "during": "Pendant cette période",
+    "weekly": "{count, plural, one {{n} heure par semaine} other {{n} heures par semaine}}",
+    "invalidDay": "Indiquez un jour qui existe, entre 2000 et 2100.",
+    "endBeforeStart": "Le dernier jour doit suivre le premier.",
+    "periodTooLong": "Une période dure au plus 366 jours.",
+    "noHours": "Indiquez au moins une plage, ou choisissez « Fermé ».",
+    "periodsOverlap": "Cette période commence pendant « {name} » ({when}). Changez les dates de l’une des deux.",
+    "tooManyPeriods": "Le calendrier contient au plus {n} périodes. Retirez les plus anciennes.",
+    "savePeriods": "Enregistrer les périodes",
+    "periodsSaved": "Périodes enregistrées. Les échéances des tickets en cours sont recalculées.",
+    "daysOff": "Jours chômés",
+    "daysOffText": "Une ligne par jour. Pour un jour qui revient chaque année, l’année de la date ne compte pas.",
+    "moon": "Les jours religieux se saisissent chaque année",
+    "moonText": "Ils dépendent de l’observation de la lune : aucune date n’est calculée ni proposée ici. Ajoutez-les dès leur annonce officielle, une ligne par jour.",
+    "date": "Date",
+    "repeat": "Répétition",
+    "once": "Unique",
+    "yearly": "Annuelle",
+    "nameFr": "Nom en français",
+    "nameAr": "Nom en arabe",
+    "nameEn": "Nom en anglais",
+    "addDayOff": "Ajouter un jour",
+    "remove": "Retirer ce jour",
+    "tooManyDaysOff": "Le calendrier contient au plus {n} jours chômés. Retirez les plus anciens.",
+    "withoutScript": "Pour retirer une ligne, videz ses noms et ses dates. Pour en ajouter d’autres, enregistrez d’abord celles-ci.",
+    "saveDaysOff": "Enregistrer les jours chômés",
+    "daysOffSaved": "Jours chômés enregistrés. Les échéances des tickets en cours sont recalculées.",
+    "conflict": "Un autre administrateur a modifié le calendrier entre-temps : rien n’a été enregistré. Votre saisie est toujours là, et l’année en haut de la page montre la version actuelle. Comparez, puis enregistrez à nouveau pour remplacer cette partie par la vôtre."
   }
 }
