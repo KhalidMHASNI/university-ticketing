@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Suggestion } from "@/app/[locale]/(app)/tickets/new/suggestions/route";
+import { ArticleBody } from "@/components/article-body";
 import { Icon } from "@/components/ui/icon";
 
 const PAUSE_MS = 700;
@@ -49,13 +50,13 @@ export function Suggestions({ children }: { children: ReactNode }) {
             </p>
             {/* Read here, so that nothing typed is left behind */}
             <ul className="mt-1">
-              {articles.map(({ id, title, text }) => (
+              {articles.map(({ id, title, body }) => (
                 <li key={id}>
                   <details>
                     <summary className="w-fit py-1.5 font-medium text-accent">{title}</summary>
-                    <p dir="auto" className="user-text mb-2 max-w-[75ch] text-sm">
-                      {text}
-                    </p>
+                    <div className="mb-3 text-sm">
+                      <ArticleBody text={body} level={3} />
+                    </div>
                   </details>
                 </li>
               ))}
