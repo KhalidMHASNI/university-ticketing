@@ -160,7 +160,7 @@ export function Board({ columns, hrefs }: BoardProps) {
               {/* Over the whole column, so that a card can be dropped anywhere in it */}
               {accepts && (
                 <div
-                  className={`pointer-events-none absolute -inset-x-1.5 top-13 bottom-0 rounded-lg border-2 border-accent bg-accent-soft p-4 text-center font-semibold text-ink ${over === status ? "" : "border-dashed opacity-85"}`}
+                  className={`pointer-events-none absolute -inset-x-1.5 top-13 bottom-0 rounded-lg border-2 border-accent bg-accent-soft p-4 text-center font-semibold text-ink ${over === status ? "" : "border-dashed"}`}
                 >
                   {t(dragged.status === "RESOLVED" && status === "IN_PROGRESS" ? "ticket.reopen" : `moves.${status}`)}
                 </div>

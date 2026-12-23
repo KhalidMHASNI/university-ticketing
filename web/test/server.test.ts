@@ -49,9 +49,10 @@ test("without a session the API is not called and the user goes to the sign-in p
 });
 
 test("a 401 from the API asks the user to sign in again", async () => {
-  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  const log = vi.spyOn(console, "error").mockImplementationOnce(() => {});
   vi.stubGlobal("fetch", async () => Response.json({ status: 401 }, { status: 401 }));
-  const result = await api("/api/me");
+  const result = await api("/api/tickets?q=private+words");
+  expect(log).toHaveBeenCalledWith('API GET /api/tickets: 401 {"status":401}');
   expect(result).toEqual({ ok: false, failure: "unauthorized" });
   expect(messages.failures.unauthorized.text).toMatch(/^Reconnectez-vous/);
 });
