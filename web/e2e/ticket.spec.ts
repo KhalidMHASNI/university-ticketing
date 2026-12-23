@@ -74,7 +74,7 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   await button(requester, en.ticket.sendToUnit).click();
   await expect(requester.getByText(en.ticket.replySent)).toBeVisible();
   // The reply of the requester sets the work going again
-  await expect(requester.getByText(en.statuses.IN_PROGRESS, { exact: true }).first()).toBeVisible();
+  await expect(requester.locator("[aria-current=step]")).toContainText(en.statuses.IN_PROGRESS);
 
   const files = requester.locator("section", { has: requester.getByRole("heading", { name: en.files.title, exact: true }) });
   await files.locator("input[type=file]").setInputFiles({ name: "خطة plan.txt", mimeType: "text/plain", buffer: Buffer.from("the plan") });
@@ -91,7 +91,7 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   expect(file.headers()["content-security-policy"]).toContain("sandbox");
   expect((await other.request.get((await link.getAttribute("href"))!)).url()).not.toContain("/files/");
   await button(agent, en.moves.RESOLVED).click();
-  await expect(agent.getByText(en.statuses.RESOLVED, { exact: true }).first()).toBeVisible();
+  await expect(agent.locator("[aria-current=step]")).toContainText(en.statuses.RESOLVED);
 
   await admin.goto(path);
   await expect(admin.getByText(secret, { exact: true })).toBeVisible();
