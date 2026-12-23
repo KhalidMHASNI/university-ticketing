@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import { cookies } from "next/headers";
-import { Suspense } from "react";
 import { BottomNavigation, MainNavigation } from "@/components/main-navigation";
 import { Announcements } from "@/components/shell/announcements";
 import { Brand } from "@/components/shell/brand";
@@ -53,7 +52,7 @@ function Shell({ user, theme, children }: { user?: User; theme: Theme; children:
             <div className="lg:me-auto">
               <CommandPalette links={links} />
             </div>
-            <Suspense>{user && <NotificationBell />}</Suspense>
+            {user && <NotificationBell />}
             <UserMenu user={user} theme={theme} />
           </div>
           <div className="loading-line absolute inset-x-0 -bottom-px h-0.5 overflow-hidden">

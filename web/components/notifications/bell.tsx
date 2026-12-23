@@ -87,6 +87,7 @@ export function Bell({ count }: { count: Promise<number> }) {
       >
         <Icon name="bell" className="size-5" />
         <span className="sr-only">{t("title")}</span>
+        {/* Around the count only: without JavaScript nothing inside would ever show */}
         <Suspense>
           <Unread initial={count} newer={polled?.after === count ? polled.count : undefined} />
         </Suspense>
