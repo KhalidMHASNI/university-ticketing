@@ -2,18 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { Message } from "@/components/message";
-import { Sheet } from "@/components/sheet";
+import { Frame } from "@/components/shell/frame";
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
   const t = useTranslations("failures");
   return (
-    <Sheet>
+    <Frame>
       <title>{t("unexpected.title")}</title>
       <Message title={t("unexpected.title")} text={t("unexpected.text")}>
         <button type="button" className="button" onClick={() => retry()}>
           {t("retry")}
         </button>
       </Message>
-    </Sheet>
+    </Frame>
   );
 }

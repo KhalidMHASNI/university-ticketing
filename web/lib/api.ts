@@ -14,10 +14,12 @@ export type Entity = Schemas["Entity"];
 export type Person = Schemas["Person"];
 export type Status = Schemas["Status"];
 export type Priority = Schemas["Priority"];
+export type Ticket = Schemas["Ticket"];
 export type TicketPage = Schemas["TicketPage"];
 export type TicketDetail = Schemas["TicketDetail"];
 export type Message = Schemas["Message"];
 export type HistoryEntry = Schemas["HistoryEntry"];
+export type Announcement = Schemas["Announcement"];
 
 const failures = {
   400: "invalid",

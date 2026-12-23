@@ -1,23 +1,38 @@
 import type { Role } from "./api";
 
+// Every section of the app. A page that is not built yet still has its address here, so that links agree.
 const paths = {
   home: "/home",
   tickets: "/tickets",
   newTicket: "/tickets/new",
+  board: "/board",
+  stats: "/stats",
+  help: "/help",
+  notifications: "/notifications",
   entities: "/admin/entities",
   users: "/admin/users",
+  templates: "/admin/templates",
+  announcements: "/admin/announcements",
+  articles: "/admin/articles",
+  sla: "/admin/sla",
+  audit: "/admin/audit",
 } as const;
 
 type Item = keyof typeof paths;
 
+const staff: Item[] = ["home", "tickets", "board", "stats", "help"];
+const administration: Item[] = ["entities", "users", "templates", "announcements", "articles", "sla", "audit"];
+
 const items: Record<Role, Item[]> = {
-  REQUESTER: ["home", "tickets", "newTicket"],
-  AGENT: ["home", "tickets"],
-  ADMIN: ["home", "tickets", "entities", "users"],
+  REQUESTER: ["home", "tickets", "newTicket", "help"],
+  AGENT: staff,
+  ADMIN: [...staff, ...administration],
 };
 
+export type NavigationLink = ReturnType<typeof navigation>[number];
+
 export function navigation(role: Role) {
-  return items[role].map((item) => ({ item, href: paths[item] }));
+  return items[role].map((item) => ({ item, href: paths[item], admin: administration.includes(item) }));
 }
 
 /** The most specific link that contains the page, so that /tickets/new does not also mark /tickets. */

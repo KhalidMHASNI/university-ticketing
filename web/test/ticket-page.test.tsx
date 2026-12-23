@@ -45,6 +45,7 @@ async function render(me: User, status: Status, allowedStatuses: Status[]) {
   page.me = me;
   page.ticket = {
     number: 7,
+    version: 0,
     entity,
     category: "OTHER",
     priority: "LOW",
@@ -55,9 +56,14 @@ async function render(me: User, status: Status, allowedStatuses: Status[]) {
     assignee: null,
     createdAt: at,
     updatedAt: at,
+    dueAt: at,
+    overdue: false,
+    resolvedAt: null,
     allowedStatuses,
     messages: [],
     history: [],
+    attachments: [],
+    rating: null,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
   const props = { params: Promise.resolve({ locale: "en", number: "7" }), searchParams: Promise.resolve({}) };

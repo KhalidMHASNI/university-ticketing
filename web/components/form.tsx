@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
 
 const FormContext = createContext<FormState>(emptyForm);
@@ -36,11 +38,17 @@ export function ActionForm({ action, done, active = true, className, children }:
   return (
     // noValidate: the browser's own messages are in its language, not in the page's
     <form action={dispatch} onInput={() => setTypedIn(state.attempt)} noValidate className={className}>
-      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full">
+      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md empty:absolute">
         {state.failure && (
-          <p className="mb-3 border-s-4 border-danger ps-3 font-semibold text-danger">{t(state.failure)}</p>
+          <Notice tone="danger" className="mb-3">
+            {t(state.failure)}
+          </Notice>
         )}
-        {state.done && <p className="mb-3 border-s-4 border-resolved ps-3 font-semibold text-resolved">{done}</p>}
+        {state.done && done && (
+          <Notice tone="success" className="mb-3 animate-rise">
+            {done}
+          </Notice>
+        )}
       </div>
       <FormContext value={state}>{children}</FormContext>
     </form>
@@ -48,11 +56,16 @@ export function ActionForm({ action, done, active = true, className, children }:
 }
 
 /** Folded away at first, and open once there is an outcome: without JavaScript an error in it would stay hidden. */
-export function FormDetails({ summary, className, children }: { summary: string; className?: string; children: ReactNode }) {
+export function FormDetails({ summary, className = "", children }: { summary: string; className?: string; children: ReactNode }) {
   const { attempt } = useContext(FormContext);
   return (
-    <details open={attempt > 0}>
-      <summary className={`cursor-pointer py-1 ${className}`}>{summary}</summary>
+    <details open={attempt > 0} className="group">
+      <summary className={`flex w-fit list-none items-center gap-1.5 rounded-sm py-1 text-sm font-semibold ${className}`}>
+        {/* Two icons: a turned one would turn the wrong way in Arabic */}
+        <Icon name="next" className="size-4 group-open:hidden" />
+        <Icon name="down" className="hidden size-4 group-open:block" />
+        <span className="min-w-0">{summary}</span>
+      </summary>
       {children}
     </details>
   );
@@ -73,10 +86,10 @@ function useField(name: string, hint?: string) {
       "aria-describedby": error || hint ? `${id}-help` : undefined,
     },
     help: (error || hint) && (
-      <p id={`${id}-help`} className="mb-1 text-sm">
+      <p id={`${id}-help`} className="mb-1.5 text-sm text-muted">
         {hint}{" "}
         {error && (
-          <strong className="block text-danger">{t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
+          <strong className="block font-semibold text-danger">{t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
         )}
       </p>
     ),
@@ -99,7 +112,7 @@ export function TextField({ name, label, hint, value, rows, lang }: TextFieldPro
   const Control = rows ? "textarea" : "input";
   return (
     <div>
-      <label htmlFor={attributes.id} className="font-semibold">
+      <label htmlFor={attributes.id} className="mb-1 block text-sm font-semibold">
         {label}
       </label>
       {help}
@@ -122,7 +135,7 @@ export function SelectField({ name, label, labelHidden, value = "", required, op
   const { attempt, typed = value, attributes, help } = useField(name);
   return (
     <div className="min-w-0 grow basis-40">
-      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "font-semibold"}>
+      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "mb-1 block text-sm font-semibold"}>
         {label}
       </label>
       {help}
@@ -145,7 +158,14 @@ interface SubmitButtonProps {
   children: ReactNode;
 }
 
-export function SubmitButton({ className = "button", ...props }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
-  return <button {...props} disabled={pending} className={`${className} disabled:cursor-wait disabled:opacity-60`} />;
+export function SubmitButton({ className = "button", children, ...props }: SubmitButtonProps) {
+  const { pending, data } = useFormStatus();
+  // Of several buttons, the one that was used
+  const busy = pending && (!props.name || data.get(props.name) === props.value);
+  return (
+    <button {...props} disabled={pending} className={className}>
+      {busy && <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-e-transparent" />}
+      {children}
+    </button>
+  );
 }

@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, SelectField, SubmitButton } from "@/components/form";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { api, type Entity, type User } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
@@ -25,31 +30,30 @@ export default async function UsersPage() {
   ];
   return (
     <>
-      <h1 className="text-3xl font-bold text-carbon">{t("users.title")}</h1>
-      <p className="mt-2">{t("users.intro")}</p>
-      <table role="table" className="data-table mt-5">
-        <thead role="rowgroup">
-          <tr role="row">
-            <th role="columnheader">{t("users.name")}</th>
-            <th role="columnheader">{t("users.email")}</th>
-            <th role="columnheader" className="w-36">{t("users.role")}</th>
-            <th role="columnheader" className="w-2/5">{t("users.entity")}</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
+      <PageHeader title={t("users.title")} description={t("users.intro")} />
+      <Panel flush>
+        <Table
+          columns={[
+            { label: t("users.name") },
+            { label: t("users.email") },
+            { label: t("users.role"), className: "w-36" },
+            { label: t("users.entity"), className: "w-2/5" },
+          ]}
+        >
           {users.data.map(({ id, name, email, role, entity }) => (
-            <tr key={id} role="row">
-              <td role="cell">
-                <bdi className="font-semibold">{name}</bdi>
-                {role === "REQUESTER" && !entity && (
-                  <span className="ms-2 inline-block border border-ink bg-copy-yellow px-2 text-sm">{t("users.toAttach")}</span>
-                )}
-              </td>
-              <td role="cell">
+            <Row key={id}>
+              <Cell>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Avatar name={name} />
+                  <bdi className="font-semibold">{name}</bdi>
+                  {role === "REQUESTER" && !entity && <Badge tone="warning">{t("users.toAttach")}</Badge>}
+                </span>
+              </Cell>
+              <Cell>
                 <bdi>{email}</bdi>
-              </td>
-              <td role="cell">{t(`roles.${role}.name`)}</td>
-              <td role="cell" className="max-lg:basis-full">
+              </Cell>
+              <Cell>{t(`roles.${role}.name`)}</Cell>
+              <Cell wide>
                 <ActionForm action={setUserEntity.bind(null, id)} done={t("users.saved")} className="flex flex-wrap gap-2">
                   <SelectField
                     name="entityId"
@@ -60,11 +64,11 @@ export default async function UsersPage() {
                   />
                   <SubmitButton className="button-secondary">{t("users.save")}</SubmitButton>
                 </ActionForm>
-              </td>
-            </tr>
+              </Cell>
+            </Row>
           ))}
-        </tbody>
-      </table>
+        </Table>
+      </Panel>
     </>
   );
 }

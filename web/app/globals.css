@@ -1,39 +1,241 @@
 @import "tailwindcss";
 
-/* Carbon-copy forms: a white top sheet, a yellow and a pink copy under it, blue carbon ink. */
+/*
+ * The control room. See DESIGN.md.
+ *
+ * Every colour is light-dark(light, dark): the theme is nothing but the CSS property `color-scheme`, so an element
+ * can be dark inside a light page (the `console` utility). test/contrast.test.ts reads this file: keep plain hex pairs.
+ */
 @theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Surfaces, from the back to the front */
+  --color-canvas: light-dark(#e8eff0, #0e2128);
+  --color-surface: light-dark(#ffffff, #152c34);
+  --color-raised: light-dark(#ffffff, #1c3741);
+  --color-sunken: light-dark(#f2f6f7, #10252c);
+  --color-hover: light-dark(#e9f1f1, #1f3b45);
+  /* The frame around the work, always dark: see the console utility */
+  --color-console: light-dark(#0a1a20, #0a1a20);
+
+  /* Text and lines. `control` is the outline of a field, which must be seen; `line` only separates */
+  --color-ink: light-dark(#0b2027, #e7f2f3);
+  --color-muted: light-dark(#48606a, #a3babf);
+  --color-line: light-dark(#d3dee0, #28444e);
+  --color-control: light-dark(#728890, #6d8d96);
+
+  /* The lit line: what can be used, and where one is */
+  --color-accent: light-dark(#006d69, #4fdccd);
+  --color-accent-strong: light-dark(#005552, #86ece1);
+  --color-accent-soft: light-dark(#d5efec, #12494a);
+  --color-on-accent: light-dark(#ffffff, #04252a);
+
+  --color-danger: light-dark(#b01238, #ff9dac);
+  --color-danger-strong: light-dark(#8c0c2b, #ffc0c9);
+  --color-danger-soft: light-dark(#fce4e8, #572436);
+  --color-on-danger: light-dark(#ffffff, #3a0713);
+
+  /* States of a ticket. The colour never comes alone: see StatusBadge */
+  --color-new: light-dark(#234fa3, #b0caff);
+  --color-new-soft: light-dark(#e0e9fb, #23406d);
+  --color-progress: light-dark(#005f5c, #6fe3d6);
+  --color-progress-soft: light-dark(#d5efec, #12494a);
+  --color-waiting: light-dark(#744700, #ffd181);
+  --color-waiting-soft: light-dark(#fbebcd, #4d3b18);
+  --color-resolved: light-dark(#2f5f14, #b5de8e);
+  --color-resolved-soft: light-dark(#e3f1d6, #304a26);
+  --color-closed: light-dark(#48606a, #adc1c6);
+  --color-closed-soft: light-dark(#e3eaec, #29444d);
+  --color-high: light-dark(#983c00, #ffb07d);
+
+  /* Plum is for what stays inside the unit, and for nothing else */
+  --color-note: light-dark(#6f2560, #f2bfe0);
+  --color-note-soft: light-dark(#f9ecf5, #44273f);
+
+  /* The edge that catches the light, and the shade under it */
+  --color-edge: light-dark(#ffffff, #2c4c57);
+  --color-shade: light-dark(#0b20271f, #020c1080);
+  --color-veil: light-dark(#0b202766, #020c10a6);
+  --shadow-*: initial;
+  --shadow-panel: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 1px 2px var(--color-shade);
+  --shadow-raised: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 6px 16px -4px var(--color-shade);
+  --shadow-overlay: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 24px 48px -12px var(--color-shade), 0 8px 16px -8px var(--color-shade);
+
+  --radius-*: initial;
+  --radius-xs: 0.1875rem;
+  --radius-sm: 0.3125rem;
+  --radius-md: 0.4375rem;
+  --radius-lg: 0.625rem;
+  --radius-full: 999px;
+
   --font-sans: var(--font-latin), var(--font-arabic), sans-serif;
-  --color-carbon: #2a2e7f;
-  --color-carbon-deep: #1d2059;
-  --color-ink: #1b1d33;
-  --color-muted: #555a75;
-  --color-line: #b9bed0;
-  --color-desk: #e3e7ee;
-  --color-copy-yellow: #f8e9a6;
-  --color-copy-pink: #f6cfd6;
-  --color-danger: #a01c2c;
-  --color-resolved: #1c6040;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.12;
+  --text-5xl: 3.25rem;
+  --text-5xl--line-height: 1.06;
+
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite alternate;
+  --animate-spin: spin 0.7s linear infinite;
+  --animate-rise: rise 220ms var(--ease-out);
+  --animate-sweep: sweep 1.1s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes rise {
+    from { opacity: 0; translate: 0 0.5rem; }
+  }
+  @keyframes sweep {
+    from { translate: -100% 0; }
+    to { translate: 400% 0; }
+  }
 }
 
+@custom-variant collapsed (html[data-sidebar="collapsed"] &);
+
 @layer base {
+  html {
+    color-scheme: light dark;
+    scroll-padding-block: 5rem;
+    &[data-theme="light"] { color-scheme: light; }
+    &[data-theme="dark"] { color-scheme: dark; }
+    /* Arabic letters are smaller than Latin ones at the same size */
+    &:lang(ar) { font-size: 106.25%; }
+  }
   body {
-    @apply bg-desk text-ink;
+    @apply bg-canvas text-base text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+    /* This typeface joins "ti", which reads badly at small sizes. Arabic keeps the forms it needs. */
+    font-variant-ligatures: no-common-ligatures;
   }
-  /* Two rings, so that it shows on the white sheet and on the carbon header alike */
+  h1, h2, h3 {
+    @apply text-balance;
+    font-stretch: 114%;
+    font-weight: 640;
+    letter-spacing: -0.012em;
+    /* Joined letters must not be pulled apart or pushed together */
+    &:lang(ar) { letter-spacing: 0; font-weight: 600; }
+  }
+  p {
+    @apply text-pretty;
+  }
+  ::selection {
+    @apply bg-accent text-on-accent;
+  }
   :focus-visible {
-    outline: 3px solid var(--color-carbon);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-copy-yellow);
   }
+  /* Focus is sent to these to have them read, not because they can be used */
+  [tabindex="-1"]:focus-visible { outline-color: transparent; }
+  summary { cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after, ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---- Surfaces ---- */
+
+/* Dark in both themes: the frame around the work */
+@utility console {
+  @apply bg-console text-ink;
+  color-scheme: dark;
+}
+
+@utility panel {
+  @apply rounded-lg bg-surface shadow-panel;
+}
+
+/* ---- Buttons ----
+   Also for links: <Link className="button">. In React, components/ui/button.tsx. */
+
+@utility button-base {
+  @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-start text-sm font-semibold transition-[background-color,box-shadow,color,translate] active:translate-y-px pointer-coarse:min-h-11;
+  &:disabled { @apply cursor-wait opacity-60; }
 }
 
 @utility button {
-  @apply inline-flex min-h-11 cursor-pointer items-center rounded-sm bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep;
+  @apply button-base bg-accent text-on-accent hover:bg-accent-strong;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px var(--color-shade);
 }
 
 @utility button-secondary {
-  @apply inline-flex min-h-11 cursor-pointer items-center rounded-sm border-2 border-carbon bg-white px-4 font-semibold text-carbon hover:bg-desk;
+  @apply button-base bg-raised text-ink shadow-panel hover:bg-hover;
 }
+
+@utility button-quiet {
+  @apply button-base text-muted hover:bg-hover hover:text-ink;
+}
+
+@utility button-danger {
+  @apply button-base bg-danger text-on-danger hover:bg-danger-strong;
+}
+
+@utility link {
+  @apply font-medium text-accent underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent;
+}
+
+/* ---- Forms ---- */
+
+@utility field {
+  @apply block min-h-9 w-full rounded-md border border-control bg-sunken px-3 py-1.5 text-base text-ink transition-[border-color,box-shadow,background-color] placeholder:text-muted hover:border-accent pointer-coarse:min-h-11;
+  /* Safari on a phone zooms into anything smaller */
+  @media (pointer: coarse) { font-size: max(1rem, 16px); }
+  &:focus-visible {
+    @apply border-accent bg-surface;
+    outline-offset: 0;
+  }
+  &:read-only:not(select) { @apply opacity-70; }
+  &[aria-invalid="true"] {
+    @apply border-danger;
+    box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+}
+
+/* A choice among few, on a list of links, buttons or radio labels */
+@utility segmented {
+  @apply inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-sunken p-0.5;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  & :is(a, button, label) {
+    @apply flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted transition-colors hover:text-ink pointer-coarse:min-h-11;
+  }
+  & :is([aria-current], [aria-pressed="true"], label:has(:checked)) {
+    @apply bg-raised font-semibold text-ink shadow-panel;
+  }
+  & label:has(:focus-visible) { outline: 2px solid var(--color-accent); }
+}
+
+/* ---- Text ---- */
 
 /* What users wrote: as they typed it, each line in its own direction, long words cut rather than overflowing */
 @utility user-text {
@@ -42,98 +244,136 @@
   unicode-bidi: plaintext;
 }
 
-@utility field {
-  @apply block min-h-11 w-full rounded-sm border border-muted bg-white px-3 py-2;
-  &[aria-invalid="true"] {
-    @apply border-2 border-danger;
-  }
-}
-
-/* The yellow copy of the form, which stays in the office: only ever for internal notes on a ticket. */
+/* Only ever for what requesters must not see: notes, internal files. */
 @utility internal-note {
-  @apply border-2 border-dashed border-ink bg-copy-yellow p-4;
+  @apply rounded-lg bg-note-soft p-4;
+  border: 1.5px dashed var(--color-note);
 }
 
-/* Rows on a wide screen, stacked cells with their labels on a narrow one.
+/* Name and value pairs, on a <dl> with one <div> each */
+@utility fields {
+  @apply grid gap-x-6 gap-y-4;
+  & > div { @apply min-w-0; }
+  & dt { @apply text-sm text-muted; }
+  & dd { @apply break-words; }
+}
+
+/* ---- Tables: components/ui/table.tsx ----
+   Rows in a wide container, stacked cells with their labels in a narrow one.
    Fixed layout: the columns have their set widths, so a word is only cut when it is longer than its column. */
 @utility data-table {
   @apply w-full table-fixed wrap-break-word;
   & th {
-    @apply border-b-2 border-carbon px-3 py-2 text-start text-sm font-semibold text-muted;
+    @apply border-b border-line bg-sunken px-3 py-2 text-start text-sm font-medium text-muted;
   }
-  & td {
-    @apply border-b border-line px-3 py-2.5 align-top;
-  }
-  @media (width < 64rem) {
-    &,
-    & tbody,
-    & td {
-      @apply block;
-    }
-    & thead {
-      @apply sr-only;
-    }
-    & tr {
-      @apply flex flex-wrap gap-x-5 border-b border-line py-3;
-    }
-    & td {
-      @apply max-w-full border-0 px-0 py-0.5;
-    }
+  & td { @apply px-3 py-2.5 align-top; }
+  & tbody tr { @apply relative border-b border-line transition-colors last:border-0 hover:bg-hover; }
+  & :is(th, td):first-child { @apply ps-5; }
+  & :is(th, td):last-child { @apply pe-5; }
+  @container (width < 48rem) {
+    &, & tbody, & td { @apply block; }
+    & thead { @apply sr-only; }
+    & tr { @apply flex flex-wrap items-baseline gap-x-5 gap-y-1 px-4 py-3; }
+    & :is(td, td:first-child, td:last-child) { @apply max-w-full p-0; }
     & td[data-label]::before {
-      @apply me-2 text-sm text-muted;
+      @apply me-1.5 text-sm text-muted;
       content: attr(data-label);
     }
   }
 }
 
-/* The boxed fields of a paper form, on a <dl> with one <div> per field */
-@utility fields {
-  @apply grid gap-px border border-line bg-line;
-  & > div {
-    @apply min-w-0 bg-white px-4 py-3;
+/* ---- Layers ----
+   Popovers hang from the button that opens them. Where the browser cannot do that they open in the middle. */
+@utility popover {
+  @apply rounded-lg bg-raised p-1.5 text-ink shadow-overlay;
+  opacity: 0;
+  translate: 0 -0.375rem;
+  transition: opacity 140ms, translate 140ms var(--ease-out), display 140ms allow-discrete, overlay 140ms allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    translate: 0;
+    @starting-style { opacity: 0; translate: 0 -0.375rem; }
   }
-  & dt {
-    @apply text-sm text-muted;
-  }
-  & dd {
-    @apply break-words;
-  }
-}
-
-@utility language-links {
-  @apply flex gap-4;
-  & a {
-    @apply block py-2 hover:underline;
-  }
-  & [aria-current] {
-    @apply font-bold underline underline-offset-4;
+  @supports (position-area: block-end) {
+    @apply inset-auto m-0 my-1.5;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   }
 }
 
-/* The current language is the white top sheet; the other two are the yellow and the pink copy, in that order. */
-@utility language-tabs {
-  @apply flex gap-1;
-  & a {
-    @apply block rounded-t-md border border-b-0 border-line bg-copy-yellow px-3 py-2 hover:underline sm:px-5;
-  }
-  & li:last-child a:not([aria-current]),
-  &:has(li:last-child [aria-current]) li:nth-child(2) a {
-    @apply bg-copy-pink;
-  }
-  & [aria-current] {
-    @apply relative -mb-px bg-white pb-2.25 font-bold;
+@utility menu-item {
+  @apply flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-start text-sm text-ink transition-colors hover:bg-hover pointer-coarse:min-h-11;
+}
+
+/* A place in the bar at the bottom of a phone */
+@utility bottom-link {
+  @apply relative flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-1 px-0.5 text-xs font-medium text-muted transition-colors;
+  font-stretch: 88%;
+  &[aria-current] {
+    @apply text-accent;
+    &::before {
+      @apply absolute inset-x-6 top-0 h-0.5 rounded-full bg-accent;
+      content: "";
+    }
   }
 }
 
-/* The two copies under the top sheet. Logical shadows do not exist, hence the RTL variant. */
-@utility sheet {
-  --side: 1;
-  box-shadow:
-    calc(var(--side) * 5px) 5px 0 -1px var(--color-copy-yellow),
-    calc(var(--side) * 5px) 5px 0 var(--color-line),
-    calc(var(--side) * 10px) 10px 0 -1px var(--color-copy-pink),
-    calc(var(--side) * 10px) 10px 0 var(--color-line);
-  &:dir(rtl) {
-    --side: -1;
+@utility dialog {
+  @apply m-auto w-[min(36rem,calc(100vw-2rem))] rounded-lg bg-raised p-0 text-ink shadow-overlay;
+  opacity: 0;
+  translate: 0 0.75rem;
+  transition: opacity 180ms, translate 180ms var(--ease-out), display 180ms allow-discrete, overlay 180ms allow-discrete;
+  &[open] {
+    opacity: 1;
+    translate: 0;
+    @starting-style { opacity: 0; translate: 0 0.75rem; }
   }
+  &::backdrop { background: var(--color-veil); }
+}
+
+/* The menu of the phone comes in from the side it hangs on */
+@utility drawer {
+  @apply fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-none w-[min(20rem,85vw)] p-0;
+  --away: -100%;
+  &:dir(rtl) { --away: 100%; }
+  translate: var(--away);
+  transition: translate 220ms var(--ease-out), display 220ms allow-discrete, overlay 220ms allow-discrete;
+  &:popover-open {
+    translate: 0;
+    @starting-style { translate: var(--away); }
+  }
+  &::backdrop { background: var(--color-veil); }
+}
+
+/* ---- While a page loads ----
+   LinkPending inside a link marks the click; the frame answers. There is no loading.tsx on purpose: it would leave
+   people without JavaScript on the skeleton. */
+@layer components {
+  .loading-line, .loading-page { display: none; }
+  body:has([data-pending]) {
+    .loading-line { display: block; }
+    #content > :not(.loading-page) { animation: give-way 1ms 220ms both; }
+    .loading-page { display: block; animation: take-over 1ms 220ms both; }
+  }
+  @keyframes give-way { to { display: none; } }
+  @keyframes take-over { from { visibility: hidden; } }
+}
+
+/* ---- The landing page ----
+   Once, on arrival: a request runs down each line, then the states light up one after the other. */
+@layer components {
+  .journey-signal {
+    stroke-dasharray: 9 200;
+    stroke-dashoffset: 9;
+    animation: signal 2s calc(var(--turn, 0) * 130ms) ease-in both;
+  }
+  g:nth-child(3n) > .journey-signal { --turn: 5; }
+  g:nth-child(3n + 1) > .journey-signal { --turn: 2; }
+  g:nth-child(even) > .journey-signal { --turn: 7; }
+  .journey-stop { animation: arrive 500ms calc(1.2s + var(--turn, 0) * 350ms) var(--ease-out) both; }
+  li:nth-child(2) > .journey-stop { --turn: 1; }
+  li:nth-child(3) > .journey-stop { --turn: 2; }
+  li:nth-child(4) > .journey-stop { --turn: 3; }
+  @keyframes signal { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -100; } }
+  @keyframes arrive { from { opacity: 0.35; } }
 }
