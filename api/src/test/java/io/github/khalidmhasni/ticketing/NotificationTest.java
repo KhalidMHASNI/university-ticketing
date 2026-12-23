@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -238,16 +239,30 @@ class NotificationTest extends ApiTest {
     void simultaneousJobsAnnounceOnce() throws Exception {
         clear();
         due("now() - interval '1 day'");
+        // With a single ticket the first run is over before the others start
+        jdbc.sql("""
+                INSERT INTO ticket (entity_id, requester_id, assignee_id, category, priority, subject, description, due_at)
+                SELECT entity_id, requester_id, :agent, category, priority, subject, description, due_at
+                FROM ticket, generate_series(1, 500) WHERE number = :number""")
+                .param("agent", agentId).param("number", number).update();
 
+        var start = new CyclicBarrier(8);
         try (var executor = Executors.newFixedThreadPool(8)) {
-            for (var run : executor.invokeAll(Collections.nCopies(8, Executors.callable(job::run)))) {
+            for (var run : executor.invokeAll(Collections.nCopies(8, () -> {
+                start.await();
+                job.run();
+                return null;
+            }))) {
                 run.get();
             }
         }
 
-        var perRecipient = jdbc.sql("SELECT count(*) FROM notification WHERE ticket_number = ? GROUP BY recipient_id")
-                .param(number).query(Integer.class).list();
-        assertThat(perRecipient).hasSizeGreaterThanOrEqualTo(2).containsOnly(1);
+        var perTicketAndRecipient = jdbc.sql("""
+                SELECT count(*) FROM notification n JOIN ticket t ON t.number = n.ticket_number
+                WHERE t.entity_id = ? GROUP BY n.ticket_number, n.recipient_id""")
+                .param(entity).query(Integer.class).list();
+        // One for each assigned ticket, and the one without an agent for at least the agent and the administrator
+        assertThat(perTicketAndRecipient).hasSizeGreaterThanOrEqualTo(502).containsOnly(1);
     }
 
     @Test
