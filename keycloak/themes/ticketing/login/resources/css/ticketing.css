@@ -125,6 +125,7 @@
 [dir="rtl"] #kc-header-wrapper::before { transform: scaleX(-1); }
 
 .pf-v5-c-login .pf-v5-c-login__main {
+  width: 100%;
   margin: 0;
   border-radius: 0.625rem;
   background: var(--surface);
@@ -148,6 +149,7 @@
 .pf-v5-c-login .pf-v5-c-login__main-header-utilities { margin: 0; }
 .pf-v5-c-login .pf-v5-c-login__main-body { padding: 0 1.75rem 1.75rem; }
 .pf-v5-c-login .pf-v5-c-login__main-footer { padding: 0; }
+#kc-logout-confirm .instruction { margin-block-end: 1.25rem; }
 .pf-v5-c-form__label-text { font-weight: 600; }
 
 /* Fields: one outline all around */
@@ -160,8 +162,11 @@
 }
 .pf-v5-c-form-control::before,
 .pf-v5-c-form-control::after { display: none; }
-.pf-v5-c-form-control > :is(input, select) { outline-offset: 0; }
-.pf-v5-c-form-control > :is(input, select):focus-visible { border-radius: 0.375rem; }
+.pf-v5-c-form-control > :is(input, select) {
+  min-height: calc(2.75rem - 2px);
+  border-radius: 0.375rem;
+  outline-offset: 0;
+}
 .pf-v5-c-form-control:has([aria-invalid="true"]) {
   border-color: var(--danger);
   box-shadow: inset 0 0 0 1px var(--danger);
