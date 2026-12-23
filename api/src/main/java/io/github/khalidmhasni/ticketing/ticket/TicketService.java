@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
+import io.github.khalidmhasni.ticketing.service.ServiceRepository;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
@@ -29,13 +30,15 @@ public class TicketService {
     private final UserRepository users;
     private final NotificationRepository notifications;
     private final AttachmentRepository attachments;
+    private final ServiceRepository services;
 
     TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications,
-            AttachmentRepository attachments) {
+            AttachmentRepository attachments, ServiceRepository services) {
         this.tickets = tickets;
         this.users = users;
         this.notifications = notifications;
         this.attachments = attachments;
+        this.services = services;
     }
 
     TicketPage list(Caller caller, TicketFilter filter, int page) {
@@ -53,6 +56,9 @@ public class TicketService {
 
     @Transactional
     TicketDetail create(Caller caller, NewTicket ticket) {
+        if (ticket.serviceId() != null && !services.isActive(ticket.serviceId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
+        }
         var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());

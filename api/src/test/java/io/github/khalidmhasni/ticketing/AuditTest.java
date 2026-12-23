@@ -53,6 +53,7 @@ class AuditTest extends ApiTest {
             POST | /api/templates     | {"title": "t", "body": "b"}
             POST | /api/announcements | {"level": "INFO", "textFr": "a", "textAr": "a", "textEn": "a", "startsAt": "2020-01-01T00:00:00Z", "endsAt": "2020-01-02T00:00:00Z"}
             POST | /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
+            POST | /api/services      | {"nameFr": "a", "nameAr": "a", "nameEn": "a", "descriptionFr": "a", "descriptionAr": "a", "descriptionEn": "a", "hintFr": "a", "hintAr": "a", "hintEn": "a", "category": "OTHER", "priority": "LOW", "icon": "OTHER", "position": 1000, "active": false}
             PUT  | /api/settings/sla  | {"URGENT": 4, "HIGH": 24, "NORMAL": 72, "LOW": 168}
             """)
     void changesOfEveryFeatureAreRecorded(String method, String path, String body) {
