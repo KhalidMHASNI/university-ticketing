@@ -26,6 +26,9 @@ Released one feature at a time. "API" means that the pages follow later.
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | API |
 | Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | API |
 | Ready-made replies | Agents answer common requests faster | API |
+| Due dates | Set by priority, paused while the requester is awaited, new after a reopening | API |
+| Classification | Agents correct the category and the priority; the history shows it | API |
+| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
 
 ## How it works
 
