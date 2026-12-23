@@ -20,7 +20,7 @@ API
 - [ ] B2 Attachments and ratings
 - [ ] B3 Due dates, classification, statistics
 - [ ] B4 Notifications and overdue alerts
-- [ ] B5 Ready-made replies, announcements, help articles
+- [x] B5 Ready-made replies, announcements, help articles
 - [ ] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
 
 Web

@@ -10,12 +10,22 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 
 | Stage | Status |
 |---|---|
-| 1. App | Done |
+| 1. App | Done, [version 2](#new-in-version-2) in progress |
 | 2. Docker images | Next |
 | 3. Continuous integration | Planned |
 | 4. Kubernetes | Planned |
 | 5. Continuous delivery | Planned |
 | 6. Operations | Planned |
+
+## New in version 2
+
+Released one feature at a time. "API" means that the pages follow later.
+
+| Feature | What it does | Ready |
+|---|---|---|
+| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | API |
+| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | API |
+| Ready-made replies | Agents answer common requests faster | API |
 
 ## How it works
 
