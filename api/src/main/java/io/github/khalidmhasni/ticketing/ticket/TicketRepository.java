@@ -74,9 +74,11 @@ class TicketRepository {
                 .single();
     }
 
+    /** Numbered among those returned: gaps in the real ids would tell requesters about internal notes. */
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
-                        SELECT m.id, m.author_id, u.name AS author_name, m.body, m.internal, m.created_at
+                        SELECT row_number() OVER (ORDER BY m.id) AS id,
+                               m.author_id, u.name AS author_name, m.body, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
