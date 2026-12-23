@@ -723,7 +723,7 @@ components:
       required: [id, type, ticketNumber, subject, actor, at, read]
       properties:
         id: { type: integer, format: int64 }
-        type: { type: string, enum: [NEW_TICKET, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE], description: "Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE once per due date to the assignee, or to all agents and admins if there is none." }
+        type: { type: string, enum: [NEW_TICKET, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE], description: "Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between." }
         ticketNumber: { type: integer, format: int64 }
         subject: { type: string }
         actor: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: Null for OVERDUE. }
