@@ -7,13 +7,15 @@ import { env } from "./lib/env";
 import { isExpired, readTokens } from "./lib/tokens";
 
 const localize = createMiddleware(routing);
+const download = new RegExp(`^/(${routing.locales.join("|")})/tickets/[^/]+/files/[^/]+$`);
 
 export default async function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(btoa(crypto.randomUUID()));
   // Next takes the nonce for its scripts from here
   request.headers.set("content-security-policy", policy);
   const response = await withFreshTokens(request);
-  response.headers.set("content-security-policy", policy);
+  // What is set here replaces what a route says, and a download has a stricter policy of its own
+  if (!download.test(request.nextUrl.pathname)) response.headers.set("content-security-policy", policy);
   // The other headers do not depend on the environment: next.config.ts
   if (env("AUTH_URL").startsWith("https://")) response.headers.set("strict-transport-security", "max-age=31536000");
   return response;

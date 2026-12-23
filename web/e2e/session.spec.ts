@@ -39,7 +39,5 @@ test("the browser gets the security headers", async ({ request }) => {
 
 test("pages for the unit do not exist for a requester", async ({ as }) => {
   const page = await as("requester");
-  for (const path of ["/board", "/stats"]) expect((await page.goto(`/en${path}`))!.status(), path).toBe(404);
-  await page.goto("/en/admin/users");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.failures.forbidden.title);
+  for (const path of ["/board", "/stats", "/admin/users", "/admin/audit"]) expect((await page.goto(`/en${path}`))!.status(), path).toBe(404);
 });

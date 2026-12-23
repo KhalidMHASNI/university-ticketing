@@ -69,6 +69,11 @@ test("every page has its own nonce, which Next finds in the request", async () =
   expect(policies[0]).toMatch(/script-src 'nonce-[\w+/=]{48}' 'strict-dynamic';/);
   expect(policies[0]).not.toMatch(/unsafe|chosen/);
 
+  // A file is sent by a route with a policy of its own, but no other address goes without
+  const policyOf = async (path: string) => (await proxy(new NextRequest(`http://localhost:3000${path}`))).headers.has("content-security-policy");
+  expect(await policyOf("/fr/tickets/1/files/2")).toBe(false);
+  for (const path of ["/fr/tickets/1/files/2/3", "/fr/x/tickets/1/files/2", "/xx/tickets/1/files/2"]) expect(await policyOf(path), path).toBe(true);
+
   vi.stubEnv("AUTH_URL", "https://tickets.test");
   expect((await proxy(new NextRequest("https://tickets.test/fr"))).headers.get("strict-transport-security")).toBe("max-age=31536000");
   // The forms without JavaScript end at Keycloak
