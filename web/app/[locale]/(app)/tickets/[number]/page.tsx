@@ -4,17 +4,26 @@ import { notFound } from "next/navigation";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, FormDetails, SelectField, SubmitButton, TextField } from "@/components/form";
-import { HistoryList } from "@/components/history-list";
 import { MessageList } from "@/components/message-list";
-import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
+import { Files } from "@/components/ticket/files";
+import { JourneyLine } from "@/components/ticket/journey-line";
+import { RatingField } from "@/components/ticket/rating-field";
+import { ReplyTemplates } from "@/components/ticket/reply-templates";
+import { Avatar } from "@/components/ui/avatar";
+import { PriorityBadge } from "@/components/ui/badge";
 import { Due } from "@/components/ui/due";
+import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { api, getMe, getTicket, type Person } from "@/lib/api";
+import { categoryValues, type components, priorityValues } from "@/lib/api-schema";
+import { sides } from "@/lib/conversation";
 import { entityName } from "@/lib/entity-name";
+import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
-import { addNote, assignTicket, moveTicket, sendReply } from "../actions";
+import { formatNumber } from "@/lib/format";
+import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
 
@@ -41,13 +50,20 @@ export default async function TicketPage(props: Props) {
   const ticket = result.data;
   const isRequester = me.data.role === "REQUESTER";
   const isClosed = ticket.status === "CLOSED";
-  const agents = isRequester || isClosed ? null : await api<Person[]>("/api/agents");
+  const canRate = me.data.id === ticket.requester.id && (isClosed || ticket.status === "RESOLVED");
+  const [agents, templates] =
+    isRequester || isClosed
+      ? [null, null]
+      : await Promise.all([api<Person[]>("/api/agents"), api<components["schemas"]["Template"][]>("/api/templates")]);
   const t = await getTranslations();
+  const locale = await getLocale();
+  const { file: fileOutcome, missing } = await props.searchParams;
 
   // Somebody who is no longer an agent can still be the assignee
   const { assignee } = ticket;
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
+  const version = <input type="hidden" name="version" value={ticket.version} />;
 
   return (
     <>
@@ -57,131 +73,227 @@ export default async function TicketPage(props: Props) {
         description={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span>{t("ticket.title", { number: String(ticket.number) })}</span>
-            <StatusBadge status={ticket.status} />
             <PriorityBadge priority={ticket.priority} />
-            <Due ticket={ticket} />
           </span>
+        }
+        actions={
+          !isClosed && (
+            <a href="#reply" className="button-secondary">
+              <Icon name="reply" />
+              {t("ticket.reply")}
+            </a>
+          )
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:grid-rows-[auto_1fr]">
+      {isFileOutcome(fileOutcome) && (
+        <Notice role="alert" tone={fileOutcome === "added" ? "success" : "danger"} className="mb-6">
+          {t(fileOutcome === "added" ? "files.uploaded" : `files.problems.${fileOutcome}`, { max: formatNumber(MAX_MEGABYTES, locale) })}
+        </Notice>
+      )}
+      {typeof missing === "string" && /^[1-9]\d?$/.test(missing) && (
+        <Notice role="alert" tone="warning" className="mb-6">
+          {t("files.missing", { count: Number(missing), n: formatNumber(Number(missing), locale) })}
+        </Notice>
+      )}
+
+      <JourneyLine ticket={ticket} />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)] lg:grid-rows-[auto_1fr] xl:gap-8">
         {/* First in the page, beside the conversation on a wide screen */}
-        <div className="grid min-w-0 content-start gap-6 lg:col-start-2">
-          <Panel>
-            <div className="grid gap-5">
-              <dl className="fields grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                <div>
-                  <dt>{t("tickets.entity")}</dt>
-                  <dd>{entityName(ticket.entity, await getLocale())}</dd>
-                </div>
-                <div>
-                  <dt>{t("tickets.requester")}</dt>
-                  <dd>
-                    <bdi>{ticket.requester.name}</bdi>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("tickets.assignee")}</dt>
-                  <dd>{assignee ? <bdi>{assignee.name}</bdi> : t("tickets.nobody")}</dd>
-                </div>
-                <div>
-                  <dt>{t("tickets.category")}</dt>
-                  <dd>{t(`categories.${ticket.category}`)}</dd>
-                </div>
-                <div>
-                  <dt>{t("tickets.created")}</dt>
-                  <dd>
-                    <DateTime value={ticket.createdAt} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("tickets.updated")}</dt>
-                  <dd>
-                    <DateTime value={ticket.updatedAt} />
-                  </dd>
-                </div>
-              </dl>
-              {/* Always there, even without a button: it holds the outcome of the last move */}
-              <ActionForm action={moveTicket.bind(null, ticket.number)} done={t("ticket.moved")}>
-                {ticket.allowedStatuses.length > 0 && (
-                  <fieldset className="flex flex-wrap gap-2">
-                    <legend className="mb-1.5 text-sm font-semibold">{t("ticket.move")}</legend>
-                    {ticket.allowedStatuses
-                      .filter((status) => status !== "CLOSED")
-                      .map((status) => (
-                        <SubmitButton key={status} name="status" value={status} className="button-secondary">
-                          {ticket.status === "RESOLVED" && status === "IN_PROGRESS" ? t("ticket.reopen") : t(`moves.${status}`)}
-                        </SubmitButton>
-                      ))}
-                    {/* The only move without a way back: never one tap away, least of all when buttons shift after an action */}
-                    {ticket.allowedStatuses.includes("CLOSED") && (
-                      <details className="basis-full">
-                        <summary className="w-fit py-1 text-sm font-medium text-accent">{t("ticket.close")}</summary>
-                        <p className="mt-1 mb-2 text-sm">{t("ticket.closeWarning")}</p>
-                        <SubmitButton name="status" value="CLOSED" className="button-danger">
-                          {t("moves.CLOSED")}
-                        </SubmitButton>
-                      </details>
-                    )}
-                  </fieldset>
+        <Panel className="self-start lg:col-start-2">
+          <div className="grid gap-5">
+            <div>
+              <h2 className="mb-1 text-sm">{t("workplace.due")}</h2>
+              <Due ticket={ticket} />
+            </div>
+            {/* Always there, even without a button: it holds the outcome of the last move */}
+            <ActionForm action={moveTicket.bind(null, ticket.number)} done={t("ticket.moved")}>
+              {version}
+              {ticket.allowedStatuses.length > 0 && (
+                <fieldset className="flex flex-wrap gap-2">
+                  <legend className="mb-1.5 text-sm font-semibold">{t("ticket.move")}</legend>
+                  {ticket.allowedStatuses
+                    .filter((status) => status !== "CLOSED")
+                    .map((status) => (
+                      <SubmitButton key={status} name="status" value={status} className="button-secondary">
+                        {ticket.status === "RESOLVED" && status === "IN_PROGRESS" ? t("ticket.reopen") : t(`moves.${status}`)}
+                      </SubmitButton>
+                    ))}
+                  {/* The only move without a way back: never one tap away, least of all when buttons shift after an action */}
+                  {ticket.allowedStatuses.includes("CLOSED") && (
+                    <details className="basis-full">
+                      <summary className="w-fit py-1 text-sm font-medium text-accent">{t("ticket.close")}</summary>
+                      <p className="mt-1 mb-2 text-sm">{t("ticket.closeWarning")}</p>
+                      <SubmitButton name="status" value="CLOSED" className="button-danger">
+                        {t("moves.CLOSED")}
+                      </SubmitButton>
+                    </details>
+                  )}
+                </fieldset>
+              )}
+            </ActionForm>
+            <dl className="fields grid-cols-2 border-t border-line pt-5">
+              <div className="col-span-2">
+                <dt>{t("tickets.requester")}</dt>
+                <dd className="mt-1 flex items-center gap-2.5">
+                  <Avatar name={ticket.requester.name} className="size-8 text-xs" />
+                  <span className="min-w-0">
+                    <bdi className="block font-medium">{ticket.requester.name}</bdi>
+                    <span className="block text-sm text-muted">{entityName(ticket.entity, locale)}</span>
+                  </span>
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt>{t("tickets.assignee")}</dt>
+                <dd className="mt-1 flex items-center gap-2.5">
+                  {assignee ? (
+                    <>
+                      <Avatar name={assignee.name} className="size-8 text-xs" />
+                      <bdi className="min-w-0 font-medium">{assignee.name}</bdi>
+                    </>
+                  ) : (
+                    t("tickets.nobody")
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.category")}</dt>
+                <dd>{t(`categories.${ticket.category}`)}</dd>
+              </div>
+              <div>
+                <dt>{t("tickets.priority")}</dt>
+                <dd>
+                  <PriorityBadge priority={ticket.priority} />
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.created")}</dt>
+                <dd>
+                  <DateTime value={ticket.createdAt} />
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.updated")}</dt>
+                <dd>
+                  <DateTime value={ticket.updatedAt} />
+                </dd>
+              </div>
+            </dl>
+            {agents && !agents.ok && <p>{t(`failures.${agents.failure}.title`)}</p>}
+            {!isRequester && (!agents || agents.ok) && (
+              <ActionForm
+                action={assignTicket.bind(null, ticket.number)}
+                done={t("ticket.assigned")}
+                active={!isClosed}
+                className="flex flex-wrap items-end gap-2 border-t border-line pt-5"
+              >
+                {version}
+                <SelectField
+                  name="assigneeId"
+                  label={t("ticket.assign")}
+                  value={assignee?.id}
+                  options={[
+                    { value: "", label: t("tickets.nobody") },
+                    ...(assignee && !isListed ? [assignee] : []).concat(assignable).map(({ id, name }) => ({ value: id, label: name })),
+                  ]}
+                />
+                <SubmitButton className="button-secondary">{t("ticket.assignSubmit")}</SubmitButton>
+                {assignee?.id !== me.data.id && (
+                  <SubmitButton name="take" value={me.data.id} className="button-secondary">
+                    {t("ticket.take")}
+                  </SubmitButton>
                 )}
               </ActionForm>
-              {agents && !agents.ok && <p>{t(`failures.${agents.failure}.title`)}</p>}
-              {!isRequester && (!agents || agents.ok) && (
-                <ActionForm
-                  action={assignTicket.bind(null, ticket.number)}
-                  done={t("ticket.assigned")}
-                  active={!isClosed}
-                  className="flex flex-wrap items-end gap-2"
-                >
-                  <SelectField
-                    name="assigneeId"
-                    label={t("ticket.assign")}
-                    value={assignee?.id}
-                    options={[
-                      { value: "", label: t("tickets.nobody") },
-                      ...(assignee && !isListed ? [assignee] : []).concat(assignable).map(({ id, name }) => ({ value: id, label: name })),
-                    ]}
-                  />
-                  <SubmitButton className="button-secondary">{t("ticket.assignSubmit")}</SubmitButton>
-                  {assignee?.id !== me.data.id && (
-                    <SubmitButton name="take" value={me.data.id} className="button-secondary">
-                      {t("ticket.take")}
-                    </SubmitButton>
-                  )}
-                </ActionForm>
-              )}
-            </div>
-          </Panel>
-        </div>
+            )}
+            {!isRequester && (
+              <ActionForm action={classifyTicket.bind(null, ticket.number)} done={t("workplace.classified")} active={!isClosed}>
+                {version}
+                <FormDetails summary={t("workplace.classify")} className="text-accent">
+                  <div className="mt-2 grid gap-3">
+                    <SelectField
+                      name="category"
+                      label={t("tickets.category")}
+                      value={ticket.category}
+                      options={categoryValues.map((value) => ({ value, label: t(`categories.${value}`) }))}
+                    />
+                    <SelectField
+                      name="priority"
+                      label={t("tickets.priority")}
+                      value={ticket.priority}
+                      options={priorityValues.map((value) => ({ value, label: t(`priorities.${value}`) }))}
+                    />
+                    <p className="text-sm text-muted">{t("workplace.classifyHint")}</p>
+                    <SubmitButton className="button-secondary w-fit">{t("workplace.classifySubmit")}</SubmitButton>
+                  </div>
+                </FormDetails>
+              </ActionForm>
+            )}
+          </div>
+        </Panel>
+
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <Panel title={t("ticket.description")}>
-            <p dir="auto" className="user-text">
-              {ticket.description}
-            </p>
-          </Panel>
+          <h2 className="mb-3 text-lg">{t("ticket.messages")}</h2>
+          <MessageList
+            messages={[
+              // The description is how the conversation begins
+              { id: -1, author: ticket.requester, body: ticket.description, internal: false, createdAt: ticket.createdAt },
+              ...ticket.messages,
+            ]}
+            events={[
+              ...ticket.history.filter(({ type }) => type !== "CREATED"),
+              ...ticket.attachments.map((file) => ({
+                type: "FILE" as const,
+                id: file.id,
+                actor: file.author,
+                at: file.createdAt,
+                number: ticket.number,
+                file,
+              })),
+            ]}
+            sideOf={sides(ticket, isRequester ? [] : [me.data, ...assignable])}
+          />
 
-          <h2 className="mt-8 mb-3 text-lg">{t("ticket.messages")}</h2>
-          <MessageList messages={ticket.messages} />
-
-          {isClosed && <Notice className="mt-5">{t("ticket.closed")}</Notice>}
-          <ActionForm
-            action={sendReply.bind(null, ticket.number)}
-            done={t("ticket.replySent")}
-            active={!isClosed}
-            className="panel mt-5 p-5"
-          >
-            <h3 className="mb-3 text-lg">{t("ticket.reply")}</h3>
-            <TextField
-              name="body"
-              label={t("ticket.replyText")}
-              hint={t(isRequester ? "ticket.replyHintRequester" : "ticket.replyHintAgent")}
-              rows={5}
-            />
-            <div className="mt-3">
-              <SubmitButton>{t(isRequester ? "ticket.sendToUnit" : "ticket.sendToRequester")}</SubmitButton>
-            </div>
-          </ActionForm>
+          {isClosed && <Notice className="mt-6">{t("ticket.closed")}</Notice>}
+          {me.data.id === ticket.requester.id && (
+            <ActionForm
+              action={rateTicket.bind(null, ticket.number)}
+              done={t("rating.saved")}
+              active={canRate}
+              className="panel mt-6 p-5"
+            >
+              <h3 className="mb-3 text-lg">{t(ticket.rating ? "rating.yours" : "rating.ask")}</h3>
+              <div className="grid gap-4">
+                <RatingField value={ticket.rating ? String(ticket.rating.score) : undefined} />
+                <TextField name="comment" label={t("rating.comment")} value={ticket.rating?.comment ?? undefined} optional rows={3} />
+                <div>
+                  <SubmitButton className="button-secondary">{t(ticket.rating ? "rating.change" : "rating.submit")}</SubmitButton>
+                </div>
+              </div>
+            </ActionForm>
+          )}
+          <div id="reply" className="scroll-mt-20">
+            <ActionForm
+              action={sendReply.bind(null, ticket.number)}
+              done={t("ticket.replySent")}
+              active={!isClosed}
+              className="panel mt-6 p-5"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg">{t("ticket.reply")}</h3>
+                {templates?.ok && templates.data.length > 0 && <ReplyTemplates templates={templates.data} />}
+              </div>
+              <TextField
+                name="body"
+                label={t("ticket.replyText")}
+                hint={t(isRequester ? "ticket.replyHintRequester" : "ticket.replyHintAgent")}
+                rows={6}
+              />
+              <div className="mt-3">
+                <SubmitButton>{t(isRequester ? "ticket.sendToUnit" : "ticket.sendToRequester")}</SubmitButton>
+              </div>
+            </ActionForm>
+          </div>
           {!isRequester && (
             <ActionForm
               action={addNote.bind(null, ticket.number)}
@@ -201,9 +313,42 @@ export default async function TicketPage(props: Props) {
             </ActionForm>
           )}
         </div>
-        <Panel className="self-start lg:col-start-2" title={t("ticket.history")}>
-          <HistoryList history={ticket.history} />
-        </Panel>
+
+        <div className="grid min-w-0 content-start gap-6 self-start lg:col-start-2">
+          {/* The person who gave it has the form */}
+          {ticket.rating && me.data.id !== ticket.requester.id && (
+            <Panel title={t("rating.title")}>
+              <p className="flex items-center gap-2 font-semibold">
+                <span className="flex text-accent" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <Icon key={score} name="star" className={`size-5 ${score <= ticket.rating!.score ? "fill-current" : "opacity-50"}`} />
+                  ))}
+                </span>
+                {t(`rating.scores.${ticket.rating.score as 1}`)}
+              </p>
+              {ticket.rating.comment && (
+                <p dir="auto" className="user-text mt-2">
+                  {ticket.rating.comment}
+                </p>
+              )}
+              <p className="mt-2 text-sm text-muted">
+                <DateTime value={ticket.rating.at} />
+              </p>
+            </Panel>
+          )}
+          <Panel title={t("files.title")} description={!isRequester && t("files.shared")}>
+            <Files ticket={ticket} me={me.data} />
+          </Panel>
+          {!isRequester && (
+            <section className="internal-note">
+              <h2 className="mb-3 flex items-center gap-2 text-lg text-note">
+                <Icon name="lock" />
+                {t("files.internal")}
+              </h2>
+              <Files ticket={ticket} me={me.data} internal />
+            </section>
+          )}
+        </div>
       </div>
     </>
   );

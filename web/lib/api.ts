@@ -35,8 +35,8 @@ export type Failure = (typeof failures)[keyof typeof failures] | "unavailable";
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure };
 
 export interface Write {
-  method: "POST" | "PUT";
-  body: unknown;
+  method: "POST" | "PUT" | "DELETE";
+  body?: unknown;
 }
 
 /** Calls the API as the signed-in user. Without a session, a page sends the user to the sign-in page. */
@@ -51,11 +51,11 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
   try {
     const response = await fetch(env("API_URL") + path, {
       method: init?.method,
-      body: init && JSON.stringify(init.body),
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       headers: { Authorization: `Bearer ${tokens.accessToken}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.ok) return { ok: true, data: await response.json() };
+    if (response.ok) return { ok: true, data: response.status === 204 ? (undefined as T) : await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message
     console.error(`API ${init?.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`);

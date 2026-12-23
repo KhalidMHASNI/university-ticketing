@@ -71,7 +71,8 @@ export function FormDetails({ summary, className = "", children }: { summary: st
   );
 }
 
-function useField(name: string, hint?: string) {
+/** For a field of another kind: see components/ticket/rating-field.tsx */
+export function useField(name: string, hint?: string) {
   const t = useTranslations("form");
   const { attempt, errors, values } = useContext(FormContext);
   const id = useId();
@@ -101,11 +102,12 @@ interface TextFieldProps {
   label: string;
   hint?: string;
   value?: string;
+  optional?: boolean;
   rows?: number;
   lang?: string;
 }
 
-export function TextField({ name, label, hint, value, rows, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, optional, rows, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
@@ -116,7 +118,7 @@ export function TextField({ name, label, hint, value, rows, lang }: TextFieldPro
         {label}
       </label>
       {help}
-      <Control {...attributes} rows={rows} lang={lang} dir="auto" required readOnly={pending} defaultValue={typed ?? value} className="field" />
+      <Control {...attributes} rows={rows} lang={lang} dir="auto" required={!optional} readOnly={pending} defaultValue={typed ?? value} className="field" />
     </div>
   );
 }

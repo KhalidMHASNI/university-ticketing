@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
+import { SelectField, TextField } from "@/components/form";
 import { NoEntityNotice } from "@/components/no-entity-notice";
+import { NewTicketForm } from "@/components/ticket/new-ticket-form";
+import { Suggestions } from "@/components/ticket/suggestions";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { getMe } from "@/lib/api";
 import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
-import { createTicket } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("newTicket");
@@ -33,7 +34,10 @@ export default async function NewTicketPage() {
         <NoEntityNotice />
       ) : (
         <Panel className="max-w-3xl">
-          <ActionForm action={createTicket} className="grid gap-5">
+          <NewTicketForm>
+            <Suggestions>
+              <TextField name="subject" label={t("tickets.subject")} hint={t("newTicket.subjectHint")} />
+            </Suggestions>
             <div className="grid gap-5 sm:grid-cols-2">
               <SelectField
                 name="category"
@@ -52,17 +56,13 @@ export default async function NewTicketPage() {
                 options={priorityValues.map((value) => ({ value, label: t(`priorities.${value}`) }))}
               />
             </div>
-            <TextField name="subject" label={t("tickets.subject")} hint={t("newTicket.subjectHint")} />
             <TextField
               name="description"
               label={t("newTicket.description")}
               hint={t("newTicket.descriptionHint")}
               rows={9}
             />
-            <div>
-              <SubmitButton>{t("newTicket.submit")}</SubmitButton>
-            </div>
-          </ActionForm>
+          </NewTicketForm>
         </Panel>
       )}
     </>

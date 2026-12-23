@@ -269,5 +269,77 @@
       "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
       "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
     }
+  },
+  "workplace": {
+    "journey": "Avancement du ticket",
+    "passed": "étape franchie",
+    "unit": "Pôle de digitalisation",
+    "due": "Échéance",
+    "classify": "Modifier la catégorie ou la priorité",
+    "classifyHint": "Une nouvelle priorité fixe aussi une nouvelle échéance.",
+    "classifySubmit": "Enregistrer la modification",
+    "classified": "Catégorie et priorité enregistrées.",
+    "templates": "Insérer une réponse type"
+  },
+  "files": {
+    "title": "Fichiers",
+    "shared": "Le demandeur et son entité les voient.",
+    "internal": "Fichiers internes, invisibles pour le demandeur",
+    "none": "Aucun fichier pour le moment.",
+    "noneInternal": "Aucun fichier interne pour le moment.",
+    "choose": "Choisir des fichiers",
+    "chooseInternal": "Choisir des fichiers internes",
+    "drop": "ou déposez-les ici",
+    "limits": "PDF, images, texte, Word, Excel, OpenDocument. {max} Mo par fichier, {count, plural, one {{n} fichier} other {{n} fichiers}} par ticket.",
+    "chosen": "{count, plural, one {{n} fichier} other {{n} fichiers}} dans la liste.",
+    "remove": "Retirer {name}",
+    "sending": "Envoi en cours, {n} %",
+    "send": "{count, plural, =0 {Envoyer le fichier} one {Envoyer {n} fichier} other {Envoyer {n} fichiers}}",
+    "saveInternal": "{count, plural, =0 {Enregistrer le fichier interne} one {Enregistrer {n} fichier interne} other {Enregistrer {n} fichiers internes}}",
+    "sent": "{count, plural, =0 {Aucun fichier n’a été ajouté.} one {{n} fichier ajouté.} other {{n} fichiers ajoutés.}}",
+    "sentPartly": "Les fichiers restés dans la liste n’ont pas été ajoutés.",
+    "full": "Ce ticket contient déjà le nombre maximal de fichiers.",
+    "later": "Vous pourrez ajouter des fichiers dès que le ticket sera ouvert.",
+    "missing": "Le ticket est ouvert, mais {count, plural, one {{n} fichier n’a pas été ajouté} other {{n} fichiers n’ont pas été ajoutés}}. Réessayez sous « Fichiers ».",
+    "uploaded": "Fichier ajouté.",
+    "added": "{actor} a ajouté un fichier :",
+    "addedInternal": "{actor} a ajouté un fichier interne :",
+    "delete": "Supprimer",
+    "deleteWarning": "Le fichier sera supprimé définitivement, pour tout le monde.",
+    "deleteConfirm": "Supprimer ce fichier",
+    "deleted": "Fichier supprimé.",
+    "problems": {
+      "empty": "Ce fichier est vide.",
+      "tooLarge": "Ce fichier dépasse {max} Mo.",
+      "type": "Ce type de fichier n’est pas accepté.",
+      "tooMany": "Ce ticket ne peut pas recevoir autant de fichiers. Retirez-en.",
+      "unreadable": "Ce fichier n’a pas pu être lu. Il est peut-être vide ou endommagé.",
+      "unauthorized": "Votre session n’est plus valable. Reconnectez-vous dans un autre onglet, puis réessayez.",
+      "forbidden": "Votre compte ne dispose pas des droits nécessaires pour ce fichier.",
+      "notFound": "Ce fichier n’existe pas ou ne vous est plus accessible.",
+      "conflict": "Le ticket est clos ou ne peut plus recevoir de fichier.",
+      "busy": "Trop de demandes à la fois. Attendez une minute, puis réessayez.",
+      "unavailable": "Le service n’a pas répondu. Vérifiez que le fichier n’est pas déjà dans la liste avant de réessayer."
+    }
+  },
+  "rating": {
+    "title": "Évaluation du demandeur",
+    "ask": "Êtes-vous satisfait du traitement de votre demande ?",
+    "yours": "Votre évaluation",
+    "score": "Votre note, de 1 à 5",
+    "scores": {
+      "1": "Très insatisfait",
+      "2": "Insatisfait",
+      "3": "Neutre",
+      "4": "Satisfait",
+      "5": "Très satisfait"
+    },
+    "comment": "Commentaire (facultatif)",
+    "submit": "Envoyer l’évaluation",
+    "change": "Modifier l’évaluation",
+    "saved": "Merci, votre évaluation est enregistrée."
+  },
+  "suggestions": {
+    "title": "Ces articles d’aide contiennent peut-être déjà la réponse"
   }
 }
