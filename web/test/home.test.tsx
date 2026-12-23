@@ -137,6 +137,11 @@ test("the statistics are for the unit, and what cannot be measured is not shown 
   expect((await render(user("REQUESTER", entity), open)).calls).toEqual([]);
   const { html } = await render(user("AGENT"), open);
   expect(html).toContain(messages.statistics.rating.none);
-  expect(html).not.toContain("0%");
+  expect(html).not.toContain(">0%<");
   expect(html).toContain(messages.statistics.flow.empty);
+
+  answer({ "/api/stats?days=7": { ...stats(4), averageRating: 4.23, resolvedInTimePercent: 99.6, averageResolutionHours: 84 } });
+  const measured = (await render(user("AGENT"), open)).html;
+  for (const value of [">4.2<", ">99%<", ">3.5 days<"]) expect(measured).toContain(value);
+  expect(measured).not.toContain(messages.statistics.rating.none);
 });
