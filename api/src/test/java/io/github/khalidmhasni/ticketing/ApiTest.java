@@ -40,6 +40,8 @@ abstract class ApiTest {
     @DynamicPropertySource
     static void useKeycloakStub(DynamicPropertyRegistry properties) {
         properties.add("OIDC_ISSUER_URI", () -> KEYCLOAK.issuer);
+        // Off: a test that needs the job calls it.
+        properties.add("notification.cron", () -> "-");
     }
 
     @BeforeEach

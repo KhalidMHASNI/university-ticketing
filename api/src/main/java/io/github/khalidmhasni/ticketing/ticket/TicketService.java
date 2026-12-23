@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.khalidmhasni.ticketing.notification.Notification;
+import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
@@ -22,10 +24,12 @@ class TicketService {
 
     private final TicketRepository tickets;
     private final UserRepository users;
+    private final NotificationRepository notifications;
 
-    TicketService(TicketRepository tickets, UserRepository users) {
+    TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications) {
         this.tickets = tickets;
         this.users = users;
+        this.notifications = notifications;
     }
 
     TicketPage list(Caller caller, Status status, UUID requestedEntityId, int page) {
@@ -47,6 +51,7 @@ class TicketService {
         var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
+        notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
         return get(caller, number);
     }
 
@@ -64,6 +69,8 @@ class TicketService {
         } else if (!message.internal()) {
             tickets.touch(number);
         }
+        notifications.add(message.internal() ? Notification.Type.INTERNAL_NOTE : Notification.Type.REPLY,
+                number, caller.id());
         return get(caller, number);
     }
 
@@ -75,6 +82,7 @@ class TicketService {
                     "The ticket cannot go from %s to %s".formatted(ticket.status(), status));
         }
         changeStatus(caller, ticket, status);
+        notifications.add(Notification.Type.STATUS, number, caller.id());
         return get(caller, number);
     }
 
@@ -91,6 +99,7 @@ class TicketService {
             tickets.setAssignee(number, assigneeId);
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
                     current == null ? null : current.name(), assignee == null ? null : assignee.name());
+            notifications.add(Notification.Type.ASSIGNED, number, caller.id());
         }
         return get(caller, number);
     }
