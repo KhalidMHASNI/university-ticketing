@@ -6,6 +6,7 @@ import { ActionForm, FormDetails, SubmitButton, TextField } from "@/components/f
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { routing } from "@/i18n/routing";
 import { adminApi } from "@/lib/admin";
 import type { Entity } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
@@ -41,17 +42,18 @@ export default async function EntitiesPage() {
           <ul>
             {entities.data.map((entity) => (
               <li key={entity.id} className="border-b border-line px-5 py-3 last:border-0">
-                <div className="grid gap-x-6 [overflow-wrap:anywhere] md:grid-cols-3">
-                  <span lang="fr" dir="ltr">
-                    {entity.nameFr}
-                  </span>
-                  <span lang="ar" dir="rtl">
-                    {entity.nameAr}
-                  </span>
-                  <span lang="en" dir="ltr">
-                    {entity.nameEn}
-                  </span>
-                </div>
+                <p className="font-semibold [overflow-wrap:anywhere]">
+                  <bdi>{entityName(entity, locale)}</bdi>
+                </p>
+                <p className="flex flex-wrap gap-x-5 text-sm text-muted [overflow-wrap:anywhere]">
+                  {routing.locales
+                    .filter((language) => language !== locale)
+                    .map((language) => (
+                      <bdi key={language} lang={language}>
+                        {entityName(entity, language)}
+                      </bdi>
+                    ))}
+                </p>
                 <ActionForm action={saveEntity.bind(null, entity.id)} done={t("saved")} className="mt-1">
                   <FormDetails
                     summary={t("edit", { name: isolate(entityName(entity, locale)) })}
