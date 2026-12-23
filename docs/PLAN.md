@@ -1,6 +1,6 @@
 # University ticketing: plan
 
-University entities (faculties, schools, presidency services) send requests to the
+The institutions and central services of a university send requests to the
 *pôle de digitalisation*, which handles and tracks them.
 The project exists to learn Docker, CI/CD and Kubernetes, so the app stays small and the delivery is done properly.
 
