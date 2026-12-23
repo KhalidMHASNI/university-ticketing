@@ -94,6 +94,13 @@ before opening a ticket.
 (cd web && npm ci && npm run lint && npm run typecheck && npm test)
 ```
 
+The browser tests need the whole app running, with a production build of the web app, and Chrome. They create tickets, and
+leave them there:
+
+```bash
+set -a; . ./.env; set +a; cd web && npm run e2e
+```
+
 ## Read more
 
 - [Plan and decisions](docs/PLAN.md), [API contract](docs/openapi.yaml), [tasks](docs/TASKS.md)

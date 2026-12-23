@@ -90,7 +90,8 @@ whose data can fail alone. `components/stats/`: `FlowChart` for two counts per d
 
 `/home`, `/tickets`, `/tickets/new`, `/board`, `/stats`, `/help`, `/notifications`, and under `/admin/`: `entities`, `users`,
 `templates`, `announcements`, `articles`, `sla`, `audit`. They are in `lib/navigation.ts`, their names in `messages/*.json` under
-`nav`. The top bar has two slots, `components/shell/notification-bell.tsx` and `command-palette.tsx`.
+`nav`. The command palette (Ctrl+K, Command+K on a Mac) offers the same pages by role, and Ctrl+/ lists the shortcuts. No
+shortcut is a single letter: screen readers use those.
 
 ## Do
 
@@ -103,6 +104,6 @@ whose data can fail alone. `components/stats/`: `FlowChart` for two counts per d
 ## Don't
 
 - No `loading.tsx`, and no `<Suspense>` around something needed: without JavaScript people would only see the skeleton.
-- No `style` attribute and no inline script: the content security policy may refuse them. Drawings use SVG attributes.
+- No `style` attribute, inline script, or anything from another site: the browser refuses them (`lib/csp.ts`). Drawings use SVG attributes.
 - No gradient, glass, glow, emoji, text in capitals, or icon package.
 - No motion that repeats, except while something loads.
