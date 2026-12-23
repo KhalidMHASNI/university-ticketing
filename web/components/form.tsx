@@ -159,6 +159,7 @@ export function SelectField({ name, label, labelHidden, value = "", required, op
 interface SubmitButtonProps {
   name?: string;
   value?: string;
+  title?: string;
   className?: string;
   children: ReactNode;
 }

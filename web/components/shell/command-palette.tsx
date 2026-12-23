@@ -11,8 +11,9 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { formatNumber, isolate } from "@/lib/format";
 import type { NavigationLink } from "@/lib/navigation";
-import { fold, isShortcut, readTicketNumber, type TicketHit } from "@/lib/palette";
+import { isShortcut, readTicketNumber, type TicketHit } from "@/lib/palette";
 import { applyPreference, preferences } from "@/lib/preferences";
+import { fold, matches } from "@/lib/text-search";
 
 const languages = { fr: "Français", ar: "العربية", en: "English" };
 const themeIcons = { system: "screen", light: "sun", dark: "moon" } as const;
@@ -140,7 +141,8 @@ function Shortcuts({ keys, onClose }: { keys: string; onClose: () => void }) {
 interface Option {
   key: string;
   icon: IconName;
-  label: ReactNode;
+  label: string;
+  lead?: string;
   lang?: string;
   end?: ReactNode;
   run: () => void;
@@ -164,20 +166,20 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const wanted = text.trim();
-  const search = useTicketSearch(wanted, locale);
+  const number = readTicketNumber(text);
+  const search = useTicketSearch(number ?? wanted, locale);
 
   const go = (href: string) => () => startTransition(() => router.push(href));
-  const matches = (label: string) => fold(label).includes(fold(text));
-
-  const number = readTicketNumber(text);
+  const fits = ({ label }: Option) => matches(fold(label), wanted);
+  const words = new URLSearchParams({ q: wanted });
   const pages = [...links.map(({ item, href }) => ({ item, href })), { item: "notifications" as const, href: "/notifications" }];
   const theme = document.documentElement.dataset.theme;
   const groups: { key: "tickets" | "pages" | "display"; options: Option[] }[] = [
     {
       key: "pages",
       options: pages
-        .map(({ item, href }): Option & { label: string } => ({ key: href, icon: navigationIcons[item], label: t(`nav.${item}`), run: go(href) }))
-        .filter(({ label }) => matches(label)),
+        .map(({ item, href }): Option => ({ key: href, icon: navigationIcons[item], label: t(`nav.${item}`), run: go(href) }))
+        .filter(fits),
     },
     {
       key: "display",
@@ -200,7 +202,7 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
             run: () => startTransition(() => router.replace({ pathname, query }, { locale: value })),
           })),
         { key: "shortcuts", icon: "help" as const, label: t("palette.shortcuts"), run: onShortcuts },
-      ].filter(({ label }) => matches(label)),
+      ].filter(fits),
     },
     {
       key: "tickets",
@@ -211,16 +213,14 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
               key: "all",
               icon: "search",
               label: t("palette.searchAll", { name: isolate(wanted) }),
-              run: go(`/tickets?${new URLSearchParams({ q: wanted.slice(0, 100) })}`),
+              run: go(`/tickets?${words}`),
             },
+            { key: "help", icon: "help", label: t("palette.searchHelp", { name: isolate(wanted) }), run: go(`/help?${words}`) },
             ...(search.tickets ?? []).map((ticket) => ({
               key: String(ticket.number),
               icon: "ticket" as const,
-              label: (
-                <>
-                  <span className="text-muted">{ticket.number}</span> <bdi>{ticket.subject}</bdi>
-                </>
-              ),
+              lead: String(ticket.number),
+              label: ticket.subject,
               end: <StatusBadge status={ticket.status} />,
               run: go(`/tickets/${ticket.number}`),
             })),
@@ -311,7 +311,8 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
                     >
                       <Icon name={option.icon} className="size-4.5 text-muted" />
                       <span lang={option.lang} className="min-w-0 grow truncate">
-                        {option.label}
+                        {option.lead && <span className="text-muted">{option.lead} </span>}
+                        <bdi>{option.label}</bdi>
                       </span>
                       {option.end}
                     </div>
@@ -328,10 +329,14 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
   );
 }
 
+const PAUSE_MS = 400;
+/** One or two letters fit nearly every ticket, and the API only takes a certain number of searches. A number is enough. */
+const SHORTEST = 3;
+
 /** Asks the server once the typing pauses. An answer to an older text is never shown. */
 function useTicketSearch(text: string, locale: string): { state: "none" | "waiting" | "done" | "failed"; tickets?: TicketHit[] } {
   const [answer, setAnswer] = useState<{ text: string; tickets?: TicketHit[] }>();
-  const wanted = text.length >= 2;
+  const wanted = text.length >= SHORTEST || readTicketNumber(text) !== undefined;
   useEffect(() => {
     if (!wanted) return;
     const stop = new AbortController();
@@ -345,7 +350,7 @@ function useTicketSearch(text: string, locale: string): { state: "none" | "waiti
       } catch {
         if (!stop.signal.aborted) setAnswer({ text });
       }
-    }, 250);
+    }, PAUSE_MS);
     return () => {
       clearTimeout(timer);
       stop.abort();

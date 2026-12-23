@@ -39,6 +39,7 @@
     "tickets": "Tickets",
     "openTicket": "Ouvrir le ticket n° {number}",
     "searchAll": "Chercher « {name} » dans tous les tickets",
+    "searchHelp": "Chercher « {name} » dans l’aide",
     "theme": "Thème : {name}",
     "shortcuts": "Raccourcis clavier",
     "found": "{count, plural, =0 {Aucun ticket trouvé} one {{n} ticket trouvé} other {{n} tickets trouvés}}",
@@ -90,7 +91,11 @@
     "articles": "Articles d’aide",
     "sla": "Délais",
     "audit": "Journal d’audit",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "short": {
+      "newTicket": "Nouveau",
+      "help": "Aide"
+    }
   },
   "ui": {
     "trail": "Fil d’Ariane",

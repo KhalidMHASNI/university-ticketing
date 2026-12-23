@@ -1,10 +1,5 @@
 import { expect, test } from "vitest";
-import { fold, isShortcut, readTicketNumber } from "@/lib/palette";
-
-test("words are found without their accents", () => {
-  expect(fold("Réponses toutes prêtes")).toContain(fold("reponses"));
-  expect(fold("الإعلانات")).toBe(fold("الاعلانات"));
-});
+import { isShortcut, readTicketNumber } from "@/lib/palette";
 
 test("a ticket number, in both kinds of digits", () => {
   expect(readTicketNumber(" 12 ")).toBe("12");

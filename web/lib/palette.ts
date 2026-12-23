@@ -3,11 +3,6 @@ import { isTicketNumber } from "./form";
 
 export type TicketHit = Pick<Ticket, "number" | "subject" | "status">;
 
-/** So that "reglages" finds "Réglages", and "الاعلانات" finds "الإعلانات". */
-export function fold(text: string): string {
-  return text.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
-}
-
 /** "12", "#12" or "١٢" */
 export function readTicketNumber(text: string): string | undefined {
   const digits = text.trim().replace(/^#\s*/, "").replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660));

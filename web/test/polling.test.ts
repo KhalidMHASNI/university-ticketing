@@ -46,7 +46,10 @@ test("a hidden page asks nothing, and catches up once when it is shown again", a
   await pass(0.01);
   expect(ask).toHaveBeenCalledTimes(1);
   // Going back and forth does not make it ask more
-  for (let i = 0; i < 5; i++) [show(false), show(true)];
+  for (let i = 0; i < 5; i++) {
+    show(false);
+    show(true);
+  }
   await pass(0.5);
   expect(ask).toHaveBeenCalledTimes(1);
 });
