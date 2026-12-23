@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as actions from "@/app/[locale]/(app)/admin/actions";
+import type { Write } from "@/lib/api";
+import { emptyForm } from "@/lib/form";
+
+const { api, refresh } = vi.hoisted(() => ({
+  api: vi.fn<(path: string, init: Write) => Promise<unknown>>(),
+  refresh: vi.fn(),
+}));
+vi.mock("@/lib/api", () => ({ api }));
+vi.mock("next/cache", () => ({ refresh }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslations: async () => (key: string) => key }));
+
+const id = "10000000-0000-4000-8000-000000000001";
+const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "" };
+const article = { category: "OTHER", titleFr: "a", titleAr: "b", titleEn: "c", bodyFr: "d", bodyAr: "e", bodyEn: "f" };
+const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "8760" };
+
+beforeEach(() => api.mockResolvedValue({ ok: true, data: undefined }));
+afterEach(() => vi.resetAllMocks());
+
+function form(fields: Record<string, string>) {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+}
+
+const sent = () => api.mock.calls.map(([path, init]) => [init.method, path, init.body]);
+
+test("an announcement is typed in Moroccan time and sent in UTC", async () => {
+  await actions.saveAnnouncement(id, emptyForm, form({ ...announcement, endsAt: "2026-12-01T13:00" }));
+  await actions.saveAnnouncement(id, emptyForm, form(announcement));
+  expect(sent()).toEqual([
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-12-01T13:00:00.000Z" }],
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: null }],
+  ]);
+});
+
+test("dates that make no sense are explained and stay in the form", async () => {
+  const answer = (fields: object) => actions.saveAnnouncement(id, emptyForm, form({ ...announcement, ...fields }));
+  expect(await answer({ endsAt: "2026-08-01T13:00" })).toMatchObject({
+    errors: { endsAt: { text: "endBeforeStart" } },
+    values: { startsAt: "2026-08-01T13:00", endsAt: "2026-08-01T13:00" },
+  });
+  expect((await answer({ startsAt: "2026-02-30T10:00" })).errors).toEqual({ startsAt: { text: "invalidDate" } });
+  expect((await answer({ startsAt: "" })).errors).toEqual({ startsAt: { key: "required" } });
+  expect((await answer({ endsAt: "later" })).errors).toEqual({ endsAt: { text: "invalidDate" } });
+  expect(api).not.toHaveBeenCalled();
+});
+
+test("the button decides whether an article is published", async () => {
+  await actions.saveArticle(id, emptyForm, form({ ...article, published: "true" }));
+  await actions.saveArticle(id, emptyForm, form({ ...article, published: "false" }));
+  expect(sent().map(([, , body]) => body)).toEqual([{ ...article, published: true }, { ...article, published: false }]);
+  expect(await actions.saveArticle(id, emptyForm, form(article))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(2);
+});
+
+test("hours are whole numbers within the limits of the API", async () => {
+  await actions.saveSla(emptyForm, form(hours));
+  expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 8760 }]]);
+  for (const value of ["", "0", "8761", "1.5", "-1", "1e3", "x"]) {
+    const { errors, values } = await actions.saveSla(emptyForm, form({ ...hours, HIGH: value }));
+    expect([Object.keys(errors), values.HIGH]).toEqual([["HIGH"], value]);
+  }
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+test("adding and deleting end on the list, a problem stays where it is", async () => {
+  const add = () => actions.saveTemplate(null, emptyForm, form({ title: "a", body: "b" }));
+  const remove = () => actions.deleteTemplate(id, emptyForm);
+  await expect(add()).rejects.toMatchObject({ digest: expect.stringContaining(";/ar/admin/templates?done=created;") });
+  await expect(remove()).rejects.toMatchObject({ digest: expect.stringContaining(";/ar/admin/templates?done=deleted;") });
+  expect(sent()).toEqual([
+    ["POST", "/api/templates", { title: "a", body: "b" }],
+    ["DELETE", `/api/templates/${id}`, undefined],
+  ]);
+  api.mockResolvedValue({ ok: false, failure: "forbidden" });
+  expect(await add()).toMatchObject({ failure: "forbidden", values: { title: "a", body: "b" } });
+  expect(await remove()).toMatchObject({ failure: "forbidden" });
+});
+
+test("ids that are not ids never reach the API", async () => {
+  for (const answer of [
+    await actions.saveTemplate("../users", emptyForm, form({ title: "a", body: "b" })),
+    await actions.saveAnnouncement("x", emptyForm, form(announcement)),
+    await actions.saveArticle("x", emptyForm, form({ ...article, published: "true" })),
+    await actions.deleteTemplate("x", emptyForm),
+    await actions.deleteAnnouncement("x", emptyForm),
+    await actions.deleteArticle("../entities", emptyForm),
+  ]) {
+    expect(answer).toMatchObject({ attempt: 1, failure: "invalid" });
+  }
+  expect(api).not.toHaveBeenCalled();
+});
