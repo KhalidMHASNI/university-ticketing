@@ -1,12 +1,13 @@
 import { useTranslations } from "next-intl";
+import { STAR } from "@/lib/zellige";
 
-/** Many lines that become one: the entities, and the unit. The same drawing as app/icon.svg. */
+/** The star between the tiles, with a lit heart: the unit, with the entities around it. The same drawing as app/icon.svg. */
 export function BrandMark({ className = "size-7" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" className={`shrink-0 rtl:-scale-x-100 ${className}`} fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 6h5l6 6.5M3 22h5l6-6.5M3 14h9" stroke="currentColor" opacity="0.55" />
-      <path d="M17 14h8" className="stroke-accent" />
-      <circle cx="15.5" cy="14" r="3.2" className="fill-accent" />
+    <svg viewBox="0 0 48 48" className={`shrink-0 ${className}`} aria-hidden="true">
+      <path d={`M24 0${STAR}`} className="fill-accent" />
+      <path d="M24 7l5 5h7v7l5 5-5 5v7h-7l-5 5-5-5h-7v-7l-5-5 5-5v-7h7z" className="fill-none stroke-on-accent" strokeWidth="2.5" />
+      <path d="M24 14l2.9 2.9h4.2v4.2L34 24l-2.9 2.9v4.2h-4.2L24 34l-2.9-2.9h-4.2v-4.2L14 24l2.9-2.9v-4.2h4.2z" className="fill-tile-saffron" />
     </svg>
   );
 }

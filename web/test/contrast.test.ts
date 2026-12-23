@@ -18,11 +18,12 @@ function contrast(one: string, other: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
+const glazes = ["blue", "green", "saffron", "clay", "lime"].map((glaze) => `tile-${glaze}`);
 const surfaces = ["canvas", "surface", "raised", "sunken", "hover"];
 
 /** What may be put on what. WCAG AA: 4.5 for text, 3 for the outline of a control, a drawing or the focus ring. */
 const pairs: [number, string[], string[]][] = [
-  [4.5, ["ink", "muted", "accent", "danger", "high", "waiting", "resolved", "note"], surfaces],
+  [4.5, ["ink", "muted", "accent", "danger", "high", "waiting", "resolved", "note", "new", "progress", "closed"], surfaces],
   [4.5, ["ink"], ["new-soft", "progress-soft", "waiting-soft", "resolved-soft", "closed-soft", "danger-soft", "note-soft", "accent-soft"]],
   [4.5, ["on-accent"], ["accent", "accent-strong"]],
   [4.5, ["on-danger"], ["danger", "danger-strong"]],
@@ -31,6 +32,7 @@ const pairs: [number, string[], string[]][] = [
   ),
   [4.5, ["muted", "accent"], ["note-soft"]],
   [3, ["control"], surfaces],
+  [3, glazes, ["console", "tile-ground"]],
 ];
 
 test("the frame is dark in both themes", () => {

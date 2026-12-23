@@ -39,7 +39,8 @@ function Shell({ user, theme, children }: { user?: User; theme: Theme; children:
         <Link href="/home" className="flex h-10 items-center rounded-md px-1.5" title={t("app.name")}>
           <Brand className="collapsed:[&>span]:sr-only" />
         </Link>
-        <div className="grow">{links.length > 0 && <MainNavigation links={links} />}</div>
+        <div>{links.length > 0 && <MainNavigation links={links} />}</div>
+        <div className="carved -mx-3 grow bg-line" aria-hidden="true" />
         <SidebarToggle />
       </aside>
 

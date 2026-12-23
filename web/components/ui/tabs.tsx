@@ -12,7 +12,8 @@ interface TabsProps {
 export function Tabs({ label, items }: TabsProps) {
   return (
     <nav aria-label={label}>
-      <ul className="segmented">
+      {/* On a phone four views make two even rows */}
+      <ul className={`segmented ${items.length === 4 ? "max-sm:grid max-sm:grid-cols-2" : ""}`}>
         {items.map(({ href, label, icon, count, current }) => (
           <li key={href}>
             <Link href={href} aria-current={current ? "page" : undefined}>

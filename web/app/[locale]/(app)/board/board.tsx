@@ -11,6 +11,7 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Menu } from "@/components/ui/menu";
 import { Notice } from "@/components/ui/notice";
 import { Toast } from "@/components/ui/toast";
+import { Star } from "@/components/zellige";
 import { Link } from "@/i18n/navigation";
 import type { Status } from "@/lib/api";
 import { applyMove, type Card, type Column, staffMoves } from "@/lib/board";
@@ -19,12 +20,12 @@ import { emptyForm, keepingText } from "@/lib/form";
 import { formatNumber } from "@/lib/format";
 import { moveCard } from "./actions";
 
-const lights: Record<Status, { text: string; stop: string }> = {
-  NEW: { text: "text-new", stop: "bg-new" },
-  IN_PROGRESS: { text: "text-progress", stop: "bg-progress" },
-  WAITING: { text: "text-waiting", stop: "bg-waiting" },
-  RESOLVED: { text: "text-resolved", stop: "bg-resolved" },
-  CLOSED: { text: "text-closed", stop: "bg-closed" },
+const lights: Record<Status, string> = {
+  NEW: "text-new",
+  IN_PROGRESS: "text-progress",
+  WAITING: "text-waiting",
+  RESOLVED: "text-resolved",
+  CLOSED: "text-closed",
 };
 
 interface BoardProps {
@@ -120,12 +121,12 @@ export function Board({ columns, hrefs }: BoardProps) {
               }}
             >
               {/* The line that a ticket travels: a stop per status */}
-              <div aria-hidden="true" className="relative mb-2 h-3">
-                <div className="absolute inset-y-0 start-0 -end-4 my-auto h-0.5 bg-control group-last/column:end-0" />
-                <div className={`absolute inset-y-0 start-0 size-3 rounded-full ring-4 ring-canvas ${lights[status].stop}`} />
+              <div aria-hidden="true" className="relative mb-2 h-4">
+                <div className="tile-row absolute inset-y-0 start-5 -end-3 my-auto h-1.5 bg-control group-last/column:end-0" />
+                <Star className={`absolute start-0 top-0 size-4 ${lights[status]}`} />
               </div>
               <div className="mb-3 flex items-center gap-2">
-                <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status].text}`} />
+                <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status]}`} />
                 <h2 id={`column-${status}`} className="min-w-0 text-base">
                   {t(`statuses.${status}`)}
                 </h2>
@@ -273,7 +274,7 @@ function MoveForm({ card, moves, send, onMove }: Pick<TicketCardProps, "card" | 
       {moves.map((status) => {
         const look = (
           <>
-            <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status].text}`} />
+            <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status]}`} />
             {t(card.status === "RESOLVED" && status === "IN_PROGRESS" ? "ticket.reopen" : `moves.${status}`)}
           </>
         );

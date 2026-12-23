@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * The control room. See DESIGN.md.
+ * Cut tiles on lime plaster. See DESIGN.md.
  *
  * Every colour is light-dark(light, dark): the theme is nothing but the CSS property `color-scheme`, so an element
  * can be dark inside a light page (the `console` utility). test/contrast.test.ts reads this file: keep plain hex pairs.
@@ -12,55 +12,65 @@
   --color-current: currentColor;
 
   /* Surfaces, from the back to the front */
-  --color-canvas: light-dark(#e8eff0, #0e2128);
-  --color-surface: light-dark(#ffffff, #152c34);
-  --color-raised: light-dark(#ffffff, #1c3741);
-  --color-sunken: light-dark(#f2f6f7, #10252c);
-  --color-hover: light-dark(#e9f1f1, #1f3b45);
+  --color-canvas: light-dark(#ebe7dc, #0c1830);
+  --color-surface: light-dark(#fdfcf8, #13233f);
+  --color-raised: light-dark(#ffffff, #1a2d4e);
+  --color-sunken: light-dark(#f5f2e9, #0f1d36);
+  --color-hover: light-dark(#f0ece1, #1d3256);
   /* The frame around the work, always dark: see the console utility */
-  --color-console: light-dark(#0a1a20, #0a1a20);
+  --color-console: light-dark(#0a1733, #0a1733);
 
   /* Text and lines. `control` is the outline of a field, which must be seen; `line` only separates */
-  --color-ink: light-dark(#0b2027, #e7f2f3);
-  --color-muted: light-dark(#48606a, #a3babf);
-  --color-line: light-dark(#d3dee0, #28444e);
-  --color-control: light-dark(#728890, #6d8d96);
+  --color-ink: light-dark(#13203a, #f1ecdf);
+  --color-muted: light-dark(#4f5a6e, #abb6cb);
+  --color-line: light-dark(#d9d3c4, #2a3f63);
+  --color-control: light-dark(#7b7d80, #7084a8);
 
   /* The lit line: what can be used, and where one is */
-  --color-accent: light-dark(#006d69, #4fdccd);
-  --color-accent-strong: light-dark(#005552, #86ece1);
-  --color-accent-soft: light-dark(#d5efec, #12494a);
-  --color-on-accent: light-dark(#ffffff, #04252a);
+  --color-accent: light-dark(#006a50, #58d6ae);
+  --color-accent-strong: light-dark(#00503d, #8be8cb);
+  --color-accent-soft: light-dark(#d6ece1, #0f4640);
+  --color-on-accent: light-dark(#ffffff, #04241c);
 
-  --color-danger: light-dark(#b01238, #ff9dac);
-  --color-danger-strong: light-dark(#8c0c2b, #ffc0c9);
-  --color-danger-soft: light-dark(#fce4e8, #572436);
+  --color-danger: light-dark(#ad1735, #ff9fab);
+  --color-danger-strong: light-dark(#8a0e27, #ffc2ca);
+  --color-danger-soft: light-dark(#fae3e3, #56243a);
   --color-on-danger: light-dark(#ffffff, #3a0713);
 
   /* States of a ticket. The colour never comes alone: see StatusBadge */
-  --color-new: light-dark(#234fa3, #b0caff);
-  --color-new-soft: light-dark(#e0e9fb, #23406d);
-  --color-progress: light-dark(#005f5c, #6fe3d6);
-  --color-progress-soft: light-dark(#d5efec, #12494a);
-  --color-waiting: light-dark(#744700, #ffd181);
-  --color-waiting-soft: light-dark(#fbebcd, #4d3b18);
-  --color-resolved: light-dark(#2f5f14, #b5de8e);
-  --color-resolved-soft: light-dark(#e3f1d6, #304a26);
-  --color-closed: light-dark(#48606a, #adc1c6);
-  --color-closed-soft: light-dark(#e3eaec, #29444d);
-  --color-high: light-dark(#983c00, #ffb07d);
+  --color-new: light-dark(#1f4c9e, #adc8ff);
+  --color-new-soft: light-dark(#dfe7f7, #21407a);
+  --color-progress: light-dark(#005f49, #6be0bb);
+  --color-progress-soft: light-dark(#d6ece1, #0f4640);
+  --color-waiting: light-dark(#734800, #ffcf73);
+  --color-waiting-soft: light-dark(#fbeac2, #4a3a1c);
+  --color-resolved: light-dark(#3f5a10, #c0dc86);
+  --color-resolved-soft: light-dark(#e8eecd, #364726);
+  --color-closed: light-dark(#4f5a6e, #b4becf);
+  --color-closed-soft: light-dark(#e6e2d7, #2b3d5e);
+  --color-high: light-dark(#99391a, #ffb08a);
 
   /* Plum is for what stays inside the unit, and for nothing else */
   --color-note: light-dark(#6f2560, #f2bfe0);
-  --color-note-soft: light-dark(#f9ecf5, #44273f);
+  --color-note-soft: light-dark(#f8eaf3, #44274d);
+
+  /* The glazes of the tiles: only for drawings on the console, never for text. See components/zellige.tsx */
+  --color-tile-ground: light-dark(#13264a, #13264a);
+  --color-tile-blue: light-dark(#3576d8, #3576d8);
+  --color-tile-green: light-dark(#1d9a78, #1d9a78);
+  --color-tile-saffron: light-dark(#f0b43c, #f0b43c);
+  --color-tile-clay: light-dark(#d9694a, #d9694a);
+  --color-tile-lime: light-dark(#efe6d2, #efe6d2);
 
   /* The edge that catches the light, and the shade under it */
-  --color-edge: light-dark(#ffffff, #2c4c57);
-  --color-shade: light-dark(#0b20271f, #020c1080);
-  --color-veil: light-dark(#0b202766, #020c10a6);
+  --color-edge: light-dark(#ffffff, #2f476f);
+  --color-shade: light-dark(#3a2e1a24, #02081799);
+  --color-veil: light-dark(#0d1d3a73, #020817a6);
   --shadow-*: initial;
-  --shadow-panel: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 1px 2px var(--color-shade);
+  /* Cut into the plaster and lit from above: a bright upper edge, a warm shade below */
+  --shadow-panel: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 1px 1px var(--color-shade), 0 10px 20px -14px var(--color-shade);
   --shadow-raised: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 6px 16px -4px var(--color-shade);
+  --shadow-carved: inset 0 2px 5px var(--color-shade), 0 1px 0 var(--color-edge);
   --shadow-overlay: inset 0 1px 0 var(--color-edge), 0 0 0 1px var(--color-line), 0 24px 48px -12px var(--color-shade), 0 8px 16px -8px var(--color-shade);
 
   --radius-*: initial;
@@ -71,6 +81,8 @@
   --radius-full: 999px;
 
   --font-sans: var(--font-latin), var(--font-arabic), sans-serif;
+  /* Kufic letters have the straight cuts of the tiles, but are only easy to read when they are very large */
+  --font-display: var(--font-latin), var(--font-kufic), var(--font-arabic), sans-serif;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.4;
   --text-sm: 0.8125rem;
@@ -89,6 +101,8 @@
   --text-4xl--line-height: 1.12;
   --text-5xl: 3.25rem;
   --text-5xl--line-height: 1.06;
+  --text-6xl: 4rem;
+  --text-6xl--line-height: 1.02;
 
   --default-transition-duration: 140ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -127,15 +141,14 @@
   }
   body {
     @apply bg-canvas text-base text-ink antialiased;
-    font-variant-numeric: tabular-nums;
     /* This typeface joins "ti", which reads badly at small sizes. Arabic keeps the forms it needs. */
     font-variant-ligatures: no-common-ligatures;
   }
   h1, h2, h3 {
     @apply text-balance;
-    font-stretch: 114%;
-    font-weight: 640;
-    letter-spacing: -0.012em;
+    font-stretch: 116%;
+    font-weight: 660;
+    letter-spacing: -0.014em;
     /* Joined letters must not be pulled apart or pushed together */
     &:lang(ar) { letter-spacing: 0; font-weight: 600; }
   }
@@ -225,8 +238,9 @@
 
 /* A choice among few, on a list of links, buttons or radio labels */
 @utility segmented {
-  @apply inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-sunken p-0.5;
+  @apply inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-sunken p-0.5 max-sm:flex;
   box-shadow: inset 0 0 0 1px var(--color-line);
+  & > * { @apply max-sm:grow; }
   & :is(a, button, label) {
     @apply flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted transition-colors hover:text-ink pointer-coarse:min-h-11;
   }
@@ -360,21 +374,34 @@
   @keyframes take-over { from { visibility: hidden; } }
 }
 
-/* ---- The landing page ----
-   Once, on arrival: a request runs down each line, then the states light up one after the other. */
+/* ---- Tiles ----
+   The drawings are in components/zellige.tsx; these two repeat along or over a surface. */
+
+/* A row of tiles that touch at their points. For the colour, bg-*; for the length, the box */
+@utility tile-row {
+  mask: url("./tile-row.svg") 0 50% / 1rem 100% round no-repeat;
+}
+/* The same, from the top down */
+@utility tile-column {
+  mask: url("./tile-column.svg") 50% 0 / 100% 1rem no-repeat round;
+}
+/* The joints between the stars, as if carved, in the room left between two things. For the colour, bg-* */
+@utility carved {
+  mask: url("./joints.svg") 50% 100% / 3.5rem, linear-gradient(to top, transparent, #000 5rem, transparent 24rem);
+  mask-composite: intersect;
+}
+
+/* The landing page. Once, on arrival: the light comes in from every side, tile by tile, to the star in the middle,
+   and from there down to each stop of a ticket. */
 @layer components {
-  .journey-signal {
-    stroke-dasharray: 9 200;
-    stroke-dashoffset: 9;
-    animation: signal 2s calc(var(--turn, 0) * 130ms) ease-in both;
-  }
-  g:nth-child(3n) > .journey-signal { --turn: 5; }
-  g:nth-child(3n + 1) > .journey-signal { --turn: 2; }
-  g:nth-child(even) > .journey-signal { --turn: 7; }
-  .journey-stop { animation: arrive 500ms calc(1.2s + var(--turn, 0) * 350ms) var(--ease-out) both; }
-  li:nth-child(2) > .journey-stop { --turn: 1; }
-  li:nth-child(3) > .journey-stop { --turn: 2; }
-  li:nth-child(4) > .journey-stop { --turn: 3; }
-  @keyframes signal { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -100; } }
-  @keyframes arrive { from { opacity: 0.35; } }
+  .courtyard .tile-ring { animation: kindle 700ms calc((5 - var(--ring, 0)) * 220ms) var(--ease-out) backwards; }
+  .courtyard .tile-ring:nth-child(2) { --ring: 1; }
+  .courtyard .tile-ring:nth-child(3) { --ring: 2; }
+  .courtyard .tile-ring:nth-child(4) { --ring: 3; }
+  .courtyard .tile-ring:nth-child(5) { --ring: 4; }
+  .journey-stop { animation: kindle 600ms calc(1.5s + var(--turn, 0) * 280ms) var(--ease-out) backwards; }
+  .journey-stop:nth-child(2) { --turn: 1; }
+  .journey-stop:nth-child(3) { --turn: 2; }
+  .journey-stop:nth-child(4) { --turn: 3; }
+  @keyframes kindle { from { opacity: 0.12; } }
 }

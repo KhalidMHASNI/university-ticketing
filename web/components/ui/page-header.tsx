@@ -18,7 +18,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, trail, actions }: PageHeaderProps) {
   const t = useTranslations("ui");
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {trail && (
           <nav aria-label={t("trail")} className="mb-1.5">
@@ -34,8 +34,8 @@ export function PageHeader({ title, description, trail, actions }: PageHeaderPro
             </ol>
           </nav>
         )}
-        <h1 className="text-2xl [overflow-wrap:anywhere] sm:text-3xl">{title}</h1>
-        {description && <div className="mt-1.5 max-w-[75ch] text-muted">{description}</div>}
+        <h1 className="text-3xl [overflow-wrap:anywhere] sm:text-4xl">{title}</h1>
+        {description && <div className="mt-2 max-w-[75ch] text-muted">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

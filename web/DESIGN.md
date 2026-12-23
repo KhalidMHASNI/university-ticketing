@@ -1,17 +1,26 @@
 # Design
 
-A control room for a university's digital services: calm surfaces, one lit line, every state readable at a glance.
+Cut tiles on lime plaster, for the digital services of a Moroccan university: a geometry that comes from the craft, calm
+surfaces to work on, every state readable at a glance.
 
 ## Principles
 
-1. **The line.** Many entities, one unit, one line that a ticket travels. It is the mark, the landing page, the lamp in the
-   navigation, the track in a status badge, the bar of a due date. Nothing else decorates.
-2. **Colour means state.** Turquoise is where you are and what you can use. The other colours belong to a status, a priority or
+1. **One geometry.** The eight-pointed star of zellige and the tiles between four stars, in `lib/zellige.ts`. Every entity has
+   its place around one star, and a ticket goes from tile to tile. It is the mark, the landing page, the stops of a ticket, the
+   track in a status badge, the bar of a due date, the empty pages. A tile always says something: how far, how much, or
+   that something is missing. Only the foot of the navigation and the head of the home page are there to be looked at.
+2. **Colour means state.** Zellige green is where you are and what you can use. The other colours belong to a status, a priority or
    an outcome. Avatars and icons stay neutral.
 3. **Never by colour alone.** A word is always there, and a shape: use `StatusBadge` and `PriorityBadge`.
-4. **Depth is light.** A panel catches light on its top edge and lies on the canvas. No heavy borders, no panel in a panel.
+4. **Depth is light.** A panel is cut like plaster: a bright upper edge, a warm shade below. No heavy borders, no panel in a
+   panel.
 5. **Dense, not cramped.** 15 px text, 13 px for what comes second, 36 px controls (44 px under a finger).
 6. **Plum is internal.** `internal-note` and `tone="internal"` are for what requesters must not see, and for nothing else.
+
+7. **The arch is rare.** It frames the way in (the landing page, and the sign-in page of Keycloak) and pages with nothing in
+   them, and nothing else.
+8. **Craft, not postcard.** No lantern, carpet, camel, flag, minaret, or name of a real place. Examples say "Agent A" and
+   "Institution A".
 
 ## Tokens (`app/globals.css`)
 
@@ -24,15 +33,18 @@ Tailwind's own colours, shadows and radii are switched off: only these exist.
 | Lines | `border-line` separates, `border-control` outlines a control |
 | Outcome | `text-danger`, `bg-danger-soft`, with `new` (info), `resolved` (success), `waiting` (warning) in the same way |
 | Status | `new`, `progress`, `waiting`, `resolved`, `closed`: `text-…` on `bg-…-soft`, `fill-…` in charts |
+| Glazes | `fill-tile-blue`, `-green`, `-saffron`, `-clay`, `-lime`: drawings on `console` only, never text or a state |
 | Depth | `shadow-panel`, `shadow-raised`, `shadow-overlay` |
 | Radius | `rounded-xs` mark, `-sm` badge, `-md` control, `-lg` panel |
-| Text size | `text-xs` 12, `-sm` 13, `-base` 15, `-lg` 17, `-xl` 20, `-2xl` 24, `-3xl` 30 px (Arabic 6 % larger by itself) |
+| Text size | `text-xs` 12, `-sm` 13, `-base` 15, `-lg` 17, `-xl` 20, `-2xl` 24, `-3xl` 30, `-4xl` 40 px (Arabic 6 % larger by itself) |
 | Space | 2 inside a group, 4 between controls, 6 between panels; `p-5` in a panel |
 | Motion | `transition-colors` (140 ms by default), `animate-rise` for what appears |
 
 - A theme is the CSS property `color-scheme`; colours are `light-dark()` pairs. Do not write `dark:`. A new colour goes in
   `globals.css` as a hex pair and in `test/contrast.test.ts` with what it is put on.
-- Headings are the same typeface, wider: write `<h1>` to `<h3>` and only set the size. Figures already line up.
+- Headings are the same typeface, wider, and the title of the landing page in Arabic is Reem Kufi (`font-display`, never smaller), whose straight cuts fit the tiles (SIL Open Font License,
+  served by the app itself). Write `<h1>` to `<h3>` and only set the size.
+- `tile-row` cuts a box into tiles that touch, `tile-column` does it from the top down: give a height, a width and a `bg-…`.
 - `collapsed:` applies when the side navigation is folded.
 
 ## Components (`components/ui/`)
@@ -49,7 +61,7 @@ All work in server components.
 
 <StatusBadge status="WAITING" />  <PriorityBadge priority="HIGH" />  <Badge tone="warning">…</Badge>
 <Due ticket={ticket} />  <Progress value={0.4} className="fill-accent" />
-<Time value={iso} />  <Time value={iso} exact />  <Avatar name="Demandeur A" />
+<Time value={iso} />  <Time value={iso} exact />  <Avatar name="Agent A" />
 
 <Panel flush>
   <Table columns={[{ label: "…", className: "w-36" }]}>
@@ -68,6 +80,8 @@ All work in server components.
 <EmptyState icon="search" title="…" text="…">…</EmptyState>  <Skeleton className="h-4 w-32" />
 <Icon name="clip" />
 ```
+
+`components/zellige.tsx`: `Star` for a stop or a place, `Niche` for the arch of an empty page, `Threshold` for the head of the home page, `Courtyard` for the landing page.
 
 `ActionForm`, `TextField`, `SelectField`, `FormDetails` and `SubmitButton` in `components/form.tsx` are for forms that save:
 they keep the text after a problem, move the focus, lock the button and work without JavaScript. `components/ui/field.tsx` is
@@ -105,5 +119,6 @@ shortcut is a single letter: screen readers use those.
 
 - No `loading.tsx`, and no `<Suspense>` around something needed: without JavaScript people would only see the skeleton.
 - No `style` attribute, inline script, or anything from another site: the browser refuses them (`lib/csp.ts`). Drawings use SVG attributes.
-- No gradient, glass, glow, emoji, text in capitals, or icon package.
-- No motion that repeats, except while something loads.
+- No tiles behind text or data, and no gradient outside `Courtyard`. No glass, emoji, text in capitals, or icon package.
+- No motion that repeats, except while something loads. The one that is made to be watched is the light coming in on the
+  landing page: once, under three seconds, and with reduced motion it is simply there.
