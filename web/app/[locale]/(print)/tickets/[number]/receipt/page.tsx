@@ -58,13 +58,13 @@ export default async function ReceiptPage({ params }: Props) {
 
   return (
     <>
-      <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
+      <header className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
         <ButtonLink href={`/tickets/${ticket.number}`} variant="quiet" icon="back">
           {t("back")}
         </ButtonLink>
         <PrintButton label={t("print")} />
         <p className="hidden text-sm text-muted noscript:block">{t("printYourself")}</p>
-      </div>
+      </header>
 
       {/* French on the left and Arabic on the right, in every language */}
       <main dir="ltr" lang="fr" className="receipt scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
