@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { en, expect, names, test, type Username } from "./people";
 
 /** Leaves what is already attached as it is, as long as the two requesters are in different entities. */
-test("the two requesters belong to different entities", async ({ as }) => {
+test("two requesters in different entities, and a ticket", async ({ as }) => {
   // The API knows people from their first sign-in on
   for (const username of ["requester", "requester2"] as const) await (await as(username)).goto("/en/home");
   const admin = await as("admin");
@@ -10,6 +10,15 @@ test("the two requesters belong to different entities", async ({ as }) => {
   const second = await entityOf(admin, "requester2");
   if (!first.value) await attach(admin, "requester", second.value);
   if (!second.value || second.value === first.value) await attach(admin, "requester2", (await entityOf(admin, "requester")).value);
+
+  // Lists and the board are looked at with something in them
+  const requester = await as("requester");
+  await requester.goto("/en/tickets/new");
+  await requester.getByLabel(en.tickets.category).selectOption("OTHER");
+  await requester.getByLabel(en.tickets.subject).fill("e2e: a first ticket");
+  await requester.getByLabel(en.newTicket.description).fill("So that nothing is empty");
+  await requester.getByRole("button", { name: en.newTicket.submit, exact: true }).click();
+  await requester.waitForURL(/\/tickets\/\d+$/);
 });
 
 function select(admin: Page, username: Username) {

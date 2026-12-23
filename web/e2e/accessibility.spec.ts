@@ -14,6 +14,8 @@ async function check(page: Page, path: string) {
     const response = await page.goto(`/${look.locale}${path}`);
     expect(response!.status(), path).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    // Text that is still fading in has too little contrast
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
     const { violations } = await new AxeBuilder({ page }).analyze();
     const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(", ")}`);
     expect.soft(found, `${path} ${look.locale}`).toEqual([]);

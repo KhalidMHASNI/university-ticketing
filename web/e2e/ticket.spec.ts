@@ -64,7 +64,10 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   const found = await requester.request.get(`/en/search?q=${secret}`);
   expect(await found.json()).toEqual([]);
   await requester.goto("/en/notifications");
-  expect(await received(requester)).not.toMatch(/INTERNAL_NOTE|secret-/);
+  await expect(requester.getByRole("link", { name: "replied" }).first()).toBeVisible();
+  expect(await received(requester)).not.toContain(secret);
+  const latest: { type: string }[] = await (await requester.request.get("/en/notifications/latest")).json();
+  expect(latest.map(({ type }) => type)).not.toContain("INTERNAL_NOTE");
 
   await requester.goto(path);
   await requester.getByLabel(en.ticket.replyText).fill("Building B");
