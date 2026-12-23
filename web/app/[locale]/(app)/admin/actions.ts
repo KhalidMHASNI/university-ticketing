@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import { categoryValues, newAnnouncementLevelValues, priorityValues } from "@/lib/api-schema";
+import { categoryValues, newAnnouncementLevelValues, priorityValues, serviceIconValues } from "@/lib/api-schema";
 import { type FormState, isUuid, readForm, rejected } from "@/lib/form";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
@@ -66,6 +66,36 @@ export async function saveArticle(id: string | null, previous: FormState, form: 
   return save("articles", id, previous, values, { ...values, published: published === "true" });
 }
 
+export async function saveService(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const read = readForm(form, {
+    icon: serviceIconValues,
+    category: categoryValues,
+    priority: priorityValues,
+    position: 4,
+    nameFr: 100,
+    nameAr: 100,
+    nameEn: 100,
+    descriptionFr: 300,
+    descriptionAr: 300,
+    descriptionEn: 300,
+    hintFr: 1000,
+    hintAr: 1000,
+    hintEn: 1000,
+  });
+  const { values } = read;
+  const errors: FormState["errors"] = read.errors;
+  const position = Number(values.position);
+  if (!/^\d{1,4}$/.test(values.position) || position > 1000) {
+    const t = await getTranslations("services");
+    errors.position = { text: t("positionRange", { n: "1000" }) };
+  }
+  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  // The button that was used
+  const active = form.get("active");
+  if (active !== "true" && active !== "false") return rejected(previous);
+  return save("services", id, previous, values, { ...values, position, active: active === "true" });
+}
+
 export async function deleteTemplate(id: string, previous: FormState): Promise<FormState> {
   return remove("templates", id, previous);
 }
@@ -96,7 +126,7 @@ export async function saveSla(previous: FormState, form: FormData): Promise<Form
   return submit(previous, values, "/api/settings/sla", { method: "PUT", body: hours });
 }
 
-type Kind = "templates" | "announcements" | "articles";
+type Kind = "templates" | "announcements" | "articles" | "services";
 
 /** Something new ends on the list, a change stays on its page. */
 async function save(kind: Kind, id: string | null, previous: FormState, values: FormState["values"], body: object): Promise<FormState> {

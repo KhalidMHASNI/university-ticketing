@@ -96,7 +96,8 @@
       "newTicket": "Nouveau",
       "help": "Aide"
     },
-    "calendar": "Calendrier"
+    "calendar": "Calendrier",
+    "services": "Services"
   },
   "ui": {
     "trail": "Fil d’Ariane",
@@ -455,13 +456,16 @@
       "scheduleChanged": "{actor} a modifié les horaires de la semaine normale.",
       "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
       "daysOffChanged": "{actor} a modifié les jours chômés.",
+      "serviceAdded": "{actor} a ajouté un service au catalogue.",
+      "serviceChanged": "{actor} a modifié un service du catalogue.",
       "unknown": "{actor} a fait une autre modification."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
       "userAttached": "{actor} a modifié le rattachement de {name}.",
       "templateChanged": "{actor} a modifié la réponse type « {name} ».",
-      "articleChanged": "{actor} a modifié l’article d’aide « {name} »."
+      "articleChanged": "{actor} a modifié l’article d’aide « {name} ».",
+      "serviceChanged": "{actor} a modifié le service « {name} »."
     }
   },
   "help": {
@@ -871,5 +875,54 @@
     "saveDaysOff": "Enregistrer les jours chômés",
     "daysOffSaved": "Jours chômés enregistrés. Les échéances des tickets en cours sont recalculées.",
     "conflict": "Un autre administrateur a modifié le calendrier entre-temps : rien n’a été enregistré. Votre saisie est toujours là, et l’année en haut de la page montre la version actuelle. Comparez, puis enregistrez à nouveau pour remplacer cette partie par la vôtre."
+  },
+  "services": {
+    "title": "Catalogue de services",
+    "intro": "Ce que les demandeurs peuvent demander, dans l’ordre où ils le voient.",
+    "new": "Nouveau service",
+    "edit": "Modifier le service",
+    "none": "Aucun service",
+    "noneText": "Ajoutez d’abord ce que l’on vous demande le plus souvent.",
+    "name": "Service",
+    "category": "Catégorie",
+    "chooseCategory": "Choisissez une catégorie",
+    "priority": "Priorité proposée",
+    "position": "Position",
+    "positionHint": "De 0 à 1000. Le plus petit nombre vient en premier.",
+    "positionRange": "Indiquez un nombre entier, de 0 à {n}.",
+    "state": "État",
+    "on": "Proposé",
+    "off": "Désactivé",
+    "icon": "Icône",
+    "icons": {
+      "ACCOUNT": "Compte",
+      "NETWORK": "Réseau",
+      "LEARNING": "Cours",
+      "RECORDS": "Dossier",
+      "EXAM": "Examen",
+      "VIDEO": "Vidéo",
+      "EQUIPMENT": "Équipement",
+      "SOFTWARE": "Logiciel",
+      "WEBSITE": "Site web",
+      "PRINTING": "Impression",
+      "OTHER": "Autre"
+    },
+    "nameFr": "Nom en français",
+    "nameAr": "Nom en arabe",
+    "nameEn": "Nom en anglais",
+    "descriptionFr": "Description en français",
+    "descriptionAr": "Description en arabe",
+    "descriptionEn": "Description en anglais",
+    "hintFr": "Points à préciser, en français",
+    "hintAr": "Points à préciser, en arabe",
+    "hintEn": "Points à préciser, en anglais",
+    "hintFormat": "Un point par ligne.",
+    "toTell": "À préciser dans le ticket",
+    "add": "Ajouter le service",
+    "addOff": "Ajouter sans le proposer",
+    "switchOff": "Enregistrer et désactiver",
+    "switchOn": "Enregistrer et proposer",
+    "saved": "Service enregistré.",
+    "created": "Service ajouté."
   }
 }

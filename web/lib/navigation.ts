@@ -14,6 +14,7 @@ const paths = {
   templates: "/admin/templates",
   announcements: "/admin/announcements",
   articles: "/admin/articles",
+  services: "/admin/services",
   calendar: "/admin/calendar",
   sla: "/admin/sla",
   audit: "/admin/audit",
@@ -22,7 +23,7 @@ const paths = {
 type Item = keyof typeof paths;
 
 const staff: Item[] = ["home", "tickets", "board", "stats", "help"];
-const administration: Item[] = ["entities", "users", "templates", "announcements", "articles", "calendar", "sla", "audit"];
+const administration: Item[] = ["entities", "users", "services", "templates", "announcements", "articles", "calendar", "sla", "audit"];
 
 const items: Record<Role, Item[]> = {
   REQUESTER: ["home", "tickets", "newTicket", "help"],
