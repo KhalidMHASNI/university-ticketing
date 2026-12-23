@@ -8,7 +8,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** Which tickets, in which order: the query parameters shared by the list and the export. All are optional. */
-record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Priority priority, Category category,
+record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
+        Category category,
         @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
         Boolean mine, Boolean overdue, Sort sort) {
 
@@ -47,6 +48,7 @@ record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Pri
     String where(Caller caller) {
         var where = " WHERE true"
                 + (status == null ? "" : " AND t.status = :status")
+                + (serviceId == null ? "" : " AND t.service_id = :serviceId")
                 + (priority == null ? "" : " AND t.priority = :priority")
                 + (category == null ? "" : " AND t.category = :category")
                 + (Boolean.TRUE.equals(mine) ? " AND t.requester_id = :callerId" : "")
@@ -68,6 +70,7 @@ record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Pri
     Map<String, Object> params(Caller caller) {
         var params = new HashMap<String, Object>();
         params.put("status", status == null ? null : status.name());
+        params.put("serviceId", serviceId);
         params.put("priority", priority == null ? null : priority.name());
         params.put("category", category == null ? null : category.name());
         params.put("callerId", caller.id());

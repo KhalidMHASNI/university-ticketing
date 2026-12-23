@@ -25,11 +25,11 @@ API
 
 Web
 
-- [ ] F1 Design system, light and dark theme, layout, landing page
-- [ ] F2 Ticket list and board
-- [ ] F3 Ticket page and new ticket
-- [ ] F4 Home and statistics
-- [ ] F5 Administration and help centre
+- [x] F1 Design system, light and dark theme, layout, landing page
+- [x] F2 Ticket list and board
+- [x] F3 Ticket page and new ticket
+- [x] F4 Home and statistics
+- [x] F5 Administration and help centre
 - [ ] F6 Notifications, command palette, sign-in page theme, security headers, browser tests
 
 - [ ] Everything merged, attacked by independent reviewers, and fixed

@@ -60,7 +60,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
                         .requestMatchers("/api/audit").hasRole(ADMIN)
                         // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
-                        .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/announcements", "/api/articles")
+                        .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
+                                "/api/articles")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
@@ -75,6 +76,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/templates").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/articles")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/services").hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers("/api/services/**").hasRole(ADMIN)
                         .requestMatchers("/api/templates/**", "/api/announcements/**", "/api/articles/**").hasRole(ADMIN)
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server
