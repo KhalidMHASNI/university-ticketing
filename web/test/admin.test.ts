@@ -80,9 +80,9 @@ test("a plain text has headings, paragraphs and lists", () => {
 });
 
 test("people are found without accents, capitals or Arabic vowel signs, by words in any order", () => {
-  const text = fold("Élodie Benkirane elodie@example.com كُلِّيَّة العلوم");
-  for (const query of ["", "elodie", "BENK élo", "كلية", " example "]) expect(matches(text, query)).toBe(true);
-  expect(matches(text, "elodie tazi")).toBe(false);
+  const text = fold("Gérante Déléguée gerante@example.com كُلِّيَّة العلوم");
+  for (const query of ["", "gerante", "DELEG gér", "كلية", " example "]) expect(matches(text, query)).toBe(true);
+  expect(matches(text, "gerante agent")).toBe(false);
 });
 
 test("the help centre reads its address and writes it back", () => {

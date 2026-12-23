@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 1200" width="480" height="1200">
+  <style>
+    .wall { fill: #fdfcf8; stroke: #d9d3c4; }
+    .edge { fill: none; stroke: #fdfcf8; stroke-width: 29; }
+    .line { fill: none; stroke: #d9d3c4; stroke-width: 31; }
+    @media (prefers-color-scheme: dark) { .wall { fill: #13233f; stroke: #2a3f63; } .edge { stroke: #13233f; } .line { stroke: #2a3f63; } }
+  </style>
   <!-- The arch of the landing page at rest. The tiles come from rosette() in web/lib/zellige.ts -->
   <defs>
     <pattern id="unlit" width="48" height="48" x="240" y="226" patternUnits="userSpaceOnUse"><path fill="#13264a" d="M24 0l7 7h10v10l7 7-7 7v10h-10l-7 7-7-7h-10v-10l-7-7 7-7v-10h10zM-7-7h14v14h-14zM41-7h14v14h-14zM-7 41h14v14h-14zM41 41h14v14h-14z"/></pattern>
@@ -6,6 +12,8 @@
     <radialGradient id="lamp"><stop stop-color="#efe6d2" stop-opacity=".35"/><stop offset=".3" stop-color="#efe6d2" stop-opacity="0"/><stop offset=".3" stop-color="#0a1733" stop-opacity="0"/><stop offset="1" stop-color="#0a1733" stop-opacity=".88"/></radialGradient>
     <linearGradient id="dusk" x2="0" y2="1"><stop offset=".25" stop-color="#0a1733" stop-opacity="0"/><stop offset=".5" stop-color="#0a1733"/></linearGradient>
   </defs>
+  <path class="line" d="M40 360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360"/>
+  <path class="edge" d="M40 360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360"/>
   <g clip-path="url(#opening)">
     <path fill="#0a1733" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
     <path fill="url(#unlit)" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
@@ -30,4 +38,5 @@
     <circle cx="240" cy="226" r="300" fill="url(#lamp)"/>
     <path fill="url(#dusk)" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
   </g>
+  <path class="wall" d="M26 366h14v840H26zM440 366h14v840h-14zM18 352h26v14H18zM436 352h26v14h-26z"/>
 </svg>

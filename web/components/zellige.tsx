@@ -40,10 +40,10 @@ function Rosette({ x, y, rings }: { x: number; y: number; rings?: number }) {
   );
 }
 
-/** The head of the home page: the same light, seen from inside. */
+/** The head of the home page: the same light, seen from inside. A phone has no room for it. */
 export function Threshold({ children }: { children: ReactNode }) {
   return (
-    <div className="console relative mb-6 overflow-hidden rounded-lg px-5 pt-6 shadow-panel sm:px-7 sm:pt-7 md:pe-72">
+    <div className="relative md:console md:mb-6 md:overflow-hidden md:rounded-lg md:ps-7 md:pe-72 md:pt-7 md:shadow-panel">
       <svg viewBox="0 0 288 192" className="absolute inset-y-0 end-0 hidden h-full w-72 [mask-image:linear-gradient(to_right,transparent,#000_60%)] md:block rtl:-scale-x-100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
         <Rosette x={168} y={96} rings={4} />
       </svg>
@@ -59,7 +59,7 @@ export function Threshold({ children }: { children: ReactNode }) {
 export function Courtyard({ children }: { children: ReactNode }) {
   const [x, y] = MIDDLE;
   return (
-    <div className="@container relative">
+    <div className="courtyard @container relative">
       <svg viewBox="0 0 480 440" className="block w-full" aria-hidden="true">
         <defs>
           <pattern id="unlit" width={PITCH} height={PITCH} x={x} y={y} patternUnits="userSpaceOnUse">

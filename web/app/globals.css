@@ -379,29 +379,29 @@
 
 /* A row of tiles that touch at their points. For the colour, bg-*; for the length, the box */
 @utility tile-row {
-  mask: url("./tile-row.svg") 0 50% / auto 100% round no-repeat;
+  mask: url("./tile-row.svg") 0 50% / 1rem 100% round no-repeat;
 }
 /* The same, from the top down */
 @utility tile-column {
-  mask: url("./tile-column.svg") 50% 0 / 100% auto no-repeat round;
+  mask: url("./tile-column.svg") 50% 0 / 100% 1rem no-repeat round;
 }
-/* The joints between the stars, as if carved, between two texts. For the colour, bg-* */
+/* The joints between the stars, as if carved, in the room left between two things. For the colour, bg-* */
 @utility carved {
-  mask: url("./joints.svg") 50% 100% / 3.5rem, linear-gradient(to top, transparent 3.5rem, #000 8rem, transparent);
+  mask: url("./joints.svg") 50% 100% / 3.5rem, linear-gradient(to top, transparent, #000 5rem, transparent 24rem);
   mask-composite: intersect;
 }
 
 /* The landing page. Once, on arrival: the light comes in from every side, tile by tile, to the star in the middle,
    and from there down to each stop of a ticket. */
 @layer components {
-  .tile-ring { animation: kindle 700ms calc((5 - var(--ring, 0)) * 220ms) var(--ease-out) backwards; }
-  .tile-ring:nth-child(2) { --ring: 1; }
-  .tile-ring:nth-child(3) { --ring: 2; }
-  .tile-ring:nth-child(4) { --ring: 3; }
-  .tile-ring:nth-child(5) { --ring: 4; }
+  .courtyard .tile-ring { animation: kindle 700ms calc((5 - var(--ring, 0)) * 220ms) var(--ease-out) backwards; }
+  .courtyard .tile-ring:nth-child(2) { --ring: 1; }
+  .courtyard .tile-ring:nth-child(3) { --ring: 2; }
+  .courtyard .tile-ring:nth-child(4) { --ring: 3; }
+  .courtyard .tile-ring:nth-child(5) { --ring: 4; }
   .journey-stop { animation: kindle 600ms calc(1.5s + var(--turn, 0) * 280ms) var(--ease-out) backwards; }
-  li:nth-child(2) > .journey-stop { --turn: 1; }
-  li:nth-child(3) > .journey-stop { --turn: 2; }
-  li:nth-child(4) > .journey-stop { --turn: 3; }
+  .journey-stop:nth-child(2) { --turn: 1; }
+  .journey-stop:nth-child(3) { --turn: 2; }
+  .journey-stop:nth-child(4) { --turn: 3; }
   @keyframes kindle { from { opacity: 0.12; } }
 }

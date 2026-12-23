@@ -39,9 +39,9 @@ async function attach(admin: Page, username: Username, except: string) {
     await admin.goto("/en/admin/entities");
     const form = admin.locator("form", { has: admin.getByRole("button", { name: en.entities.add, exact: true }) });
     for (const [label, name] of [
-      [en.entities.nameFr, "Faculté des essais"],
-      [en.entities.nameAr, "كلية التجارب"],
-      [en.entities.nameEn, "Faculty of Trials"],
+      [en.entities.nameFr, "Établissement d'essai"],
+      [en.entities.nameAr, "مؤسسة تجريبية"],
+      [en.entities.nameEn, "Trial institution"],
     ] as const) {
       await form.getByLabel(label).fill(name);
     }

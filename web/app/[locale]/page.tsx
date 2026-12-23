@@ -48,16 +48,16 @@ function Journey() {
   const t = useTranslations("landing");
   const names = useTranslations("statuses");
   return (
-    <aside className="mx-auto w-full max-w-[36rem] shrink-0 self-end px-3 pt-8 sm:px-8 lg:w-[46%] lg:px-6 xl:px-10">
+    <aside className="mx-auto w-full max-w-[36rem] shrink-0 2xl:max-w-[42rem] self-end px-3 pt-8 sm:px-8 lg:w-[46%] lg:px-6 xl:px-10">
       <Courtyard>
         <h2 className="-mt-6 px-6 pb-5 text-center text-xl">{t("journey")}</h2>
         <ol className="px-5 pb-8 sm:px-6">
           {steps.map((status) => (
             <li
               key={status}
-              className="relative pb-6 before:absolute before:start-3.5 before:top-2 before:-bottom-2 before:w-1.5 before:tile-column before:-translate-x-1/2 before:bg-tile-saffron last:pb-0 last:before:hidden rtl:before:translate-x-1/2 @md:before:start-1/2"
+              className="journey-stop relative pb-6 before:absolute before:start-3.5 before:top-2 before:-bottom-2 before:w-1.5 before:tile-column before:-translate-x-1/2 before:bg-tile-saffron last:pb-0 last:before:hidden rtl:before:translate-x-1/2 @md:before:start-1/2"
             >
-              <div className="journey-stop relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 @md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <div className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 @md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <span className="row-span-2 grid size-7 place-items-center self-start bg-console text-tile-saffron @md:col-start-2 @md:row-start-1">
                   <Star className="size-7" />
                 </span>

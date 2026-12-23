@@ -36,14 +36,12 @@ function Shell({ user, theme, children }: { user?: User; theme: Theme; children:
       </a>
 
       <aside className="console sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-4 overflow-y-auto px-3 py-3 transition-[width] duration-200 lg:flex collapsed:w-16">
-        <div className="carved pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-line" aria-hidden="true" />
         <Link href="/home" className="flex h-10 items-center rounded-md px-1.5" title={t("app.name")}>
           <Brand className="collapsed:[&>span]:sr-only" />
         </Link>
-        <div className="relative grow">{links.length > 0 && <MainNavigation links={links} />}</div>
-        <div className="relative">
-          <SidebarToggle />
-        </div>
+        <div>{links.length > 0 && <MainNavigation links={links} />}</div>
+        <div className="carved -mx-3 grow bg-line" aria-hidden="true" />
+        <SidebarToggle />
       </aside>
 
       <div className="flex min-h-dvh min-w-0 grow flex-col">
