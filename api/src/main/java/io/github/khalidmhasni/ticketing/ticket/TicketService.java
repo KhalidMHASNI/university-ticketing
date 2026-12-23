@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
@@ -94,7 +95,33 @@ class TicketService {
         return get(caller, number);
     }
 
+    @Transactional
+    TicketDetail setClassification(Caller caller, long number, Classification change) {
+        var ticket = lockVisible(caller, number);
+        rejectIfClosed(ticket);
+        // shortcut: change.version() is not checked yet, do it as soon as tickets have a version.
+        var newCategory = change.category() != ticket.category();
+        var newPriority = change.priority() != ticket.priority();
+        if (newCategory || newPriority) {
+            tickets.setClassification(number, change.category(), change.priority());
+        }
+        if (newCategory) {
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.CATEGORY,
+                    ticket.category().name(), change.category().name());
+        }
+        if (newPriority) {
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.PRIORITY,
+                    ticket.priority().name(), change.priority().name());
+        }
+        return get(caller, number);
+    }
+
     private void changeStatus(Caller caller, Ticket ticket, Status status) {
+        if (ticket.status() == Status.WAITING) {
+            tickets.addWaitingTime(ticket.number());
+        } else if (ticket.status() == Status.RESOLVED && status == Status.IN_PROGRESS) {
+            tickets.restartPeriod(ticket.number());
+        }
         tickets.setStatus(ticket.number(), status);
         tickets.addHistory(ticket.number(), caller.id(), HistoryEntry.Type.STATUS,
                 ticket.status().name(), status.name());

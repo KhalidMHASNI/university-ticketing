@@ -22,6 +22,7 @@ class TicketRepository {
 
     private static final String SELECT_TICKET = """
             SELECT t.number, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
+                   t.due_at, t.resolved_at, t.status IN ('NEW', 'IN_PROGRESS') AND t.due_at < now() AS overdue,
                    t.entity_id, e.name_fr, e.name_ar, e.name_en,
                    t.requester_id, requester.name AS requester_name,
                    t.assignee_id, assignee.name AS assignee_name
@@ -102,8 +103,9 @@ class TicketRepository {
     /** Opens the ticket for the requester's entity; empty if they have none. */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description)
-                        SELECT entity_id, id, :category, :priority, :subject, :description
+                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                        SELECT entity_id, id, :category, :priority, :subject, :description,
+                               now() + (SELECT make_interval(hours => hours) FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
                         """)
@@ -125,9 +127,56 @@ class TicketRepository {
     }
 
     void setStatus(long number, Status status) {
-        jdbc.sql("UPDATE ticket SET status = :status, updated_at = clock_timestamp() WHERE number = :number")
+        jdbc.sql("""
+                        UPDATE ticket
+                        SET status = :status, updated_at = clock.now,
+                            waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
+                            resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
+                        FROM (SELECT clock_timestamp() AS now) AS clock
+                        WHERE number = :number
+                        """)
                 .param("number", number)
                 .param("status", status.name())
+                .update();
+    }
+
+    /** To be called before the status changes. In seconds, because a day is not always 24 hours for PostgreSQL. */
+    void addWaitingTime(long number) {
+        jdbc.sql("""
+                        UPDATE ticket SET due_from = due_from + waited, due_at = due_at + waited
+                        FROM (
+                            SELECT make_interval(secs => extract(epoch FROM clock_timestamp() - waiting_since)) AS waited
+                            FROM ticket WHERE number = :number AND waiting_since IS NOT NULL
+                        ) AS pause
+                        WHERE number = :number
+                        """)
+                .param("number", number)
+                .update();
+    }
+
+    void restartPeriod(long number) {
+        jdbc.sql("""
+                        UPDATE ticket t SET due_from = clock.now, due_at = clock.now + make_interval(hours => sla.hours)
+                        FROM (SELECT clock_timestamp() AS now) AS clock, sla
+                        WHERE t.number = :number AND sla.priority = t.priority
+                        """)
+                .param("number", number)
+                .update();
+    }
+
+    /** Only a new priority changes the due date. */
+    void setClassification(long number, Category category, Priority priority) {
+        jdbc.sql("""
+                        UPDATE ticket t
+                        SET category = :category, priority = :priority, updated_at = clock_timestamp(),
+                            due_at = CASE WHEN t.priority = :priority THEN t.due_at
+                                          ELSE t.due_from + make_interval(hours => sla.hours) END
+                        FROM sla
+                        WHERE t.number = :number AND sla.priority = :priority
+                        """)
+                .param("number", number)
+                .param("category", category.name())
+                .param("priority", priority.name())
                 .update();
     }
 
@@ -175,7 +224,8 @@ class TicketRepository {
         return new Ticket(row.getLong("number"), entity, Category.valueOf(row.getString("category")),
                 Priority.valueOf(row.getString("priority")), Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
-                toTime(row, "created_at"), toTime(row, "updated_at"));
+                toTime(row, "created_at"), toTime(row, "updated_at"),
+                toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"));
     }
 
     /** Reads the columns [prefix]_id and [prefix]_name. */

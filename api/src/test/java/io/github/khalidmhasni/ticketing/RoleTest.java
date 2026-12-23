@@ -42,6 +42,9 @@ class RoleTest extends ApiTest {
             "POST, /api/articles,               admin",
             "PUT,  /api/articles/{id},          admin",
             "DELETE, /api/articles/{id},        admin",
+            "PUT,  /api/tickets/0/classification, agent admin",
+            "GET,  /api/settings/sla,           agent admin",
+            "PUT,  /api/settings/sla,           admin",
     })
     void endpointIsOpenToTheseRolesOnly(String method, String path, String allowed) {
         for (var role : List.of("requester", "agent", "admin", "offline_access")) {

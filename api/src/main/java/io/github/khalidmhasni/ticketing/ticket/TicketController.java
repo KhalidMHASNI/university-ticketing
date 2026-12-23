@@ -71,6 +71,12 @@ class TicketController {
         return tickets.setAssignee(caller(token), number, assignment.assigneeId());
     }
 
+    @PutMapping("/{number}/classification")
+    TicketDetail setClassification(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody Classification classification) {
+        return tickets.setClassification(caller(token), number, classification);
+    }
+
     private Caller caller(Jwt token) {
         var profile = users.find(UUID.fromString(token.getSubject())).orElseThrow();
         var entity = profile.entity();
@@ -92,6 +98,10 @@ class TicketController {
     }
 
     record StatusChange(@NotNull Status status) {
+    }
+
+    /** The version may be null. */
+    record Classification(@NotNull Category category, @NotNull Priority priority, Integer version) {
     }
 
     /** Null unassigns, so a forgotten field must be an error and not a null. */
