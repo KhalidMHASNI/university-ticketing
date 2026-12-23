@@ -19,7 +19,7 @@ API
 - [ ] B1 Search, filters, sorting, CSV export, versions against conflicting changes
 - [ ] B2 Attachments and ratings
 - [x] B3 Due dates, classification, statistics
-- [ ] B4 Notifications and overdue alerts
+- [x] B4 Notifications and overdue alerts
 - [x] B5 Ready-made replies, announcements, help articles
 - [ ] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
 

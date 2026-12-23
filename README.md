@@ -29,6 +29,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening | API |
 | Classification | Agents correct the category and the priority; the history shows it | API |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
+| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
 
 ## How it works
 
