@@ -59,6 +59,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     number: 7,
     version: 0,
     entity,
+    service: null,
     category: "OTHER",
     priority: "LOW",
     status,
@@ -186,4 +187,10 @@ test("the person who opened the ticket rates it once it is resolved, others only
   expect(html).toContain(messages.rating.scores[2]);
   expect(html).toContain("slow");
   expect(html).not.toContain('name="score"');
+});
+
+test("the service is on the ticket, also one that is no longer offered", async () => {
+  const service = { id: "s", nameFr: "f", nameAr: "a", nameEn: "Old service", icon: "OTHER" as const };
+  const html = await renderPage(agent, "CLOSED", [], { service });
+  expect(html).toContain("Old service");
 });

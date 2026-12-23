@@ -5,6 +5,7 @@ import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, FormDetails, SelectField, SubmitButton, TextField } from "@/components/form";
 import { MessageList } from "@/components/message-list";
+import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
 import { JourneyLine } from "@/components/ticket/journey-line";
 import { RatingField } from "@/components/ticket/rating-field";
@@ -23,6 +24,7 @@ import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
 import { formatNumber } from "@/lib/format";
+import { inLanguage } from "@/lib/languages";
 import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
@@ -157,6 +159,15 @@ export default async function TicketPage(props: Props) {
                   )}
                 </dd>
               </div>
+              {ticket.service && (
+                <div className="col-span-2">
+                  <dt>{t("serviceChoice.service")}</dt>
+                  <dd className="mt-1 flex items-center gap-2.5">
+                    <ServiceIcon icon={ticket.service.icon} className="size-8" />
+                    <span className="min-w-0 font-medium">{inLanguage(ticket.service, "name", locale)}</span>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{t("tickets.category")}</dt>
                 <dd>{t(`categories.${ticket.category}`)}</dd>
