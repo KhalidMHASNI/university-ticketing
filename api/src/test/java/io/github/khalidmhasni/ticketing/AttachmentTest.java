@@ -25,6 +25,7 @@ import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -49,6 +50,8 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 import static org.springframework.http.HttpStatus.UNSUPPORTED_MEDIA_TYPE;
 
 /** Attachments and ratings. Each test has its own entity and ticket. */
+// Seconds. The client would wait forever for the rest of a download that is too short.
+@Timeout(60)
 class AttachmentTest extends ApiTest {
 
     private static final int MEGABYTE = 1024 * 1024;
