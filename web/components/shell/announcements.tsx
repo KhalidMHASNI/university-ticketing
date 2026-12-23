@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Notice } from "@/components/ui/notice";
 import type { Announcement } from "@/lib/api";
 
-const tones = { INFO: "info", WARNING: "warning", OUTAGE: "danger" } as const;
+export const tones = { INFO: "info", WARNING: "warning", OUTAGE: "danger" } as const;
 
 /** What an administrator has to tell everyone, above every page. */
 export function Announcements({ announcements }: { announcements: Announcement[] }) {

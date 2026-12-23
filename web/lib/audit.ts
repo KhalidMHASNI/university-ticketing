@@ -1,0 +1,27 @@
+import type { AuditEntry } from "./api";
+
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
+
+// Each one has a sentence under `audit.sentences` in the message files
+const routes = {
+  "POST /api/entities": "entityAdded",
+  "PUT /api/entities/{id}": "entityChanged",
+  "PUT /api/users/{id}/entity": "userAttached",
+  "POST /api/templates": "templateAdded",
+  "PUT /api/templates/{id}": "templateChanged",
+  "DELETE /api/templates/{id}": "templateDeleted",
+  "POST /api/announcements": "announcementAdded",
+  "PUT /api/announcements/{id}": "announcementChanged",
+  "DELETE /api/announcements/{id}": "announcementDeleted",
+  "POST /api/articles": "articleAdded",
+  "PUT /api/articles/{id}": "articleChanged",
+  "DELETE /api/articles/{id}": "articleDeleted",
+  "PUT /api/settings/sla": "slaChanged",
+} as const;
+
+/** What an entry of the log says, and the id of what it is about. Null for a route this version does not know. */
+export function describeAudit({ method, path }: Pick<AuditEntry, "method" | "path">) {
+  const id = UUID.exec(path)?.[0];
+  const route = `${method} ${path.replace(UUID, "{id}")}`;
+  return route in routes ? { sentence: routes[route as keyof typeof routes], id } : null;
+}
