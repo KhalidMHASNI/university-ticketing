@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import Form from "next/form";
 import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { NoEntityNotice } from "@/components/no-entity-notice";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Due } from "@/components/ui/due";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { LinkPending } from "@/components/ui/link-pending";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
-import { api, type Entity, getMe, type TicketPage } from "@/lib/api";
-import { statusValues } from "@/lib/api-schema";
+import { api, type Entity, getMe, type Person, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
-import { parseTicketQuery, ticketsApiPath, ticketsHref } from "@/lib/ticket-query";
+import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
+import { SortMenu, Toolbar } from "./toolbar";
+
+/** What the API puts in one file */
+const EXPORT_ROWS = 10_000;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("tickets");
@@ -29,8 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TicketsPage({ searchParams }: PageProps<"/[locale]/tickets">) {
-  const query = parseTicketQuery(await searchParams);
-  if (!query) notFound();
+  const params = await searchParams;
+  const parsed = parseTicketQuery(params);
+  if (!parsed) notFound();
   const me = await getMe();
   if (!me.ok) return <FailureMessage failure={me.failure} />;
 
@@ -46,120 +50,126 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
     );
   }
 
-  const [tickets, entities] = await Promise.all([
+  const query = forRequester(parsed, isRequester);
+  const [tickets, entities, agents] = await Promise.all([
     api<TicketPage>(ticketsApiPath(query)),
     // Requesters have nothing to choose: they only see their own entity
-    isRequester ? { ok: true as const, data: [] } : api<Entity[]>("/api/entities"),
+    isRequester ? null : api<Entity[]>("/api/entities"),
+    isRequester ? null : api<Person[]>("/api/agents"),
   ]);
   if (!tickets.ok) return <FailureMessage failure={tickets.failure} />;
-  if (!entities.ok) return <FailureMessage failure={entities.failure} />;
 
   const { items, totalItems, totalPages } = tickets.data;
-  const filtered = Boolean(query.status || (query.entityId && !isRequester));
+  const extra = extraFilters(query, isRequester);
+  const { view } = ticketViews(query, isRequester).find(({ current }) => current)!;
   return (
     <>
       <PageHeader
         title={t("tickets.title")}
         actions={
-          isRequester && (
+          isRequester ? (
             <ButtonLink href="/tickets/new" variant="primary" icon="plus">
               {t("nav.newTicket")}
             </ButtonLink>
+          ) : (
+            totalItems > 0 && (
+              // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
+              <a href={`/${locale}${ticketsHref({ ...query, page: 1 }, "/tickets/export")}`} className="button-secondary">
+                <Icon name="download" />
+                {t("ticketList.export")}
+              </a>
+            )
           )
         }
       />
 
-      <Form action={`/${locale}/tickets`} role="search" aria-label={t("tickets.filters")} className="mb-4 flex flex-wrap items-end gap-3">
-        <Select name="status" label={t("tickets.status")} defaultValue={query.status}>
-          <option value="">{t("tickets.all")}</option>
-          {statusValues.map((status) => (
-            <option key={status} value={status}>
-              {t(`statuses.${status}`)}
-            </option>
-          ))}
-        </Select>
-        {!isRequester && (
-          <Select name="entityId" label={t("tickets.entity")} defaultValue={query.entityId}>
-            <option value="">{t("tickets.allEntities")}</option>
-            {entities.data.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entityName(entity, locale)}
-              </option>
-            ))}
-          </Select>
-        )}
-        <button className="button-secondary">
-          <Icon name="filter" />
-          {t("tickets.filter")}
-        </button>
-        {filtered && (
-          <ButtonLink href="/tickets" variant="quiet" icon="close">
-            {t("tickets.clear")}
-          </ButtonLink>
-        )}
-      </Form>
+      {params.export === "failed" && (
+        <Notice tone="danger" role="alert" title={t("ticketList.exportFailed")} className="mb-4">
+          {t("ticketList.exportFailedText")}
+        </Notice>
+      )}
+      <Toolbar
+        query={query}
+        user={me.data}
+        // Without the names one can still search and sort
+        entities={entities?.ok ? entities.data : []}
+        agents={agents?.ok ? agents.data : []}
+      />
 
-      {/* One element in every case, so that a screen reader says what a filter found */}
-      <p role="status" className="mb-2 text-sm text-muted">
-        {items.length > 0
-          ? t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })
-          : totalItems > 0
-            ? t("tickets.beyond")
-            : t(filtered ? "tickets.noMatch" : isRequester ? "tickets.noneYet" : "tickets.none")}
-      </p>
+      <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
+        {/* One element in every case, so that a screen reader says what a filter found */}
+        <p role="status" className="text-sm text-muted">
+          {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
+          {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
+        </p>
+        {totalItems > 1 && <SortMenu query={query} />}
+      </div>
       <Panel flush>
-        {items.length === 0 ? (
-          <EmptyState icon={filtered ? "search" : "ticket"} title={t(filtered ? "tickets.noMatch" : "tickets.none")}>
-            {totalItems > 0 && (
-              <ButtonLink href={ticketsHref({ ...query, page: 1 })}>{t("tickets.firstPage")}</ButtonLink>
-            )}
-          </EmptyState>
-        ) : (
+        {items.length > 0 ? (
           <Table
             columns={[
-              { label: t("tickets.number"), className: "w-20" },
+              // The subject comes first, so the others are few and share a cell
               { label: t("tickets.subject") },
-              { label: t("tickets.status"), className: "w-60" },
-              { label: t("tickets.priority"), className: "w-28" },
-              ...(isRequester ? [] : [{ label: t("tickets.entity"), className: "w-48" }]),
-              { label: t("tickets.assignee"), className: "w-44" },
-              { label: t("tickets.updated"), className: "w-36" },
+              { label: t("ticketList.statusAndPriority"), className: "w-56 @4xl:w-60 @6xl:w-88" },
+              { label: t("ticketList.due"), className: "w-40 @6xl:w-52" },
+              { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
             ]}
           >
             {items.map((ticket) => (
               <Row key={ticket.number}>
-                <Cell label={t("tickets.number")} className="text-muted">
-                  {ticket.number}
-                </Cell>
                 <Cell wide>
-                  <Link href={`/tickets/${ticket.number}`} className="font-semibold hover:text-accent hover:underline">
+                  {/* Prefetching would ask the API for every ticket in the list */}
+                  <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold hover:text-accent hover:underline">
                     <bdi>{ticket.subject}</bdi>
                     <LinkPending />
                   </Link>
+                  {/* Inline, so that a long name breaks instead of widening the cell */}
+                  <p className="mt-0.5 text-sm text-muted">
+                    <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
+                    <span className="me-3">{isRequester ? t(`categories.${ticket.category}`) : <bdi>{entityName(ticket.entity, locale)}</bdi>}</span>{" "}
+                    <span>
+                      {t("ticketList.updated")} <Time value={ticket.updatedAt} />
+                    </span>
+                  </p>
                 </Cell>
                 <Cell>
-                  <StatusBadge status={ticket.status} />
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <StatusBadge status={ticket.status} />
+                    <PriorityBadge priority={ticket.priority} />
+                  </span>
                 </Cell>
                 <Cell>
-                  <PriorityBadge priority={ticket.priority} />
+                  <Due ticket={ticket} />
                 </Cell>
-                {!isRequester && <Cell label={t("tickets.entity")}>{entityName(ticket.entity, locale)}</Cell>}
                 <Cell label={t("tickets.assignee")}>
                   {ticket.assignee ? (
-                    <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex max-w-full items-center gap-2">
                       <Avatar name={ticket.assignee.name} className="size-6 text-xs" />
-                      <bdi>{ticket.assignee.name}</bdi>
+                      <bdi className="min-w-0">{ticket.assignee.name}</bdi>
                     </span>
                   ) : (
                     <span className="text-muted">{t("tickets.nobody")}</span>
                   )}
                 </Cell>
-                <Cell label={t("tickets.updated")} className="text-muted">
-                  <Time value={ticket.updatedAt} />
-                </Cell>
               </Row>
             ))}
           </Table>
+        ) : totalItems > 0 ? (
+          <EmptyState title={t("tickets.beyond")}>
+            <ButtonLink href={ticketsHref({ ...query, page: 1 })}>{t("tickets.firstPage")}</ButtonLink>
+          </EmptyState>
+        ) : extra.length > 0 ? (
+          <EmptyState icon="search" title={t("tickets.noMatch")} text={t("ticketList.noMatchText")}>
+            <ButtonLink href={ticketsHref({ ...query, ...Object.fromEntries(extra.map((name) => [name, undefined])), page: 1 })}>
+              {t("tickets.clear")}
+            </ButtonLink>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={view === "overdue" || view === "unassigned" || view === "waitingForMe" ? "check" : "ticket"}
+            title={t(`ticketList.empty.${view}.title`)}
+            text={t(`ticketList.empty.${view}.text`)}
+          />
         )}
       </Panel>
       <Pagination page={query.page} totalPages={totalPages} href={(page) => ticketsHref({ ...query, page })} />
