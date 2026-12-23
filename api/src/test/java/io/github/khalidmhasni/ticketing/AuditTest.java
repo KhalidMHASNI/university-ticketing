@@ -3,6 +3,8 @@ package io.github.khalidmhasni.ticketing;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,6 +45,25 @@ class AuditTest extends ApiTest {
                 .jsonPath("$.page").isEqualTo(0);
         get("/api/audit?page=100000", admin).expectStatus().isOk().expectBody().jsonPath("$.items").isEmpty();
         expectProblem(get("/api/audit?page=-1", admin), BAD_REQUEST);
+    }
+
+    /** Nothing in these features asks for it: the rules in SecurityConfig decide. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            POST | /api/templates     | {"title": "t", "body": "b"}
+            POST | /api/announcements | {"level": "INFO", "textFr": "a", "textAr": "a", "textEn": "a", "startsAt": "2020-01-01T00:00:00Z", "endsAt": "2020-01-02T00:00:00Z"}
+            POST | /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
+            PUT  | /api/settings/sla  | {"URGENT": 4, "HIGH": 24, "NORMAL": 72, "LOW": 168}
+            """)
+    void changesOfEveryFeatureAreRecorded(String method, String path, String body) {
+        var before = countEntries();
+
+        (method.equals("POST") ? post(path, admin(), body) : put(path, admin(), body)).expectStatus().is2xxSuccessful();
+
+        assertThat(countEntries()).isEqualTo(before + 1);
+        get("/api/audit", admin()).expectBody()
+                .jsonPath("$.items[0].method").isEqualTo(method)
+                .jsonPath("$.items[0].path").isEqualTo(path);
     }
 
     @Test
