@@ -24,7 +24,7 @@ const user = (role: User["role"], entity: Entity | null = null): User => ({ id: 
 function ticket(number: number, status: Status, dueAt = "2026-12-24T10:00:00Z"): Ticket {
   const at = "2026-12-01T10:00:00Z";
   return {
-    number, status, dueAt, entity, version: 0, category: "OTHER", priority: "LOW", subject: `Ticket ${number}`,
+    number, status, dueAt, entity, service: null, version: 0, category: "OTHER", priority: "LOW", subject: `Ticket ${number}`,
     requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, overdue: false, resolvedAt: null,
   };
 }

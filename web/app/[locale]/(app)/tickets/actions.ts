@@ -1,6 +1,6 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api, type Status, type TicketDetail } from "@/lib/api";
@@ -19,16 +19,20 @@ export async function createTicket(previous: FormState, form: FormData): Promise
 
 /** Stays on the page, which still has files to send to the new ticket. */
 export async function openTicket(previous: FormState, form: FormData): Promise<FormState> {
-  const { values, errors, valid } = readForm(form, {
-    category: categoryValues,
-    priority: priorityValues,
-    subject: 150,
-    description: TEXT_LENGTH,
-  });
+  const { values, errors, valid } = readForm(
+    form,
+    { serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH },
+    ["serviceId"],
+  );
   const attempt = previous.attempt + 1;
   if (!valid) return { attempt, errors, values };
-  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: values });
-  if (!result.ok) return { attempt, failure: result.failure, errors: {}, values };
+  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, serviceId: values.serviceId || null } });
+  if (!result.ok) {
+    // The rest was checked above, so it is the service that is no longer offered
+    const gone = result.failure === "invalid" && values.serviceId !== "";
+    const t = await getTranslations("serviceChoice");
+    return { attempt, failure: result.failure, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
+  }
   return { attempt, created: result.data.number, errors: {}, values };
 }
 

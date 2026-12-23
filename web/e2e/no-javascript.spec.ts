@@ -10,6 +10,7 @@ test("without JavaScript: sign in, open a ticket, reply, sign out", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.tickets.title);
 
   await page.goto("/en/tickets/new");
+  await page.getByRole("link", { name: en.serviceChoice.other }).click();
   const subject = `e2e without JavaScript ${Date.now()}`;
   await page.getByLabel(en.tickets.subject).fill(subject);
   await page.getByRole("button", { name: en.newTicket.submit }).click();
