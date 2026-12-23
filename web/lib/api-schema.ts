@@ -285,7 +285,7 @@ export interface paths {
         put?: never;
         /**
          * Add a file. An internal file is for agents and admins only (403 for a requester).
-         * @description At most 10 MB per file (413) and 20 files per ticket (409). PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
+         * @description At most 10 MB per file (413) and 20 files per ticket (409), public and internal files counted apart. PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
          *     The type is decided from the content, not from the name or the header (415). A CLOSED ticket takes no files (409).
          */
         post: operations["addAttachment"];
@@ -478,6 +478,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The catalogue of what can be asked for, by position, then French name. Active services only; an admin may add all=true. */
+        get: operations["listServices"];
+        put?: never;
+        /** Admin only. */
+        post: operations["createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin only. A service is never deleted, because tickets refer to it; active=false takes it out of the catalogue. */
+        put: operations["updateService"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/articles": {
         parameters: {
             query?: never;
@@ -577,6 +614,8 @@ export interface components {
             /** @description Goes up when status, assignee, category or priority change, and only then. */
             version: number;
             entity: components["schemas"]["Entity"];
+            /** @description Null if none was chosen. Stays when the service is no longer active, with its present name. */
+            service: components["schemas"]["ServiceSummary"] | null;
             category: components["schemas"]["Category"];
             priority: components["schemas"]["Priority"];
             status: components["schemas"]["Status"];
@@ -798,6 +837,70 @@ export interface components {
              */
             endsAt: string | null;
         };
+        /** @enum {string} */
+        ServiceIcon: "ACCOUNT" | "NETWORK" | "LEARNING" | "RECORDS" | "EXAM" | "VIDEO" | "EQUIPMENT" | "SOFTWARE" | "WEBSITE" | "PRINTING" | "OTHER";
+        ServiceSummary: {
+            /** Format: uuid */
+            id: string;
+            nameFr: string;
+            nameAr: string;
+            nameEn: string;
+            icon: components["schemas"]["ServiceIcon"];
+        };
+        NewService: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionFr: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionAr: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionEn: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintFr: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintAr: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintEn: string;
+            category: components["schemas"]["Category"];
+            priority: components["schemas"]["Priority"];
+            icon: components["schemas"]["ServiceIcon"];
+            /** @description Lowest first. */
+            position: number;
+            active: boolean;
+        };
+        Service: {
+            /** Format: uuid */
+            id: string;
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionFr: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionAr: string;
+            /** @description Not blank. One or two sentences. */
+            descriptionEn: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintFr: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintAr: string;
+            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            hintEn: string;
+            category: components["schemas"]["Category"];
+            priority: components["schemas"]["Priority"];
+            icon: components["schemas"]["ServiceIcon"];
+            /** @description Lowest first. */
+            position: number;
+            active: boolean;
+        };
         NewArticle: {
             category: components["schemas"]["Category"];
             /** @description Not blank. */
@@ -870,10 +973,12 @@ export interface components {
     parameters: {
         id: string;
         number: number;
-        /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+        /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
         q: string;
         priority: components["schemas"]["Priority"];
         category: components["schemas"]["Category"];
+        /** @description Also finds tickets of a service that is no longer active. */
+        serviceId: string;
         /** @description A user id, or me, or none. Ignored for requesters. */
         assignee: string;
         /** @description Only tickets opened by the caller. */
@@ -1070,10 +1175,12 @@ export interface operations {
                 status?: components["schemas"]["Status"];
                 /** @description Ignored for requesters. */
                 entityId?: string;
-                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
                 q?: components["parameters"]["q"];
                 priority?: components["parameters"]["priority"];
                 category?: components["parameters"]["category"];
+                /** @description Also finds tickets of a service that is no longer active. */
+                serviceId?: components["parameters"]["serviceId"];
                 /** @description A user id, or me, or none. Ignored for requesters. */
                 assignee?: components["parameters"]["assignee"];
                 /** @description Only tickets opened by the caller. */
@@ -1114,6 +1221,11 @@ export interface operations {
                 "application/json": {
                     category: components["schemas"]["Category"];
                     priority: components["schemas"]["Priority"];
+                    /**
+                     * Format: uuid
+                     * @description Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count.
+                     */
+                    serviceId?: string | null;
                     /** @description Not blank. */
                     subject: string;
                     /** @description Not blank. */
@@ -1264,10 +1376,12 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["Status"];
                 entityId?: string;
-                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
                 q?: components["parameters"]["q"];
                 priority?: components["parameters"]["priority"];
                 category?: components["parameters"]["category"];
+                /** @description Also finds tickets of a service that is no longer active. */
+                serviceId?: components["parameters"]["serviceId"];
                 /** @description A user id, or me, or none. Ignored for requesters. */
                 assignee?: components["parameters"]["assignee"];
                 overdue?: components["parameters"]["overdue"];
@@ -1772,10 +1886,89 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    listServices: {
+        parameters: {
+            query?: {
+                /** @description Ignored unless admin. */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewService"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewService"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     listArticles: {
         parameters: {
             query?: {
-                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
                 q?: components["parameters"]["q"];
                 category?: components["parameters"]["category"];
             };
@@ -1915,4 +2108,5 @@ export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
+export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];
 export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "PRIORITY"];
