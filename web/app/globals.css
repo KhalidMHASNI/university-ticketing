@@ -139,6 +139,9 @@
     /* Joined letters must not be pulled apart or pushed together */
     &:lang(ar) { letter-spacing: 0; font-weight: 600; }
   }
+  p {
+    @apply text-pretty;
+  }
   ::selection {
     @apply bg-accent text-on-accent;
   }
@@ -304,7 +307,8 @@
 
 /* A place in the bar at the bottom of a phone */
 @utility bottom-link {
-  @apply relative flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-muted transition-colors;
+  @apply relative flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-1 px-0.5 text-xs font-medium text-muted transition-colors;
+  font-stretch: 88%;
   &[aria-current] {
     @apply text-accent;
     &::before {

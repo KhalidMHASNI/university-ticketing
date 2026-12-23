@@ -1,6 +1,6 @@
 /** Give it the size of what will replace it: className="h-4 w-32". */
 export function Skeleton({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`animate-shimmer rounded-sm bg-closed-soft ${className}`} />;
+  return <div aria-hidden="true" className={`animate-shimmer rounded-sm bg-line ${className}`} />;
 }
 
 /** A page that is on its way: a title, a line of controls, rows. */
