@@ -11,8 +11,6 @@ import messages from "@/messages/en.json";
 const { api, page } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>(), page: {} as { me: unknown } }));
 
 vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: page.me }) }));
-// The button to try again in a failure message asks for the router of a running app
-vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async (namespace?: "statistics") => createTranslator({ locale: "en", messages, namespace }),
@@ -136,9 +134,8 @@ test("a requester without an entity is told why and cannot open a ticket", async
 test("the statistics are for the unit, and what cannot be measured is not shown as zero", async () => {
   const open = () => StatsPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({ days: "7" }) });
   answer({ "/api/stats?days=7": stats(4) });
-  const refused = await render(user("REQUESTER", entity), open);
-  expect(refused.html).toContain(messages.failures.forbidden.title);
-  expect(refused.calls).toEqual([]);
+  await expect(render(user("REQUESTER", entity), open)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  expect(api).not.toHaveBeenCalled();
   const { html } = await render(user("AGENT"), open);
   expect(html).toContain(messages.statistics.rating.none);
   expect(html).not.toContain(">0%<");
