@@ -252,6 +252,18 @@ class LinkedTicketTest extends ApiTest {
         whileHolding(() -> jdbc.sql("UPDATE calendar SET version = version").update(), "relation", request, low, main);
     }
 
+    /** Or a ticket linked meanwhile would be locked last, whatever its number. */
+    @ParameterizedTest
+    @ValueSource(strings = {"link", "resolve"})
+    void linksAreKeptBeforeAnyTicketIsLocked(String operation) {
+        var low = create(requester);
+        var main = create(other);
+        var request = prepare(operation, main, low);
+
+        whileHolding(() -> jdbc.sql("SELECT pg_advisory_xact_lock(?)").param(main)
+                .query((row, rowNumber) -> true).single(), "advisory", request, low, main);
+    }
+
     /** One level only, also when two agents link two tickets to each other at the same moment. */
     @RepeatedTest(10)
     void twoTicketsCannotBecomeEachOthersMainTicket() {
