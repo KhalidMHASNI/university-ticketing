@@ -1,8 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { showChanges } from "@/app/[locale]/(app)/tickets/actions";
 import { Notice } from "@/components/ui/notice";
 import { formatNumber } from "@/lib/format";
 import { FilePicker, useFiles } from "./file-picker";
@@ -20,8 +20,6 @@ interface UploadFormProps {
 export function UploadForm({ number, room, internal, active }: UploadFormProps) {
   const t = useTranslations("files");
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
   const { files, ready, add, remove, send } = useFiles(room);
   const [isBusy, setBusy] = useState(false);
   const [sent, setSent] = useState<number>();
@@ -38,9 +36,10 @@ export function UploadForm({ number, room, internal, active }: UploadFormProps) 
     setSent(undefined);
     setSent(await send(number, internal));
     setBusy(false);
-    // Also takes away the outcome of an earlier try from the address
-    router.replace(pathname, { scroll: false });
-    router.refresh();
+    // Takes the outcome of an earlier try out of the address
+    window.history.replaceState(null, "", window.location.pathname);
+    // Not router.refresh(): without a connection it loads the page anew, and what was typed in it is gone
+    await showChanges().catch(() => {});
   }
 
   if (!active && files.length === 0) return null;
