@@ -7,9 +7,10 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Menu } from "@/components/ui/menu";
 import { Tabs } from "@/components/ui/tabs";
 import { Link } from "@/i18n/navigation";
-import type { Entity, Person, User } from "@/lib/api";
+import type { Entity, Person, Ticket, User } from "@/lib/api";
 import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
+import { inLanguage } from "@/lib/languages";
 import {
   extraFilters,
   sortValues,
@@ -19,17 +20,20 @@ import {
   ticketViews,
 } from "@/lib/ticket-query";
 
+type Service = NonNullable<Ticket["service"]>;
+
 interface ToolbarProps {
   query: TicketQuery;
   user: User;
   entities: Entity[];
   agents: Person[];
+  services: Service[];
   /** On the board the columns are the status */
   path?: "/tickets" | "/board";
 }
 
 /** Views, search, filters. Everything is a link or a form that changes the address, so all of it works without JavaScript. */
-export function Toolbar({ query, user, entities, agents, path = "/tickets" }: ToolbarProps) {
+export function Toolbar({ query, user, entities, agents, services, path = "/tickets" }: ToolbarProps) {
   const t = useTranslations();
   const locale = useLocale();
   const isRequester = user.role === "REQUESTER";
@@ -43,6 +47,7 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
     ...agents.filter(({ id }) => id !== user.id).map(({ id, name }) => ({ value: id, label: name })),
   ];
   const places = entities.map((entity) => ({ value: entity.id, label: entityName(entity, locale) }));
+  const catalogue = services.map((service) => ({ value: service.id, label: inLanguage(service, "name", locale) }));
   const nameOf = (options: { value: string; label: string }[], value?: string) =>
     options.find((option) => option.value === value)?.label ?? t("ticketList.unknown");
 
@@ -51,6 +56,7 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
     status: () => ({ label: t("tickets.status"), value: t(`statuses.${query.status!}`) }),
     priority: () => ({ label: t("tickets.priority"), value: t(`priorities.${query.priority!}`) }),
     category: () => ({ label: t("tickets.category"), value: t(`categories.${query.category!}`) }),
+    serviceId: () => ({ label: t("serviceChoice.service"), value: nameOf(catalogue, query.serviceId) }),
     entityId: () => ({ label: t("tickets.entity"), value: nameOf(places, query.entityId) }),
     assignee: () => ({ label: t("tickets.assignee"), value: nameOf(people, query.assignee) }),
     mine: () => ({ label: t("ticketList.views.mine") }),
@@ -93,6 +99,7 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
           )}
           <Choice label={t("tickets.priority")} name="priority" query={query} href={href} options={priorityValues.toReversed().map((value) => ({ value, label: t(`priorities.${value}`) }))} />
           <Choice label={t("tickets.category")} name="category" query={query} href={href} options={categoryValues.map((value) => ({ value, label: t(`categories.${value}`) }))} />
+          <Choice label={t("serviceChoice.service")} name="serviceId" query={query} href={href} options={catalogue} />
           {!isRequester && (
             <>
               <Choice label={t("tickets.entity")} name="entityId" query={query} href={href} options={places} />
@@ -150,6 +157,12 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
   );
 }
 
+/** The active services, and the one of the filter if it is no longer active: a ticket that was found knows its name. */
+export function servicesWith(active: Service[], tickets: Ticket[], { serviceId }: TicketQuery): Service[] {
+  const old = active.every(({ id }) => id !== serviceId) && tickets.find(({ service }) => service?.id === serviceId)?.service;
+  return old ? [...active, old] : active;
+}
+
 export function SortMenu({ query }: { query: TicketQuery }) {
   const t = useTranslations("ticketList");
   const { sort: current = "UPDATED" } = query;
@@ -168,7 +181,7 @@ export function SortMenu({ query }: { query: TicketQuery }) {
 
 interface ChoiceProps {
   label: string;
-  name: "status" | "priority" | "category" | "entityId" | "assignee";
+  name: "status" | "priority" | "category" | "serviceId" | "entityId" | "assignee";
   query: TicketQuery;
   href: (changes: Partial<TicketQuery>) => string;
   options: { value: string; label: string }[];

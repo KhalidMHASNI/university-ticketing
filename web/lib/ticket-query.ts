@@ -10,6 +10,8 @@ export interface TicketFilters {
   status?: Status;
   priority?: Priority;
   category?: Ticket["category"];
+  /** Also one that is no longer offered */
+  serviceId?: string;
   entityId?: string;
   /** A user id, "me" or "none" */
   assignee?: string;
@@ -34,6 +36,7 @@ const rules: Record<Exclude<keyof TicketQuery, "q">, (value: string) => boolean>
   status: isOneOf(statusValues),
   priority: isOneOf(priorityValues),
   category: isOneOf(categoryValues),
+  serviceId: isUuid,
   entityId: isUuid,
   assignee: (value) => value === "me" || value === "none" || isUuid(value),
   mine: isTrue,
@@ -125,7 +128,7 @@ function currentView(query: TicketQuery, isRequester: boolean): View {
   return matching.toSorted(([, a], [, b]) => size(b) - size(a))[0]![0];
 }
 
-const filterNames = ["q", "status", "priority", "category", "entityId", "assignee", "mine", "overdue"] as const;
+const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue"] as const;
 
 /** The filters on top of the current view: each one can be taken away. */
 export function extraFilters(query: TicketQuery, isRequester: boolean): (keyof TicketFilters)[] {
