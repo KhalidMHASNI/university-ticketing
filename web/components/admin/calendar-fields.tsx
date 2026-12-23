@@ -99,7 +99,7 @@ function Week({ schedule, prefix = "" }: { schedule: WorkingHours[]; prefix?: st
                 const hours = hoursOf(day)[slot];
                 const n = String(slot + 1);
                 return (
-                  <div key={slot} className="flex items-end gap-2">
+                  <div key={slot} className="flex items-end gap-1 sm:gap-2">
                     <div className="w-32 sm:w-36">
                       <TextField {...time} name={`${prefix}${day}.${slot}.opens`} label={t("opens", { n })} value={hours?.opens} />
                     </div>
