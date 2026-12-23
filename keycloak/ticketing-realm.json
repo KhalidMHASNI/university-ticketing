@@ -2,6 +2,7 @@
   "realm": "ticketing",
   "enabled": true,
   "displayName": "Tickets - Pôle de digitalisation",
+  "loginTheme": "ticketing",
   "registrationAllowed": false,
   "bruteForceProtected": true,
   "revokeRefreshToken": false,
