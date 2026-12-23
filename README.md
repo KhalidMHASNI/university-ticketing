@@ -33,6 +33,8 @@ Released one feature at a time. "API" means that the pages follow later.
 | Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |
 | Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | API |
+| Audit log | Who changed what through admin-only operations; the database refuses to alter it | API |
+| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics | API |
 
 ## How it works
 

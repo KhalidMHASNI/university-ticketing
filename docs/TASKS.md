@@ -21,7 +21,7 @@ API
 - [x] B3 Due dates, classification, statistics
 - [x] B4 Notifications and overdue alerts
 - [x] B5 Ready-made replies, announcements, help articles
-- [ ] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
+- [x] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
 
 Web
 
