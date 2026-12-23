@@ -133,7 +133,7 @@ export default async function TicketPage(props: Props) {
                 </fieldset>
               )}
             </ActionForm>
-            <dl className="fields grid-cols-2 border-t border-line pt-5">
+            <dl className="fields grid-cols-2 border-t sm:max-lg:grid-cols-4 border-line pt-5">
               <div className="col-span-2">
                 <dt>{t("tickets.requester")}</dt>
                 <dd className="mt-1 flex items-center gap-2.5">

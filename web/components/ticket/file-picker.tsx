@@ -90,7 +90,8 @@ export function FilePicker({ files, add, remove, name, internal, disabled }: Fil
           name={name}
           accept={acceptedFiles}
           multiple={hasScript}
-          required
+          // With JavaScript the chosen files are in the list below and the field is empty again
+          required={!hasScript}
           disabled={disabled}
           aria-describedby={`${id}-limits`}
           onChange={(event) => {
