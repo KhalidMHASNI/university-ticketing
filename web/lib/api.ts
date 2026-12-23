@@ -43,7 +43,10 @@ const failures = {
 /** Each one has a message under `failures` in the message files. */
 export type Failure = (typeof failures)[keyof typeof failures] | "unavailable";
 
-export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure };
+/** A ticket that is in the way of linking several, and why. */
+export type Refusal = Schemas["LinkProblem"]["refused"][number];
+
+export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; refused?: Refusal[] };
 
 export interface Write {
   method: "POST" | "PUT" | "DELETE";
@@ -71,11 +74,23 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
     if (response.ok) return { ok: true, data: response.status === 204 ? (undefined as T) : await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message
-    console.error(`${call}: ${response.status} ${await response.text()}`);
-    return { ok: false, failure: failures[response.status as keyof typeof failures] ?? "unavailable" };
+    const problem = await response.text();
+    console.error(`${call}: ${response.status} ${problem}`);
+    return { ok: false, failure: failures[response.status as keyof typeof failures] ?? "unavailable", ...refusals(problem) };
   } catch (error) {
     console.error(`${call}:`, error);
     return { ok: false, failure: "unavailable" };
+  }
+}
+
+/** What else the problem says that a page can translate. */
+function refusals(problem: string): { refused?: Refusal[] } {
+  try {
+    const { refused } = JSON.parse(problem);
+    return Array.isArray(refused) ? { refused } : {};
+  } catch {
+    // A proxy in between answers with a page
+    return {};
   }
 }
 

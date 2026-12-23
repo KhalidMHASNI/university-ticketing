@@ -1,5 +1,5 @@
 import { categoryValues, componentsParametersSortValues, priorityValues, statusValues } from "./api-schema";
-import { isUuid } from "./form";
+import { isTicketNumber, isUuid } from "./form";
 import type { Priority, Status, Ticket } from "./api";
 
 export const sortValues = componentsParametersSortValues as readonly Sort[];
@@ -18,6 +18,8 @@ export interface TicketFilters {
   /** Opened by the user */
   mine?: boolean;
   overdue?: boolean;
+  /** Linked to this main ticket */
+  mainNumber?: string;
 }
 
 export interface TicketQuery extends TicketFilters {
@@ -41,6 +43,7 @@ const rules: Record<Exclude<keyof TicketQuery, "q">, (value: string) => boolean>
   assignee: (value) => value === "me" || value === "none" || isUuid(value),
   mine: isTrue,
   overdue: isTrue,
+  mainNumber: isTicketNumber,
   sort: isOneOf(sortValues),
   page: (value) => /^[1-9]\d{0,5}$/.test(value),
 };
@@ -68,7 +71,7 @@ export function parseTicketQuery(params: Record<string, string | string[] | unde
 
 /** Without the filters that the API ignores for this user, so that the page does not claim them. */
 export function forRequester(query: TicketQuery, isRequester: boolean): TicketQuery {
-  return isRequester ? { ...query, entityId: undefined, assignee: undefined } : { ...query, mine: undefined };
+  return isRequester ? { ...query, entityId: undefined, assignee: undefined, mainNumber: undefined } : { ...query, mine: undefined };
 }
 
 function search(values: Record<string, string | number | boolean | undefined>): string {
@@ -128,7 +131,7 @@ function currentView(query: TicketQuery, isRequester: boolean): View {
   return matching.toSorted(([, a], [, b]) => size(b) - size(a))[0]![0];
 }
 
-const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue"] as const;
+const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue", "mainNumber"] as const;
 
 /** The filters on top of the current view: each one can be taken away. */
 export function extraFilters(query: TicketQuery, isRequester: boolean): (keyof TicketFilters)[] {

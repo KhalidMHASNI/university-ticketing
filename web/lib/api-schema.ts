@@ -186,6 +186,12 @@ export interface paths {
          * @description Agent and admin: NEW to IN_PROGRESS; IN_PROGRESS to WAITING or RESOLVED; WAITING to IN_PROGRESS;
          *     RESOLVED to CLOSED or IN_PROGRESS. Requester: RESOLVED to IN_PROGRESS (reopen).
          *     Any other move, including to the current status, is 409.
+         *
+         *     Linked tickets follow their main ticket when it is resolved or closed, in the same transaction: resolving it resolves
+         *     those that are NEW, IN_PROGRESS or WAITING, and closing it closes those that are RESOLVED, or an agent would have to
+         *     close each one of a wide outage. Everyone concerned gets one STATUS notification, however many of their tickets changed.
+         *     They do not follow when the main ticket is reopened: for them the problem may well be solved.
+         *     A linked ticket that is reopened, by its requester or by an agent, is no longer linked: the main ticket did not solve it.
          */
         put: operations["setTicketStatus"];
         post?: never;
@@ -244,10 +250,54 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt from the creation date. */
+        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening. */
         put: operations["setTicketClassification"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/linked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link tickets that report the same wide problem to this main ticket. Agent and admin only.
+         * @description All of them or none. All must be open (NEW, IN_PROGRESS or WAITING), the main ticket too. There is one level only:
+         *     a main ticket is not linked itself, and a ticket that others are linked to cannot be linked.
+         *     Those already linked to this main ticket stay as they are. Neither `version` nor `updatedAt` changes on any ticket,
+         *     because they would tell requesters how many others report the problem.
+         */
+        post: operations["linkTickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take this ticket off its main ticket. Agent and admin only. Changes nothing if it has none. */
+        delete: operations["unlinkTicket"];
         options?: never;
         head?: never;
         patch?: never;
@@ -323,10 +373,86 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hours allowed per priority. Agent and admin. */
+        /** Working hours allowed per priority, see /api/calendar. Agent and admin. */
         get: operations["getSla"];
-        /** Admin only. Applies to tickets created or reclassified afterwards. */
+        /** Admin only. Applies to tickets created, reopened or given another priority afterwards. */
         put: operations["setSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The working time that due dates are counted in. Any role.
+         * @description Days and hours are those of Africa/Casablanca. Do not work out with the browser whether it is working time now:
+         *     its time zone data may be too old for Morocco.
+         *
+         *     The three operations below replace one part of the calendar as a whole and answer the new calendar. `version`
+         *     is the one that was read: if another administrator has changed any part since, the answer is 409 and nothing is
+         *     stored. In the same step the tickets that are not RESOLVED or CLOSED get new due dates.
+         */
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the normal week. Admin only. At least 5 hours a week (400 otherwise). */
+        put: operations["setCalendarSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the periods with other hours. Admin only. Two periods may not share a day (400). */
+        put: operations["setCalendarPeriods"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/days-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the days off. Admin only. */
+        put: operations["setCalendarDaysOff"];
         post?: never;
         delete?: never;
         options?: never;
@@ -631,7 +757,7 @@ export interface components {
             updatedAt: string;
             /**
              * Format: date-time
-             * @description Creation plus the hours for the priority. Time spent WAITING is added when it ends. Reopening starts a new period.
+             * @description Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. Changes with the calendar while the ticket is not RESOLVED or CLOSED.
              */
             dueAt: string;
             /** @description NEW or IN_PROGRESS, and dueAt has passed. */
@@ -641,6 +767,8 @@ export interface components {
              * @description Null again after reopening.
              */
             resolvedAt: string | null;
+            /** @description Linked to a main ticket, or a main ticket itself. This is all that requesters learn about it. */
+            widerProblem: boolean;
         };
         TicketPage: {
             items: components["schemas"]["Ticket"][];
@@ -655,30 +783,58 @@ export interface components {
             allowedStatuses: components["schemas"]["Status"][];
             /** @description Oldest first. Internal notes are left out for requesters. */
             messages: components["schemas"]["Message"][];
-            /** @description Oldest first. */
+            /** @description Oldest first. LINKED and UNLINKED are left out for requesters. */
             history: components["schemas"]["HistoryEntry"][];
             /** @description Oldest first. Internal ones are left out for requesters. */
             attachments: components["schemas"]["Attachment"][];
             rating: components["schemas"]["Rating"] | null;
+            /** @description The ticket this one is linked to. Always null for requesters. */
+            mainTicket: components["schemas"]["LinkedTicket"] | null;
+            /** @description The tickets linked to this one, by number. Always empty for requesters. */
+            linkedTickets: components["schemas"]["LinkedTicket"][];
+        };
+        LinkedTicket: {
+            /** Format: int64 */
+            number: number;
+            subject: string;
+            status: components["schemas"]["Status"];
+            entity: components["schemas"]["Entity"];
+        };
+        LinkProblem: components["schemas"]["Problem"] & {
+            /** @description One entry per ticket that is in the way, by number. The main ticket can be one of them. */
+            refused: {
+                /** Format: int64 */
+                number: number;
+                /**
+                 * @description LINKED_ELSEWHERE for the main ticket means that it is linked itself.
+                 * @enum {string}
+                 */
+                reason: "UNKNOWN" | "SAME_TICKET" | "NOT_OPEN" | "LINKED_ELSEWHERE" | "HAS_LINKED_TICKETS";
+            }[];
         };
         Message: {
             /** Format: int64 */
             id: number;
             author: components["schemas"]["Person"];
+            /** @description The author was an agent or admin when they wrote it, whatever they are now. For messages older than this field it was worked out from what the author did, and may be wrong for someone whose role changed. */
+            fromStaff: boolean;
             body: string;
             internal: boolean;
             /** Format: date-time */
             createdAt: string;
         };
         HistoryEntry: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Counts from 1 within this answer.
+             */
             id: number;
             actor: components["schemas"]["Person"];
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY";
-            /** @description Previous status, or previous assignee's name. */
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED";
+            /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED. */
             from: string | null;
-            /** @description New status, or new assignee's name. */
+            /** @description New status, or new assignee's name, or the main ticket's number for LINKED. */
             to: string | null;
             /** Format: date-time */
             at: string;
@@ -720,6 +876,76 @@ export interface components {
             HIGH: number;
             NORMAL: number;
             LOW: number;
+        };
+        Calendar: {
+            /** @description Goes up with every change of any part. */
+            version: number;
+            schedule: components["schemas"]["Schedule"];
+            /** @description Earliest first. */
+            periods: components["schemas"]["CalendarPeriod"][];
+            /** @description The yearly ones first, in the order of the year, then the others by date. */
+            daysOff: components["schemas"]["DayOff"][];
+        };
+        /** @description By day, then by hour. A day without an entry is not worked; a break makes two entries. Entries of a day may not overlap. */
+        Schedule: components["schemas"]["WorkingHours"][];
+        WorkingHours: {
+            /** @enum {string} */
+            day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** @example 08:30 */
+            opens: string;
+            /**
+             * @description After opens, on the same day.
+             * @example 16:30
+             */
+            closes: string;
+        };
+        /** @description Replaces the normal week from the first to the last day, for example during Ramadan or in summer. */
+        CalendarPeriod: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /**
+             * Format: date
+             * @description From 2000 to 2100.
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Included. Not before startsOn, and at most 366 days in all.
+             */
+            endsOn: string;
+            /** @description Empty when nothing is worked in this period. */
+            schedule: components["schemas"]["Schedule"];
+        };
+        /** @description Religious days depend on the moon: an administrator enters them each year, one entry per day. */
+        DayOff: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+            /**
+             * Format: date
+             * @description From 2000 to 2100. If yearly, only its month and day count.
+             */
+            date: string;
+            yearly: boolean;
+        };
+        NewCalendarSchedule: {
+            version: number;
+            schedule: components["schemas"]["Schedule"];
+        };
+        NewCalendarPeriods: {
+            version: number;
+            periods: components["schemas"]["CalendarPeriod"][];
+        };
+        NewCalendarDaysOff: {
+            version: number;
+            daysOff: components["schemas"]["DayOff"][];
         };
         Count: {
             /** @description Every value of the enum is present, also with 0. */
@@ -768,7 +994,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE once per due date to the assignee, or to all agents and admins if there is none.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
              * @enum {string}
              */
             type: "NEW_TICKET" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
@@ -981,6 +1207,8 @@ export interface components {
         serviceId: string;
         /** @description A user id, or me, or none. Ignored for requesters. */
         assignee: string;
+        /** @description Only tickets linked to this main ticket. Ignored for requesters. */
+        mainNumber: number;
         /** @description Only tickets opened by the caller. */
         mine: boolean;
         overdue: boolean;
@@ -1185,6 +1413,8 @@ export interface operations {
                 assignee?: components["parameters"]["assignee"];
                 /** @description Only tickets opened by the caller. */
                 mine?: components["parameters"]["mine"];
+                /** @description Only tickets linked to this main ticket. Ignored for requesters. */
+                mainNumber?: components["parameters"]["mainNumber"];
                 overdue?: components["parameters"]["overdue"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
@@ -1384,6 +1614,8 @@ export interface operations {
                 serviceId?: components["parameters"]["serviceId"];
                 /** @description A user id, or me, or none. Ignored for requesters. */
                 assignee?: components["parameters"]["assignee"];
+                /** @description Only tickets linked to this main ticket. Ignored for requesters. */
+                mainNumber?: components["parameters"]["mainNumber"];
                 overdue?: components["parameters"]["overdue"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
@@ -1432,6 +1664,71 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    linkTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    numbers: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The main ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description Nothing was linked, for the reasons given. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["LinkProblem"];
+                };
+            };
+        };
+    };
+    unlinkTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket that was linked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
@@ -1597,6 +1894,108 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    setCalendarSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarSchedule"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setCalendarPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarPeriods"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setCalendarDaysOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendarDaysOff"];
+            };
+        };
+        responses: {
+            /** @description The whole calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getStats: {
@@ -2104,7 +2503,9 @@ export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schema
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY"];
+export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED"];
+export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];

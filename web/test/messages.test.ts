@@ -34,7 +34,7 @@ describe.each([["fr", fr], ["ar", ar], ["en", en]] as const)("%s", (locale, mess
         throw error;
       },
     });
-    const values = { name: "x", entity: "x", number: "1", page: "1", total: "2", actor: "x", from: "x", to: "x", when: "x" };
+    const values = { name: "x", entity: "x", number: "1", numbers: "1, 2", page: "1", total: "2", actor: "x", from: "x", to: "x", when: "x" };
     for (const [key] of flatten(messages)) {
       for (const count of [0, 1, 2, 5, 11, 100]) expect(t(key as "tickets.count", { ...values, count, max: count, n: String(count) })).not.toBe("");
     }

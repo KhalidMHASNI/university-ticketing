@@ -77,6 +77,9 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     history: [],
     attachments: [],
     rating: null,
+    widerProblem: false,
+    mainTicket: null,
+    linkedTickets: [],
     ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
@@ -193,4 +196,31 @@ test("the service is on the ticket, also one that is no longer offered", async (
   const service = { id: "s", nameFr: "f", nameAr: "a", nameEn: "Old service", icon: "OTHER" as const };
   const html = await renderPage(agent, "CLOSED", [], { service });
   expect(html).toContain("Old service");
+});
+
+const linked = (number: number, subject: string): TicketDetail["linkedTickets"][number] => ({
+  number,
+  subject,
+  status: "NEW",
+  entity: { id: "e2", nameFr: "Autre", nameAr: "أخرى", nameEn: "Other entity" },
+});
+
+test("the unit sees the linked tickets and can take one off, a requester only learns of a wider problem", async () => {
+  const change = { widerProblem: true, linkedTickets: [linked(41, "Printer A"), linked(42, "Printer B")] };
+  const html = await renderPage(agent, "IN_PROGRESS", [], change);
+  for (const text of ["Printer A", "Printer B", "2 linked tickets", "mainNumber=7", "Unlink ticket no. 42", 'name="numbers"']) expect(html).toContain(text);
+  expect(html).not.toContain(messages.linked.widerTitle);
+
+  // Whatever the API says by mistake
+  const theirs = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "IN_PROGRESS", [], { ...change, mainTicket: linked(40, "Main one") });
+  expect(theirs).toContain(messages.linked.widerTitle);
+  for (const text of ["Printer", "Main one", "Other entity", "mainNumber", "Unlink", 'name="numbers"', "linked ticket"]) expect(theirs).not.toContain(text);
+});
+
+test("a linked ticket shows its main ticket and takes no others", async () => {
+  const html = await renderPage(agent, "NEW", [], { widerProblem: true, mainTicket: linked(40, "Main one") });
+  expect(html).toContain("Main one");
+  expect(html).toContain("Unlink ticket no. 7");
+  expect(html).not.toContain('name="numbers"');
+  expect(await renderPage(agent, "CLOSED", [], { widerProblem: true, mainTicket: linked(40, "Main one") })).not.toContain("Unlink");
 });

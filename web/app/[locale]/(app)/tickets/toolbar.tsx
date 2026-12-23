@@ -61,6 +61,7 @@ export function Toolbar({ query, user, entities, agents, services, path = "/tick
     assignee: () => ({ label: t("tickets.assignee"), value: nameOf(people, query.assignee) }),
     mine: () => ({ label: t("ticketList.views.mine") }),
     overdue: () => ({ label: t("ticketList.overdue") }),
+    mainNumber: () => ({ label: t("linked.linkedTo"), value: t("ticketList.number", { number: query.mainNumber! }) }),
   };
 
   // The rest of the address, which a search keeps

@@ -8,6 +8,7 @@ import { MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
 import { JourneyLine } from "@/components/ticket/journey-line";
+import { LinkedTickets } from "@/components/ticket/linked-tickets";
 import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
 import { Avatar } from "@/components/ui/avatar";
@@ -19,7 +20,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { api, getMe, getTicket, type Person, type Template } from "@/lib/api";
 import { categoryValues, priorityValues } from "@/lib/api-schema";
-import { sides } from "@/lib/conversation";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
@@ -96,6 +96,12 @@ export default async function TicketPage(props: Props) {
       {typeof missing === "string" && /^[1-9]\d?$/.test(missing) && (
         <Notice role="alert" tone="warning" className="mb-6">
           {t("files.missing", { count: Number(missing), n: formatNumber(Number(missing), locale) })}
+        </Notice>
+      )}
+
+      {isRequester && ticket.widerProblem && !isClosed && ticket.status !== "RESOLVED" && (
+        <Notice className="mb-6" title={t("linked.widerTitle")}>
+          {t("linked.widerText")}
         </Notice>
       )}
 
@@ -248,7 +254,7 @@ export default async function TicketPage(props: Props) {
           <MessageList
             messages={[
               // The description is how the conversation begins
-              { id: -1, author: ticket.requester, body: ticket.description, internal: false, createdAt: ticket.createdAt },
+              { id: -1, author: ticket.requester, fromStaff: false, body: ticket.description, internal: false, createdAt: ticket.createdAt },
               ...ticket.messages,
             ]}
             events={[
@@ -262,7 +268,7 @@ export default async function TicketPage(props: Props) {
                 file,
               })),
             ]}
-            sideOf={sides(ticket, isRequester ? [] : [me.data, ...assignable])}
+            requesterId={ticket.requester.id}
           />
 
           {isClosed && <Notice className="mt-6">{t("ticket.closed")}</Notice>}
@@ -347,6 +353,7 @@ export default async function TicketPage(props: Props) {
               </p>
             </Panel>
           )}
+          {!isRequester && <LinkedTickets ticket={ticket} />}
           <Panel title={t("files.title")} description={!isRequester && t("files.shared")}>
             <Files ticket={ticket} me={me.data} />
           </Panel>

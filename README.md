@@ -30,6 +30,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | Ready-made replies | Agents answer common requests faster | Yes |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening | Yes |
 | Classification | Agents correct the category and the priority; the history shows it | Yes |
+| Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem | Yes |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | Yes |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |

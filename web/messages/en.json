@@ -282,7 +282,9 @@
     "ASSIGNEE": "{actor} assigned the ticket to {to}.",
     "UNASSIGNED": "{actor} unassigned {from}.",
     "CATEGORY": "{actor} changed the category from “{from}” to “{to}”.",
-    "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”."
+    "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”.",
+    "LINKED": "{actor} linked this ticket to main ticket no. {to}.",
+    "UNLINKED": "{actor} took this ticket off main ticket no. {from}."
   },
   "entities": {
     "title": "Entities",
@@ -817,5 +819,29 @@
     "description": "Start of the description",
     "signature": "Signature and stamp",
     "printed": "Printed on {when}, Moroccan time"
+  },
+  "linked": {
+    "title": "Wide problem",
+    "intro": "Several tickets for the same outage? Link them to the main ticket: they will be resolved with it.",
+    "linkedTo": "Linked to main ticket",
+    "followsMain": "This ticket will be resolved together with the main ticket.",
+    "count": "{count, plural, =1 {1 linked ticket} other {{n} linked tickets}}",
+    "showInList": "Show in the list",
+    "link": "Link tickets",
+    "numbers": "Ticket numbers",
+    "numbersHint": "At most 100, separated by commas or spaces. Example: 12, 15, 18",
+    "numbersInvalid": "Write only ticket numbers, at most 100, separated by commas or spaces.",
+    "submit": "Link",
+    "done": "Done. The history of the tickets shows it.",
+    "unlink": "Unlink ticket no. {number}",
+    "refused": {
+      "UNKNOWN": "Not found: {numbers}.",
+      "SAME_TICKET": "A ticket cannot be linked to itself: {numbers}.",
+      "NOT_OPEN": "Already resolved or closed: {numbers}.",
+      "LINKED_ELSEWHERE": "Already linked to another ticket: {numbers}.",
+      "HAS_LINKED_TICKETS": "Already has linked tickets of its own: {numbers}."
+    },
+    "widerTitle": "A wider problem",
+    "widerText": "Other people have the same problem, and the digitalisation unit is working on it. You will be told here as soon as it is resolved."
   }
 }

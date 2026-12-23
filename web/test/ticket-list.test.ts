@@ -127,3 +127,11 @@ test("without a session or with nonsense the API is not asked", async () => {
   await expect(exported()).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/ar;/) });
   expect(fetch).not.toHaveBeenCalled();
 });
+
+test("the filter by main ticket takes a number, and requesters never get it", () => {
+  const query = parseTicketQuery({ mainNumber: "7" })!;
+  expect(ticketsApiPath(forRequester(query, false))).toBe("/api/tickets?mainNumber=7");
+  expect(extraFilters(query, false)).toEqual(["mainNumber"]);
+  expect(forRequester(query, true).mainNumber).toBeUndefined();
+  for (const mainNumber of ["x", "0", "-1", "7 OR 1"]) expect(parseTicketQuery({ mainNumber })).toBeNull();
+});

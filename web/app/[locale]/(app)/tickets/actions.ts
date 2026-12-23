@@ -3,9 +3,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
-import { api, type Status, type TicketDetail } from "@/lib/api";
+import { api, type Refusal, type Status, type TicketDetail } from "@/lib/api";
 import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
-import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/lib/form";
+import { type FormState, isTicketNumber, isUuid, readForm, rejected, ticketNumbers } from "@/lib/form";
 import { submit } from "@/lib/submit";
 
 const TEXT_LENGTH = 5000;
@@ -84,6 +84,34 @@ export async function deleteFile(number: number, previous: FormState, form: Form
   const id = String(form.get("id"));
   if (!isUuid(id)) return rejected(previous);
   return update(number, `attachments/${id}`, previous, {}, { method: "DELETE" });
+}
+
+/** All of them or none: the field then says which ones are in the way. */
+export async function linkTickets(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  if (!isTicketNumber(String(number))) return rejected(previous);
+  const typed = String(form.get("numbers") ?? "").trim();
+  const values = { numbers: typed };
+  const attempt = previous.attempt + 1;
+  const t = await getTranslations("linked");
+  const numbers = ticketNumbers(typed);
+  if (!numbers) return { attempt, errors: { numbers: { text: t("numbersInvalid") } }, values };
+
+  const result = await api(`/api/tickets/${number}/linked`, { method: "POST", body: { numbers } });
+  if (result.ok) {
+    refresh();
+    return { attempt, done: true, errors: {}, values: {} };
+  }
+  if (!result.refused?.length) return { attempt, failure: result.failure, errors: {}, values };
+  const reasons = Map.groupBy(result.refused, ({ reason }: Refusal) => reason);
+  const text = [...reasons].map(([reason, refused]) => t(`refused.${reason}`, { numbers: refused.map((one) => one.number).join(", ") }));
+  return { attempt, errors: { numbers: { text: text.join(" ") } }, values };
+}
+
+/** From the page of either ticket: the button says which one leaves its main ticket. */
+export async function unlinkTicket(previous: FormState, form: FormData): Promise<FormState> {
+  const number = String(form.get("ticket"));
+  if (!isTicketNumber(number)) return rejected(previous);
+  return submit(previous, {}, `/api/tickets/${number}/main`, { method: "DELETE" });
 }
 
 /** After files were sent, which goes past the server actions. */

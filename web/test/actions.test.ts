@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { saveEntity, setUserEntity } from "@/app/[locale]/(app)/admin/actions";
-import { addNote, assignTicket, classifyTicket, createTicket, deleteFile, moveTicket, openTicket, rateTicket, sendReply } from "@/app/[locale]/(app)/tickets/actions";
+import { addNote, assignTicket, classifyTicket, createTicket, deleteFile, linkTickets, moveTicket, openTicket, rateTicket, sendReply, unlinkTicket } from "@/app/[locale]/(app)/tickets/actions";
 import type { Write } from "@/lib/api";
 import { emptyForm } from "@/lib/form";
 
@@ -146,4 +146,31 @@ test("nothing that fails the checks reaches the API", async () => {
     expect(failure === "invalid" || Object.keys(errors).length > 0).toBe(true);
   }
   expect(api).not.toHaveBeenCalled();
+});
+
+test("linking reads numbers the way people write them", async () => {
+  expect(await linkTickets(7, emptyForm, form({ numbers: " 12, n°15،18\n12 #20 " }))).toMatchObject({ done: true, values: {} });
+  expect(sent()).toEqual([["POST", "/api/tickets/7/linked", { numbers: [12, 15, 18, 20] }]]);
+  api.mockClear();
+  const tooMany = Array.from({ length: 101 }, (_, index) => index + 1).join(" ");
+  for (const numbers of ["", " , ", "12 and 13", "0", "1.5", "-3", tooMany]) {
+    expect(await linkTickets(7, emptyForm, form({ numbers }))).toMatchObject({ errors: { numbers: { text: "numbersInvalid" } }, values: { numbers: numbers.trim() } });
+  }
+  expect(api).not.toHaveBeenCalled();
+});
+
+test("refused links are said at the field, and what was typed stays", async () => {
+  api.mockResolvedValue({ ok: false, failure: "conflict", refused: [{ number: 12, reason: "NOT_OPEN" }, { number: 15, reason: "UNKNOWN" }, { number: 18, reason: "NOT_OPEN" }] });
+  const state = await linkTickets(7, emptyForm, form({ numbers: "12 15 18" }));
+  expect(state).toMatchObject({ errors: { numbers: { text: "refused.NOT_OPEN refused.UNKNOWN" } }, values: { numbers: "12 15 18" } });
+  expect(state.failure).toBeUndefined();
+  api.mockResolvedValue({ ok: false, failure: "unavailable" });
+  expect(await linkTickets(7, emptyForm, form({ numbers: "12" }))).toMatchObject({ failure: "unavailable", values: { numbers: "12" } });
+});
+
+test("a ticket leaves its main ticket by its own number", async () => {
+  await unlinkTicket(emptyForm, form({ ticket: "41" }));
+  expect(sent()).toEqual([["DELETE", "/api/tickets/41/main", undefined]]);
+  expect(await unlinkTicket(emptyForm, form({ ticket: "41/../7" }))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(1);
 });

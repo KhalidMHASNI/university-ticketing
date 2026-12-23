@@ -282,7 +282,9 @@
     "ASSIGNEE": "{actor} a assigné le ticket à {to}.",
     "UNASSIGNED": "{actor} a retiré l’assignation de {from}.",
     "CATEGORY": "{actor} a changé la catégorie de « {from} » à « {to} ».",
-    "PRIORITY": "{actor} a changé la priorité de « {from} » à « {to} »."
+    "PRIORITY": "{actor} a changé la priorité de « {from} » à « {to} ».",
+    "LINKED": "{actor} a rattaché ce ticket au ticket principal n° {to}.",
+    "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}."
   },
   "entities": {
     "title": "Entités",
@@ -817,5 +819,29 @@
     "description": "Début de la description",
     "signature": "Signature et cachet",
     "printed": "Imprimé le {when}, heure du Maroc"
+  },
+  "linked": {
+    "title": "Problème étendu",
+    "intro": "Plusieurs tickets pour la même panne ? Rattachez-les au ticket principal : ils seront résolus avec lui.",
+    "linkedTo": "Rattaché au ticket principal",
+    "followsMain": "Ce ticket sera résolu en même temps que le ticket principal.",
+    "count": "{count, plural, =1 {1 ticket rattaché} other {{n} tickets rattachés}}",
+    "showInList": "Voir dans la liste",
+    "link": "Rattacher des tickets",
+    "numbers": "Numéros des tickets",
+    "numbersHint": "100 au plus, séparés par des virgules ou des espaces. Exemple : 12, 15, 18",
+    "numbersInvalid": "Écrivez seulement des numéros de tickets, 100 au plus, séparés par des virgules ou des espaces.",
+    "submit": "Rattacher",
+    "done": "C’est fait. L’historique des tickets le mentionne.",
+    "unlink": "Détacher le ticket n° {number}",
+    "refused": {
+      "UNKNOWN": "Introuvable : {numbers}.",
+      "SAME_TICKET": "Un ticket ne peut pas être rattaché à lui-même : {numbers}.",
+      "NOT_OPEN": "Déjà résolu ou clos : {numbers}.",
+      "LINKED_ELSEWHERE": "Déjà rattaché à un autre ticket : {numbers}.",
+      "HAS_LINKED_TICKETS": "A déjà ses propres tickets rattachés : {numbers}."
+    },
+    "widerTitle": "Un problème plus large",
+    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu."
   }
 }

@@ -48,6 +48,15 @@ export function isTicketNumber(value: string): boolean {
   return /^[1-9]\d{0,14}$/.test(value);
 }
 
+const MOST_NUMBERS = 100;
+
+/** "12, 15 n°18": the numbers in a text, or null when there is anything else in it. */
+export function ticketNumbers(text: string): number[] | null {
+  const parts = text.split(/[\s,;،؛]+/).map((part) => part.replace(/^(n°|#)/i, "")).filter(Boolean);
+  const numbers = new Set(parts.map(Number));
+  return parts.length > 0 && parts.every(isTicketNumber) && numbers.size <= MOST_NUMBERS ? [...numbers] : null;
+}
+
 /** Reads and checks fields: a number is the longest text allowed, an array lists the values allowed. */
 export function readForm<Name extends string>(
   form: FormData,

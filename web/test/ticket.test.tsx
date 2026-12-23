@@ -18,7 +18,7 @@ const render = (children: ReactNode) =>
 
 test("an internal note is told apart from a reply in words, not only by its look", () => {
   const list = (internal: boolean) =>
-    render(<MessageList messages={[{ id: 1, author: person, body: "<b>x</b>", internal, createdAt: at }]} />);
+    render(<MessageList messages={[{ id: 1, author: person, fromStaff: internal, body: "<b>x</b>", internal, createdAt: at }]} />);
   expect(list(true)).toContain(messages.ticket.note);
   expect(list(true)).toContain("internal-note");
   expect(list(false)).not.toContain(messages.ticket.note);
@@ -42,4 +42,13 @@ test("history entries are sentences", () => {
   expect(html).toContain("Imane assigned the ticket to Karim.");
   expect(html).toContain("Imane unassigned Karim.");
   expect(html).toContain("Imane changed the priority from “Low” to “Urgent”.");
+});
+
+test("the API says who writes for the unit, and a colleague of the requester gets no label", () => {
+  const list = (fromStaff: boolean, requesterId: string) =>
+    render(<MessageList requesterId={requesterId} messages={[{ id: 1, author: person, fromStaff, body: "x", internal: false, createdAt: at }]} />);
+  expect(list(true, "other")).toContain(messages.workplace.unit);
+  expect(list(false, person.id)).toContain(messages.tickets.requester);
+  expect(list(false, "other")).not.toContain(messages.tickets.requester);
+  expect(list(false, "other")).not.toContain(messages.workplace.unit);
 });
