@@ -18,10 +18,7 @@ class ArticleRepository {
         this.jdbc = jdbc;
     }
 
-    /**
-     * Articles with the text in a title or a body, in any language; the category may be null.
-     * The collation is explicit, so that ignoring case does not depend on the locale of the database.
-     */
+    /** Articles with the text in a title or a body, in any language; the category may be null. */
     // shortcut: reads every article for each search, add a trigram index beyond a few hundred of them
     List<Article> find(String text, Category category, boolean includeDrafts) {
         return jdbc.sql("""
@@ -30,7 +27,7 @@ class ArticleRepository {
                           AND (:category::text IS NULL OR category = :category)
                           AND EXISTS (
                               SELECT FROM unnest(ARRAY[title_fr, title_ar, title_en, body_fr, body_ar, body_en]) part
-                              WHERE strpos(lower(part COLLATE "fr-x-icu"), lower(:text COLLATE "fr-x-icu")) > 0)
+                              WHERE strpos(searchable(part), searchable(:text)) > 0)
                         ORDER BY title_fr, id
                         """)
                 .param("includeDrafts", includeDrafts)

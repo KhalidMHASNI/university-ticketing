@@ -32,9 +32,9 @@ record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Pri
     // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
     private static final String IN_TICKET = " AND " + """
             t.number = ANY (ARRAY(
-                SELECT number FROM ticket WHERE search LIKE lower(:pattern COLLATE "und-x-icu")
+                SELECT number FROM ticket WHERE search LIKE searchable(:pattern)
                 UNION ALL
-                SELECT ticket_number FROM ticket_message WHERE search LIKE lower(:pattern COLLATE "und-x-icu")""";
+                SELECT ticket_number FROM ticket_message WHERE search LIKE searchable(:pattern)""";
 
     TicketFilter {
         // An empty parameter is an empty form field, so no filter.
