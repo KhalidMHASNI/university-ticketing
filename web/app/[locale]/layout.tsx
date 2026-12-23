@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Mona_Sans, Readex_Pro } from "next/font/google";
+import { Mona_Sans, Readex_Pro, Reem_Kufi } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
@@ -17,6 +17,8 @@ const latin = Mona_Sans({
   adjustFontFallback: false,
 });
 const arabic = Readex_Pro({ subsets: ["arabic"], variable: "--font-arabic", adjustFontFallback: false });
+// Titles in Arabic, see globals.css. Not preloaded: the other languages never need it
+const kufic = Reem_Kufi({ subsets: ["arabic"], variable: "--font-kufic", adjustFontFallback: false, preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app");
@@ -34,7 +36,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       dir={locale === "ar" ? "rtl" : "ltr"}
       data-theme={readPreference("theme", jar.get("theme")?.value)}
       data-sidebar={readPreference("sidebar", jar.get("sidebar")?.value)}
-      className={`${latin.variable} ${arabic.variable}`}
+      className={`${latin.variable} ${arabic.variable} ${kufic.variable}`}
     >
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>

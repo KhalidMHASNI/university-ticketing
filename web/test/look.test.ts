@@ -38,9 +38,9 @@ test("where a ticket stands against its due date", () => {
 });
 
 test("two letters stand for a name, in both scripts", () => {
-  expect(initials("Salma Benkirane")).toBe("S\u200cB");
-  expect(initials("Fatima-Zahra El Mansouri")).toBe("F\u200cM");
-  expect(initials("إيمان التازي")).toBe("إ\u200cت");
-  expect(initials("imane")).toBe("I");
+  expect(initials("Agent B")).toBe("A\u200cB");
+  expect(initials("Vice-agent")).toBe("V\u200cA");
+  expect(initials("أحد المستعملين")).toBe("أ\u200cم");
+  expect(initials("agent")).toBe("A");
   expect(initials("  ")).toBe("");
 });

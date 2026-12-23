@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { Star } from "@/components/zellige";
 import { Time } from "@/components/ui/time";
 import type { TicketDetail } from "@/lib/api";
 import { journey } from "@/lib/conversation";
@@ -15,18 +16,18 @@ export function JourneyLine({ ticket }: { ticket: TicketDetail }) {
         return (
           <li key={status} aria-current={isCurrent ? "step" : undefined} className="min-w-0 text-sm max-sm:whitespace-nowrap">
             <span className="mb-2 flex items-center" aria-hidden="true">
-              <span
-                className={`size-3 shrink-0 rounded-full ${
+              <Star
+                className={
                   isCurrent
                     ? waits
-                      ? "border-2 border-waiting"
-                      : "bg-accent outline-3 outline-accent-soft"
+                      ? "size-6 fill-waiting-soft stroke-waiting stroke-4"
+                      : "size-6 text-accent"
                     : reached
-                      ? "bg-accent"
-                      : "border-2 border-control"
-                }`}
+                      ? "size-6 text-accent"
+                      : "size-6 fill-sunken stroke-control stroke-3"
+                }
               />
-              {index < 3 && <span className={`mx-1.5 h-0.5 grow rounded-full ${state === "done" ? "bg-accent" : "bg-line"}`} />}
+              {index < 3 && <span className={`tile-row mx-1 h-1.5 grow ${state === "done" ? "bg-accent" : "bg-line"}`} />}
             </span>
             {/* A narrow screen has room for one name: where the ticket is */}
             <span className={`block pe-2 ${isCurrent ? `font-semibold ${waits ? "text-waiting" : ""}` : "text-muted max-sm:sr-only"}`}>

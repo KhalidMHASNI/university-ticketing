@@ -18,19 +18,19 @@
 :root,
 :root.pf-v5-theme-dark {
   color-scheme: light dark;
-  --canvas: light-dark(#e8eff0, #0e2128);
-  --surface: light-dark(#ffffff, #152c34);
-  --sunken: light-dark(#f2f6f7, #10252c);
-  --hover: light-dark(#e9f1f1, #1f3b45);
-  --ink: light-dark(#0b2027, #e7f2f3);
-  --muted: light-dark(#48606a, #a3babf);
-  --line: light-dark(#d3dee0, #28444e);
-  --control: light-dark(#728890, #6d8d96);
-  --accent: light-dark(#006d69, #4fdccd);
-  --accent-strong: light-dark(#005552, #86ece1);
-  --on-accent: light-dark(#ffffff, #04252a);
-  --danger: light-dark(#b01238, #ff9dac);
-  --danger-soft: light-dark(#fce4e8, #572436);
+  --canvas: light-dark(#ebe7dc, #0c1830);
+  --surface: light-dark(#fdfcf8, #13233f);
+  --sunken: light-dark(#f5f2e9, #0f1d36);
+  --hover: light-dark(#f0ece1, #1d3256);
+  --ink: light-dark(#13203a, #f1ecdf);
+  --muted: light-dark(#4f5a6e, #abb6cb);
+  --line: light-dark(#d9d3c4, #2a3f63);
+  --control: light-dark(#7b7d80, #7084a8);
+  --accent: light-dark(#006a50, #58d6ae);
+  --accent-strong: light-dark(#00503d, #8be8cb);
+  --on-accent: light-dark(#ffffff, #04241c);
+  --danger: light-dark(#ad1735, #ff9fab);
+  --danger-soft: light-dark(#fae3e3, #56243a);
 
   --pf-v5-global--FontFamily--text: "Mona Sans", "Readex Pro", sans-serif;
   --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
@@ -68,7 +68,7 @@
   outline-offset: 2px;
 }
 
-/* The form on one side, the lines of the landing page on the other */
+/* The form on one side, the courtyard of the landing page on the other */
 .pf-v5-c-login {
   display: block;
   min-height: 100dvh;
@@ -91,10 +91,9 @@
     inset-block: 0;
     inset-inline-end: 0;
     width: 44%;
-    background: #0a1a20 url("../img/lines.svg") no-repeat 4rem bottom;
+    background: url("../img/courtyard.svg") no-repeat 50% 3rem / min(88%, 34rem) auto;
     content: "";
   }
-  [dir="rtl"] body::after { transform: scaleX(-1); }
 }
 
 .pf-v5-c-login .pf-v5-c-login__header {
@@ -122,13 +121,12 @@
   mask: url("../img/mark.svg") center / contain no-repeat;
   content: "";
 }
-[dir="rtl"] #kc-header-wrapper::before { transform: scaleX(-1); }
 
 .pf-v5-c-login .pf-v5-c-login__main {
   margin: 0;
   border-radius: 0.625rem;
   background: var(--surface);
-  box-shadow: inset 0 1px 0 light-dark(#ffffff, #2c4c57), 0 0 0 1px var(--line), 0 6px 16px -4px light-dark(#0b20271f, #020c1080);
+  box-shadow: inset 0 1px 0 light-dark(#ffffff, #2f476f), 0 0 0 1px var(--line), 0 6px 16px -4px light-dark(#3a2e1a24, #02081799);
 }
 .pf-v5-c-login .pf-v5-c-login__main-header {
   display: flex;
@@ -140,9 +138,9 @@
   border-top: 0;
 }
 .pf-v5-c-login .pf-v5-c-login__main-header h1 {
-  font-size: 1.5rem;
-  font-stretch: 114%;
-  font-weight: 640;
+  font-size: 1.875rem;
+  font-stretch: 116%;
+  font-weight: 660;
   line-height: 1.25;
 }
 .pf-v5-c-login .pf-v5-c-login__main-header-utilities { margin: 0; }

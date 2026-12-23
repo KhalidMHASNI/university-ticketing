@@ -31,16 +31,19 @@ export const statusTones: Record<Status, Tone> = {
   CLOSED: "neutral",
 };
 
-/** How far along the line a ticket is: one, two or three parts lit, the second one broken while it waits. */
-export function StatusTrack({ status, className = "h-1.5 w-5" }: { status: Status; className?: string }) {
+/** How far along its way a ticket is: one, two or three tiles lit, the second one only an outline while it waits. */
+export function StatusTrack({ status, className = "h-2 w-6" }: { status: Status; className?: string }) {
   const lit = { NEW: 1, IN_PROGRESS: 2, WAITING: 1, RESOLVED: 3, CLOSED: 3 }[status];
   return (
-    <svg viewBox="0 0 20 6" className={`shrink-0 rtl:-scale-x-100 ${className}`} fill="currentColor" aria-hidden="true">
-      {[0, 1, 2].map((part) => (
-        <rect key={part} x={part * 7} width="6" height="6" rx="1.5" opacity={part < lit ? 1 : 0.28} />
-      ))}
-      {status === "WAITING" && <path d="M7 1.5A1.5 1.5 0 0 1 8.5 0H9v6h-.5A1.5 1.5 0 0 1 7 4.5zM11 0h.5A1.5 1.5 0 0 1 13 1.5v3A1.5 1.5 0 0 1 11.5 6H11z" />}
-      {status === "CLOSED" && <path d="M0 2.3h20v1.4H0z" className="fill-closed-soft" />}
+    <svg viewBox="0 0 24 8" className={`shrink-0 rtl:-scale-x-100 ${className}`} fill="currentColor" aria-hidden="true">
+      {[0, 1, 2].map((tile) =>
+        status === "WAITING" && tile === 1 ? (
+          <path key={tile} d="M12 1.1 14.9 4 12 6.9 9.1 4z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        ) : (
+          <path key={tile} d={`M${tile * 8 + 4} 0l4 4-4 4-4-4z`} opacity={tile < lit ? 1 : 0.28} />
+        ),
+      )}
+      {status === "CLOSED" && <path d="M0 3.4h24v1.2H0z" className="fill-closed-soft" />}
     </svg>
   );
 }

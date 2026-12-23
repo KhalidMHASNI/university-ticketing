@@ -12,7 +12,7 @@ const styles = {
   missed: { text: "text-muted", bar: "" },
 };
 
-/** The time left for a ticket: in words, and for one that is still open as a line that fills up. */
+/** The time left for a ticket: in words, and for one that is still open as a row of tiles that fills up. */
 export function Due({ ticket }: { ticket: Pick<Ticket, "createdAt" | "dueAt" | "overdue" | "resolvedAt" | "status"> }) {
   const t = useTranslations("ui.due");
   const locale = useLocale();
@@ -29,7 +29,7 @@ export function Due({ ticket }: { ticket: Pick<Ticket, "createdAt" | "dueAt" | "
 /** From 0 to 1, as wide as what holds it. Only a drawing: say the value next to it. An attribute, not a style, because of the page's CSP. */
 export function Progress({ value, className = "fill-accent" }: { value: number; className?: string }) {
   return (
-    <svg className="h-1 w-0 min-w-full overflow-hidden rounded-full bg-closed-soft rtl:-scale-x-100" aria-hidden="true" suppressHydrationWarning>
+    <svg className="tile-row h-1.5 w-0 min-w-full bg-line rtl:-scale-x-100" aria-hidden="true" suppressHydrationWarning>
       <rect width={`${Math.round(Math.min(Math.max(value, 0), 1) * 100)}%`} height="100%" className={className} suppressHydrationWarning />
     </svg>
   );
