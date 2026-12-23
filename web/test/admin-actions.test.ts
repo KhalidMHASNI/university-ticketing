@@ -14,7 +14,7 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslation
 const id = "10000000-0000-4000-8000-000000000001";
 const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "" };
 const article = { category: "OTHER", titleFr: "a", titleAr: "b", titleEn: "c", bodyFr: "d", bodyAr: "e", bodyEn: "f" };
-const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "8760" };
+const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "2000" };
 
 beforeEach(() => api.mockResolvedValue({ ok: true, data: undefined }));
 afterEach(() => vi.resetAllMocks());
@@ -58,8 +58,8 @@ test("the button decides whether an article is published", async () => {
 
 test("hours are whole numbers within the limits of the API", async () => {
   await actions.saveSla(emptyForm, form(hours));
-  expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 8760 }]]);
-  for (const value of ["", "0", "8761", "1.5", "-1", "1e3", "x"]) {
+  expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 2000 }]]);
+  for (const value of ["", "0", "2001", "1.5", "-1", "1e3", "x"]) {
     const { errors, values } = await actions.saveSla(emptyForm, form({ ...hours, HIGH: value }));
     expect([Object.keys(errors), values.HIGH]).toEqual([["HIGH"], value]);
   }

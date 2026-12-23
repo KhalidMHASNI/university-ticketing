@@ -78,7 +78,7 @@ export async function deleteArticle(id: string, previous: FormState): Promise<Fo
   return remove("articles", id, previous);
 }
 
-const MAX_HOURS = 8760;
+const MAX_HOURS = 2000;
 
 export async function saveSla(previous: FormState, form: FormData): Promise<FormState> {
   const values: FormState["values"] = {};
