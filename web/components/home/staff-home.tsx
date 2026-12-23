@@ -12,7 +12,12 @@ import { type StaffData, views } from "@/lib/home";
 import { Setup } from "./setup";
 import { TicketList } from "./ticket-list";
 
-const lamps = { overdue: "danger", unassigned: "accent", assignedToMe: "accent", waiting: "warning" } as const;
+const fields = [
+  { view: "overdue", lamp: "danger" },
+  { view: "unassigned", lamp: "accent" },
+  { view: "assignedToMe", lamp: "accent" },
+  { view: "waiting", lamp: "warning" },
+] as const;
 
 export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
   const t = useTranslations("dashboard");
@@ -32,14 +37,14 @@ export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
 
       <Figures
         label={t("attention.label")}
-        items={attention.map(({ view, page }) => {
-          const count = page.ok ? page.data.totalItems : null;
+        items={fields.map(({ view, lamp }) => {
+          const count = attention[view];
           return {
             label: t(`attention.${view}.label`),
             value: count === null ? "–" : formatNumber(count, locale),
             text: count === null ? t("attention.unavailable") : t(`attention.${view}.${count === 0 ? "none" : "text"}`),
             href: `/tickets?${views[view]}`,
-            lamp: count ? lamps[view] : "off",
+            lamp: count ? lamp : "off",
           };
         })}
       />

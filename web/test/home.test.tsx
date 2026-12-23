@@ -58,13 +58,15 @@ async function render(me: User, element: () => Promise<React.ReactNode> = HomePa
 }
 
 test("an agent sees figures that lead to the very list they were counted from", async () => {
-  answer({ "/api/tickets": tickets(), "/api/tickets?overdue": { ...tickets(), totalItems: 37 }, "/api/stats": stats(3) });
+  answer({ "/api/tickets": tickets(), "/api/tickets?status=NEW&assignee=none": { ...tickets(), totalItems: 37 }, "/api/stats": { ...stats(3), overdue: 41 } });
   const { html, calls } = await render(user("AGENT"));
-  for (const query of ["overdue=true&sort=DUE", "status=NEW&assignee=none&sort=PRIORITY", "status=IN_PROGRESS&assignee=me&sort=DUE", "status=WAITING"]) {
-    expect(calls).toContain(`/api/tickets?${query}`);
+  const counted = ["status=NEW&assignee=none&sort=PRIORITY", "status=IN_PROGRESS&assignee=me&sort=DUE"];
+  expect(calls).toEqual(expect.arrayContaining(counted.map((query) => `/api/tickets?${query}`)));
+  for (const query of [...counted, "overdue=true&sort=DUE", "status=WAITING"]) {
     expect(html).toContain(`href="/en/tickets?${query.replaceAll("&", "&amp;")}"`);
   }
   expect(html).toContain(">37<");
+  expect(html).toContain(">41<");
   expect(calls.filter((path) => /users|entities|articles/.test(path))).toEqual([]);
   expect(html).not.toContain("/tickets/new");
 });
@@ -82,7 +84,7 @@ test("the next due tickets come first, whatever their status", async () => {
 });
 
 test("a part that fails leaves the others", async () => {
-  answer({ "/api/tickets?status=WAITING": tickets(ticket(1, "WAITING")), "/api/stats": stats(1) });
+  answer({ "/api/stats": { ...stats(1), waiting: 1 } });
   const { html } = await render(user("AGENT"));
   expect(html).toContain(messages.dashboard.attention.unavailable);
   expect(html).toContain(messages.failures.unavailable.title);
@@ -91,7 +93,7 @@ test("a part that fails leaves the others", async () => {
 });
 
 test("a new admin is told what to do first, and later only who is waiting", async () => {
-  const fresh = { "/api/tickets": tickets(), "/api/entities": [], "/api/users": [user("ADMIN")], "/api/articles": [] };
+  const fresh = { "/api/tickets": tickets(), "/api/entities": [], "/api/users": [user("ADMIN")] };
   answer({ ...fresh, "/api/stats": stats(0) });
   let { html } = await render(user("ADMIN"));
   expect(html).toContain(messages.dashboard.setup.title);

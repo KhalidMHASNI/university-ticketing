@@ -76,6 +76,16 @@ for forms that only change the address.
 A table has a fixed layout: the widths of its columns must leave about 16 rem for the free one in a container of 60 rem, which is
 what a 1280 px screen has. Below 48 rem the cells stack.
 
+## Figures and charts
+
+`components/figures.tsx` is for three to five figures, each with its meaning in words; `components/part.tsx` for a part of a page
+whose data can fail alone. `components/stats/`: `FlowChart` for two counts per day, `BarList` for shares.
+
+- Drawn by the server as SVG. Only the reading of a value needs JavaScript, and the table below gives the same without it.
+- What cannot be measured is "–" with the reason, never 0. A scale starts at 0 and has whole steps.
+- In Arabic time runs from right to left. The status track, the bar of a due date and the browser's slider already do, and a
+  chart that went the other way would put the newest day where reading starts.
+
 ## Addresses
 
 `/home`, `/tickets`, `/tickets/new`, `/board`, `/stats`, `/help`, `/notifications`, and under `/admin/`: `entities`, `users`,
