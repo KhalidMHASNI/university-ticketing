@@ -100,13 +100,13 @@ function Week({ schedule, prefix = "" }: { schedule: WorkingHours[]; prefix?: st
                 const n = String(slot + 1);
                 return (
                   <div key={slot} className="flex items-end gap-2">
-                    <div className="w-30">
+                    <div className="w-32 sm:w-36">
                       <TextField {...time} name={`${prefix}${day}.${slot}.opens`} label={t("opens", { n })} value={hours?.opens} />
                     </div>
                     <span aria-hidden="true" className="pb-1.5 text-muted">
                       –
                     </span>
-                    <div className="w-30">
+                    <div className="w-32 sm:w-36">
                       <TextField {...time} name={`${prefix}${day}.${slot}.closes`} label={t("closes", { n })} value={hours?.closes} />
                     </div>
                   </div>
@@ -183,7 +183,8 @@ function Period({ row, period, schedule, onRemove }: PeriodProps) {
         </span>
         {period && (
           <span className="text-sm text-muted">
-            <bdi>{formatColumn({ from: period.startsOn, to: period.endsOn }, locale)}</bdi>
+            {/* Node and the browser do not put the same kind of space around the dash */}
+            <bdi suppressHydrationWarning>{formatColumn({ from: period.startsOn, to: period.endsOn }, locale)}</bdi>
             {" · "}
             {hours ? t("weekly", { count: hours, n: formatNumber(hours, locale) }) : t("states.closed")}
           </span>
@@ -273,7 +274,7 @@ function DayOffRows({ daysOff }: { daysOff: DayOff[] }) {
       <div className="mb-4 border-y border-line">
         <Table
           columns={[
-            { label: t("date"), className: "w-40" },
+            { label: t("date"), className: "w-46" },
             { label: t("repeat"), className: "w-36" },
             { label: t("nameFr") },
             { label: t("nameAr") },

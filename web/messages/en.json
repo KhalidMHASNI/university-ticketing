@@ -425,7 +425,7 @@
     "range": "Give a whole number of hours, from 1 to {n}.",
     "save": "Save the due dates",
     "saved": "Due dates saved.",
-    "week": "A normal week has {hours} of work over {days}.",
+    "week": "A normal week has {hours} over {days}.",
     "calendar": "See the working calendar"
   },
   "audit": {

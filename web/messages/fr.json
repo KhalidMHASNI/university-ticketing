@@ -425,7 +425,7 @@
     "range": "Indiquez un nombre entier d’heures, de 1 à {n}.",
     "save": "Enregistrer les délais",
     "saved": "Délais enregistrés.",
-    "week": "Une semaine normale compte {hours} de travail sur {days}.",
+    "week": "Une semaine normale compte {hours} sur {days}.",
     "calendar": "Voir le calendrier de travail"
   },
   "audit": {
@@ -859,8 +859,8 @@
     "moonText": "Ils dépendent de l’observation de la lune : aucune date n’est calculée ni proposée ici. Ajoutez-les dès leur annonce officielle, une ligne par jour.",
     "date": "Date",
     "repeat": "Répétition",
-    "once": "Une fois",
-    "yearly": "Chaque année",
+    "once": "Unique",
+    "yearly": "Annuelle",
     "nameFr": "Nom en français",
     "nameAr": "Nom en arabe",
     "nameEn": "Nom en anglais",

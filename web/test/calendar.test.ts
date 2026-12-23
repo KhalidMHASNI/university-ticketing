@@ -90,6 +90,7 @@ test("hours that make no sense never reach the API", async () => {
   expect(await errors(hours("MONDAY", "08:00", "12:30"), hours("MONDAY", "12:00", "16:00"))).toEqual({ "MONDAY.1.opens": "hoursOverlap" });
   // Next to each other is fine
   expect(await errors(hours("MONDAY", "12:00", "16:00"), hours("MONDAY", "08:00", "12:00"))).toEqual({});
+  expect(await errors(hours("MONDAY", "08:00", "12:00"), hours("MONDAY", "12:00", "16:00"))).toEqual({});
   api.mockClear();
   expect(await actions.saveSchedule(emptyForm, form(week([hours("MONDAY", "08:00", "12:59")])))).toMatchObject({ failure: "invalid", message: "weekTooShort", values: { "MONDAY.0.opens": "08:00" } });
   expect(api).not.toHaveBeenCalled();
@@ -137,6 +138,7 @@ test("a period with wrong dates or without hours is explained", async () => {
   expect(await errors("2026-07-01", "2026-07-02", [])).toEqual({ "0.hours": "noHours" });
   expect(api).not.toHaveBeenCalled();
   expect(await errors("2026-01-01", "2027-01-01")).toEqual({});
+  expect(await errors("2026-01-01", "2026-01-01")).toEqual({});
 });
 
 const dayOff = (row: number, name: string, date: string, yearly: boolean) =>
