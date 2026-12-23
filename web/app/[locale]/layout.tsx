@@ -17,7 +17,7 @@ const latin = Mona_Sans({
   adjustFontFallback: false,
 });
 const arabic = Readex_Pro({ subsets: ["arabic"], variable: "--font-arabic", adjustFontFallback: false });
-// Titles in Arabic, see globals.css. Not preloaded: the other languages never need it
+// The title of the landing page in Arabic: font-display. Not preloaded: the other languages never need it
 const kufic = Reem_Kufi({ subsets: ["arabic"], variable: "--font-kufic", adjustFontFallback: false, preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -8,7 +8,7 @@ surfaces to work on, every state readable at a glance.
 1. **One geometry.** The eight-pointed star of zellige and the tiles between four stars, in `lib/zellige.ts`. Every entity has
    its place around one star, and a ticket goes from tile to tile. It is the mark, the landing page, the stops of a ticket, the
    track in a status badge, the bar of a due date, the empty pages. A tile always says something: how far, how much, or
-   that something is missing. Only the foot of the navigation is there to be looked at.
+   that something is missing. Only the foot of the navigation and the head of the home page are there to be looked at.
 2. **Colour means state.** Zellige green is where you are and what you can use. The other colours belong to a status, a priority or
    an outcome. Avatars and icons stay neutral.
 3. **Never by colour alone.** A word is always there, and a shape: use `StatusBadge` and `PriorityBadge`.
@@ -42,8 +42,8 @@ Tailwind's own colours, shadows and radii are switched off: only these exist.
 
 - A theme is the CSS property `color-scheme`; colours are `light-dark()` pairs. Do not write `dark:`. A new colour goes in
   `globals.css` as a hex pair and in `test/contrast.test.ts` with what it is put on.
-- Headings are the same typeface, wider, and in Arabic Reem Kufi, whose straight cuts fit the tiles (SIL Open Font License,
-  served by the app itself). Write `<h1>` to `<h3>` and only set the size. Figures already line up.
+- Headings are the same typeface, wider, and the title of the landing page in Arabic is Reem Kufi (`font-display`, never smaller), whose straight cuts fit the tiles (SIL Open Font License,
+  served by the app itself). Write `<h1>` to `<h3>` and only set the size.
 - `tile-row` cuts a box into tiles that touch, `tile-column` does it from the top down: give a height, a width and a `bg-…`.
 - `collapsed:` applies when the side navigation is folded.
 
@@ -81,7 +81,7 @@ All work in server components.
 <Icon name="clip" />
 ```
 
-`components/zellige.tsx`: `Star` for a stop or a place, `Niche` for the arch of an empty page, `Courtyard` for the landing page.
+`components/zellige.tsx`: `Star` for a stop or a place, `Niche` for the arch of an empty page, `Threshold` for the head of the home page, `Courtyard` for the landing page.
 
 `ActionForm`, `TextField`, `SelectField`, `FormDetails` and `SubmitButton` in `components/form.tsx` are for forms that save:
 they keep the text after a problem, move the focus, lock the button and work without JavaScript. `components/ui/field.tsx` is

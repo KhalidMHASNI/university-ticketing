@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 1200" width="480" height="1200">
   <!-- The arch of the landing page at rest. The tiles come from rosette() in web/lib/zellige.ts -->
   <defs>
-    <pattern id="unlit" width="48" height="48" x="240" y="226" patternUnits="userSpaceOnUse"><path fill="#16294d" d="M24 0l7 7h10v10l7 7-7 7v10h-10l-7 7-7-7h-10v-10l-7-7 7-7v-10h10zM-7-7h14v14h-14zM41-7h14v14h-14zM-7 41h14v14h-14zM41 41h14v14h-14z"/></pattern>
+    <pattern id="unlit" width="48" height="48" x="240" y="226" patternUnits="userSpaceOnUse"><path fill="#13264a" d="M24 0l7 7h10v10l7 7-7 7v10h-10l-7 7-7-7h-10v-10l-7-7 7-7v-10h10zM-7-7h14v14h-14zM41-7h14v14h-14zM-7 41h14v14h-14zM41 41h14v14h-14z"/></pattern>
     <clipPath id="opening"><path d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/></clipPath>
-    <radialGradient id="lamp"><stop stop-color="#efe6d2" stop-opacity=".35"/><stop offset=".3" stop-color="#efe6d2" stop-opacity="0"/><stop offset=".3" stop-color="#0d1d3a" stop-opacity="0"/><stop offset="1" stop-color="#0d1d3a" stop-opacity=".88"/></radialGradient>
-    <linearGradient id="dusk" x2="0" y2="1"><stop offset=".25" stop-color="#0d1d3a" stop-opacity="0"/><stop offset=".5" stop-color="#0d1d3a"/></linearGradient>
+    <radialGradient id="lamp"><stop stop-color="#efe6d2" stop-opacity=".35"/><stop offset=".3" stop-color="#efe6d2" stop-opacity="0"/><stop offset=".3" stop-color="#0a1733" stop-opacity="0"/><stop offset="1" stop-color="#0a1733" stop-opacity=".88"/></radialGradient>
+    <linearGradient id="dusk" x2="0" y2="1"><stop offset=".25" stop-color="#0a1733" stop-opacity="0"/><stop offset=".5" stop-color="#0a1733"/></linearGradient>
   </defs>
   <g clip-path="url(#opening)">
-    <path fill="#0d1d3a" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
+    <path fill="#0a1733" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
     <path fill="url(#unlit)" d="M40 1200V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V1200z"/>
-    <g stroke="#0d1d3a" stroke-width="1.4">
+    <g stroke="#0a1733" stroke-width="1.4">
       <path fill="#f0b43c" d="M240 202l7 7h10v10l7 7-7 7v10h-10l-7 7-7-7h-10v-10l-7-7 7-7v-10h10z"/>
       <path fill="#d9694a" d="M240 212l4 4h6v6l4 4-4 4v6h-6l-4 4-4-4h-6v-6l-4-4 4-4v-6h6z"/>
       <path fill="#efe6d2" d="M192 202l-7 7h-10v-14h10zM192 250l-7 7h-10v-14h10zM216 178l-7-7v-10h14v10zM216 178l7 7v10h-14v-10zM240 202l-7 7h-10v-14h10zM216 226l-7-7v-10h14v10zM192 202l7-7h10v14h-10zM216 226l7 7v10h-14v-10zM240 250l-7 7h-10v-14h10zM216 274l-7-7v-10h14v10zM192 250l7-7h10v14h-10zM216 274l7 7v10h-14v-10zM264 178l-7-7v-10h14v10zM264 178l7 7v10h-14v-10zM288 202l-7 7h-10v-14h10zM264 226l-7-7v-10h14v10zM240 202l7-7h10v14h-10zM264 226l7 7v10h-14v-10zM288 250l-7 7h-10v-14h10zM264 274l-7-7v-10h14v10zM240 250l7-7h10v14h-10zM264 274l7 7v10h-14v-10zM288 202l7-7h10v14h-10zM288 250l7-7h10v14h-10z"/>

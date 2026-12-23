@@ -23,6 +23,35 @@ const OPENING = "M40 480V360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360V480z";
 const EDGE = "M40 360A250 250 0 0 1 240 13.8A250 250 0 0 1 440 360";
 const MIDDLE = [240, 226] as const;
 
+/** The lit tiles, ring by ring. */
+function Rosette({ x, y, rings }: { x: number; y: number; rings?: number }) {
+  return (
+    <g className="stroke-console" strokeWidth="1.4">
+      {rosette(x, y)
+        .slice(0, rings)
+        .map((ring, index) => (
+          <g key={index} className="tile-ring">
+            {ring.map(({ glaze, path }, layer) => (
+              <path key={layer} d={path} className={glazes[glaze]} />
+            ))}
+          </g>
+        ))}
+    </g>
+  );
+}
+
+/** The head of the home page: the same light, seen from inside. */
+export function Threshold({ children }: { children: ReactNode }) {
+  return (
+    <div className="console relative mb-6 overflow-hidden rounded-lg px-5 pt-6 shadow-panel sm:px-7 sm:pt-7 md:pe-72">
+      <svg viewBox="0 0 288 192" className="absolute inset-y-0 end-0 hidden h-full w-72 [mask-image:linear-gradient(to_right,transparent,#000_60%)] md:block rtl:-scale-x-100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <Rosette x={168} y={96} rings={4} />
+      </svg>
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
+
 /**
  * A courtyard at night, seen through an arch in the plaster: the landing page, and nowhere else. The light comes in from
  * every side to the star in the middle. What is below, in the same opening, is the content.
@@ -41,7 +70,7 @@ export function Courtyard({ children }: { children: ReactNode }) {
           </clipPath>
           <linearGradient id="dusk" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0.62" className="[stop-color:var(--color-console)]" stopOpacity="0" />
-            <stop offset="0.98" className="[stop-color:var(--color-console)]" />
+            <stop offset="0.92" className="[stop-color:var(--color-console)]" />
           </linearGradient>
           <radialGradient id="lamp">
             <stop offset="0" className="[stop-color:var(--color-tile-lime)]" stopOpacity="0.35" />
@@ -58,21 +87,17 @@ export function Courtyard({ children }: { children: ReactNode }) {
         <g clipPath="url(#opening)">
           <path d={OPENING} className="fill-console" />
           <path d={OPENING} fill="url(#unlit)" />
-          <g className="stroke-console" strokeWidth="1.4">
-            {rosette(x, y).map((ring, index) => (
-              <g key={index} className="tile-ring">
-                {ring.map(({ glaze, path }, layer) => (
-                  <path key={layer} d={path} className={glazes[glaze]} />
-                ))}
-              </g>
-            ))}
-          </g>
+          <Rosette x={x} y={y} />
           <circle cx={x} cy={y} r="300" fill="url(#lamp)" />
           <path d={OPENING} fill="url(#dusk)" />
         </g>
+        <path d="M26 366h14v75h-14zM440 366h14v75h-14z" className="fill-surface" />
         <path d="M18 352h26v14h-26zM436 352h26v14h-26z" className="fill-surface stroke-line" />
       </svg>
-      <div className="console mx-[8.3333%] -mt-px">{children}</div>
+      {/* The posts of the arch: 14 of 480 wide on both sides of the opening */}
+      <div className="mx-[5.4167%] -mt-px bg-surface px-[2.9167%] shadow-[1px_0_var(--color-line),-1px_0_var(--color-line)]">
+        <div className="console -mt-1">{children}</div>
+      </div>
     </div>
   );
 }

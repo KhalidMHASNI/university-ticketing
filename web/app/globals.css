@@ -18,7 +18,7 @@
   --color-sunken: light-dark(#f5f2e9, #0f1d36);
   --color-hover: light-dark(#f0ece1, #1d3256);
   /* The frame around the work, always dark: see the console utility */
-  --color-console: light-dark(#0d1d3a, #081226);
+  --color-console: light-dark(#0a1733, #0a1733);
 
   /* Text and lines. `control` is the outline of a field, which must be seen; `line` only separates */
   --color-ink: light-dark(#13203a, #f1ecdf);
@@ -55,7 +55,7 @@
   --color-note-soft: light-dark(#f8eaf3, #44274d);
 
   /* The glazes of the tiles: only for drawings on the console, never for text. See components/zellige.tsx */
-  --color-tile-ground: light-dark(#16294d, #11203d);
+  --color-tile-ground: light-dark(#13264a, #13264a);
   --color-tile-blue: light-dark(#3576d8, #3576d8);
   --color-tile-green: light-dark(#1d9a78, #1d9a78);
   --color-tile-saffron: light-dark(#f0b43c, #f0b43c);
@@ -81,6 +81,8 @@
   --radius-full: 999px;
 
   --font-sans: var(--font-latin), var(--font-arabic), sans-serif;
+  /* Kufic letters have the straight cuts of the tiles, but are only easy to read when they are very large */
+  --font-display: var(--font-latin), var(--font-kufic), var(--font-arabic), sans-serif;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.4;
   --text-sm: 0.8125rem;
@@ -139,7 +141,6 @@
   }
   body {
     @apply bg-canvas text-base text-ink antialiased;
-    font-variant-numeric: tabular-nums;
     /* This typeface joins "ti", which reads badly at small sizes. Arabic keeps the forms it needs. */
     font-variant-ligatures: no-common-ligatures;
   }
@@ -148,8 +149,8 @@
     font-stretch: 116%;
     font-weight: 660;
     letter-spacing: -0.014em;
-    /* Kufic letters are drawn with the same straight cuts as the tiles. Joined letters keep their distance. */
-    &:lang(ar) { font-family: var(--font-latin), var(--font-kufic), var(--font-arabic), sans-serif; letter-spacing: 0; font-weight: 600; }
+    /* Joined letters must not be pulled apart or pushed together */
+    &:lang(ar) { letter-spacing: 0; font-weight: 600; }
   }
   p {
     @apply text-pretty;
@@ -237,7 +238,6 @@
 
 /* A choice among few, on a list of links, buttons or radio labels */
 @utility segmented {
-  /* On a phone as wide as the screen: four views make two even rows */
   @apply inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-sunken p-0.5 max-sm:flex;
   box-shadow: inset 0 0 0 1px var(--color-line);
   & > * { @apply max-sm:grow; }
@@ -379,15 +379,15 @@
 
 /* A row of tiles that touch at their points. For the colour, bg-*; for the length, the box */
 @utility tile-row {
-  mask: url("./tile-row.svg") 0 50% / auto 100% repeat-x;
+  mask: url("./tile-row.svg") 0 50% / auto 100% round no-repeat;
 }
 /* The same, from the top down */
 @utility tile-column {
-  mask: url("./tile-column.svg") 50% 0 / 100% auto repeat-y;
+  mask: url("./tile-column.svg") 50% 0 / 100% auto no-repeat round;
 }
-/* The joints between the stars, as if carved, rising from below. For the colour, bg-* */
+/* The joints between the stars, as if carved, between two texts. For the colour, bg-* */
 @utility carved {
-  mask: url("./joints.svg") 50% 100% / 3.5rem, linear-gradient(to top, #000, transparent);
+  mask: url("./joints.svg") 50% 100% / 3.5rem, linear-gradient(to top, transparent 3.5rem, #000 8rem, transparent);
   mask-composite: intersect;
 }
 

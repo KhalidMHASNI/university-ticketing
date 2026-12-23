@@ -3,7 +3,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 import { signInWithKeycloak } from "@/app/actions";
 import { Frame } from "@/components/shell/frame";
-import { StatusBadge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
 import { Courtyard, Star } from "@/components/zellige";
 import { redirect } from "@/i18n/navigation";
@@ -17,16 +16,18 @@ export default async function LandingPage({ searchParams }: PageProps<"/[locale]
 
   return (
     <Frame theme={readPreference("theme", (await cookies()).get("theme")?.value)} aside={<Journey />}>
-      <h1 className="max-w-[16ch] text-4xl sm:text-5xl 2xl:text-6xl">{t("title")}</h1>
-      <p className="mt-5 max-w-[48ch] text-lg text-muted">{t("intro")}</p>
-      {error && (
-        <Notice tone="danger" role="alert" className="mt-6">
-          {t("failed")}
-        </Notice>
-      )}
-      <form action={signInWithKeycloak} className="mt-8">
-        <button className="button min-h-12 px-7 text-lg">{t("signIn")}</button>
-      </form>
+      <div className="my-auto">
+        <h1 className="max-w-[16ch] font-display text-4xl sm:text-5xl 2xl:text-6xl">{t("title")}</h1>
+        <p className="mt-5 max-w-[48ch] text-lg text-muted">{t("intro")}</p>
+        {error && (
+          <Notice tone="danger" role="alert" className="mt-6">
+            {t("failed")}
+          </Notice>
+        )}
+        <form action={signInWithKeycloak} className="mt-8">
+          <button className="button min-h-12 px-7 text-lg">{t("signIn")}</button>
+        </form>
+      </div>
       <dl className="mt-14 grid gap-x-8 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
         {(["who", "account", "first"] as const).map((key) => (
           <div key={key}>
@@ -40,10 +41,12 @@ export default async function LandingPage({ searchParams }: PageProps<"/[locale]
 }
 
 const steps = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED"] as const;
+const colors = { NEW: "text-new", IN_PROGRESS: "text-progress", WAITING: "text-waiting", RESOLVED: "text-resolved" };
 
 /** Through the arch: every entity's way leads to one star, and from there a ticket goes from stop to stop. */
 function Journey() {
   const t = useTranslations("landing");
+  const names = useTranslations("statuses");
   return (
     <aside className="mx-auto w-full max-w-[36rem] shrink-0 self-end px-3 pt-8 sm:px-8 lg:w-[46%] lg:px-6 xl:px-10">
       <Courtyard>
@@ -58,10 +61,8 @@ function Journey() {
                 <span className="row-span-2 grid size-7 place-items-center self-start bg-console text-tile-saffron @md:col-start-2 @md:row-start-1">
                   <Star className="size-7" />
                 </span>
-                <span className="@md:col-start-1 @md:row-start-1 @md:justify-self-end">
-                  <StatusBadge status={status} />
-                </span>
-                <p className="mt-1.5 text-sm text-muted @md:col-start-3 @md:row-start-1 @md:mt-0.5">{t(`steps.${status}`)}</p>
+                <h3 className={`text-base text-balance @md:col-start-1 @md:row-start-1 @md:text-end ${colors[status]}`}>{names(status)}</h3>
+                <p className="mt-0.5 text-sm text-muted @md:col-start-3 @md:row-start-1">{t(`steps.${status}`)}</p>
               </div>
             </li>
           ))}
