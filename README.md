@@ -21,23 +21,25 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 
 Released one feature at a time. "API" means that the pages follow later.
 
+![Statistics of the last 30 days, in French](docs/images/stats-fr.png)
+
 | Feature | What it does | Ready |
 |---|---|---|
-| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | API |
-| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | API |
-| Ready-made replies | Agents answer common requests faster | API |
-| Due dates | Set by priority, paused while the requester is awaited, new after a reopening | API |
-| Classification | Agents correct the category and the priority; the history shows it | API |
-| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
-| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | API |
-| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | API |
+| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | Yes |
+| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | Yes |
+| Ready-made replies | Agents answer common requests faster | Yes |
+| Due dates | Set by priority, paused while the requester is awaited, new after a reopening | Yes |
+| Classification | Agents correct the category and the priority; the history shows it | Yes |
+| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | Yes |
+| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
+| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; administrators change them | API |
-| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
-| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
-| CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |
-| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | API |
-| Audit log | Who changed what through admin-only operations; the database refuses to alter it | API |
-| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics | API |
+| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | Yes |
+| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | Yes |
+| CSV export | The filtered list for a spreadsheet, with formulas disarmed | Yes |
+| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | Yes |
+| Audit log | Who changed what through admin-only operations; the database refuses to alter it | Yes |
+| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics | Yes |
 
 ## How it works
 
