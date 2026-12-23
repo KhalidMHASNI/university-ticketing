@@ -189,8 +189,9 @@ test("the person who opened the ticket rates it once it is resolved, others only
   expect(html).not.toContain('name="score"');
 });
 
-test("the service is on the ticket, also one that is no longer offered", async () => {
+test("the service is on the ticket, also one that is no longer offered, and so is the way to the receipt", async () => {
   const service = { id: "s", nameFr: "f", nameAr: "a", nameEn: "Old service", icon: "OTHER" as const };
   const html = await renderPage(agent, "CLOSED", [], { service });
   expect(html).toContain("Old service");
+  expect(html).toContain('href="/en/tickets/7/receipt"');
 });

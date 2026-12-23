@@ -16,7 +16,7 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   const secret = `secret-${mark}`;
   const [requester, other, agent, admin] = await Promise.all([as("requester"), as("requester2"), as("agent"), as("admin")]);
 
-  await requester.goto("/en/tickets/new");
+  await requester.goto("/en/tickets/new?service=none");
   await requester.getByLabel(en.tickets.category).selectOption("NETWORK");
   await requester.getByLabel(en.tickets.priority).selectOption("HIGH");
   await requester.getByLabel(en.tickets.subject).fill(subject);
@@ -92,6 +92,17 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   expect((await other.request.get((await link.getAttribute("href"))!)).url()).not.toContain("/files/");
   await button(agent, en.moves.RESOLVED).click();
   await expect(agent.locator("[aria-current=step]")).toContainText(en.statuses.RESOLVED);
+
+  // On paper there is nothing internal for anybody
+  for (const page of [requester, agent]) {
+    await page.goto(`${path}/receipt`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("قطب الرقمنة");
+    await expect(page.getByText(subject)).toBeVisible();
+    expect(await received(page)).not.toContain(secret);
+  }
+  expect((await other.goto(`${path}/receipt`))!.status()).toBe(404);
+  await requester.goto(path);
+  await agent.goto(path);
 
   await admin.goto(path);
   await expect(admin.getByText(secret, { exact: true })).toBeVisible();

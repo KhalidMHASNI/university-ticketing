@@ -1,0 +1,126 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { FailureMessage } from "@/components/failure-message";
+import { PrintButton } from "@/components/print-button";
+import { ButtonLink } from "@/components/ui/button";
+import { getTicket } from "@/lib/api";
+import { entityName } from "@/lib/entity-name";
+import { isTicketNumber } from "@/lib/form";
+import { formatDate } from "@/lib/format";
+import { inLanguage } from "@/lib/languages";
+import { receiptOf } from "@/lib/receipt";
+import "./receipt.css";
+
+type Props = PageProps<"/[locale]/tickets/[number]/receipt">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { number } = await params;
+  const t = await getTranslations("receipt");
+  // Browsers suggest it as the name of the PDF
+  return { title: t("title", { number }) };
+}
+
+/** One A4 page for the paper file of an entity, in French and Arabic whatever the language of the reader. Outside the frame of the app. */
+export default async function ReceiptPage({ params }: Props) {
+  const { number } = await params;
+  if (!isTicketNumber(number)) notFound();
+  const result = await getTicket(number);
+  if (!result.ok) {
+    if (result.failure === "notFound") notFound();
+    return (
+      <main className="px-4">
+        <FailureMessage failure={result.failure} />
+      </main>
+    );
+  }
+  const ticket = receiptOf(result.data);
+  const t = await getTranslations("receipt");
+  const printed = new Date().toISOString();
+
+  const sides = await Promise.all(
+    (["fr", "ar"] as const).map(async (locale) => {
+      const t = await getTranslations({ locale });
+      const rows: [string, string][] = [
+        [t("tickets.entity"), entityName(ticket.entity, locale)],
+        [t("tickets.requester"), ticket.requester.name],
+        [t("serviceChoice.service"), ticket.service ? inLanguage(ticket.service, "name", locale) : t("serviceChoice.other")],
+        [t("tickets.category"), t(`categories.${ticket.category}`)],
+        [t("tickets.priority"), t(`priorities.${ticket.priority}`)],
+        [t("tickets.status"), t(`statuses.${ticket.status}`)],
+        [t("receipt.opened"), formatDate(ticket.createdAt, locale)],
+        [t("ticketList.due"), formatDate(ticket.dueAt, locale)],
+      ];
+      if (ticket.resolvedAt) rows.push([t("receipt.resolved"), formatDate(ticket.resolvedAt, locale)]);
+      return { t, language: { lang: locale, dir: locale === "ar" ? "rtl" : "ltr" }, rows, printed: formatDate(printed, locale) };
+    }),
+  );
+
+  return (
+    <>
+      <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4 print:hidden">
+        <ButtonLink href={`/tickets/${ticket.number}`} variant="quiet" icon="back">
+          {t("back")}
+        </ButtonLink>
+        <PrintButton label={t("print")} />
+        <p className="hidden text-sm text-muted noscript:block">{t("printYourself")}</p>
+      </div>
+
+      {/* French on the left and Arabic on the right, in every language */}
+      <main dir="ltr" lang="fr" className="receipt scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
+        <h1 className="grid grid-cols-2 gap-6 border-b-2 border-ink pb-4 text-lg sm:text-xl">
+          {sides.map(({ t, language }) => (
+            <span key={language.lang} {...language}>
+              <span className="block text-sm font-normal text-muted">{t("receipt.unit")}</span>
+              {t("receipt.title", { number: String(ticket.number) })}
+            </span>
+          ))}
+        </h1>
+
+        <dl className="grid grid-cols-2 gap-x-6">
+          {sides[0]!.rows.map((_, index) =>
+            sides.map(({ language, rows }) => (
+              <div key={`${index} ${language.lang}`} {...language} className="min-w-0 border-b border-line py-1.5 [overflow-wrap:anywhere]">
+                <dt className="text-xs text-muted">{rows[index]![0]}</dt>
+                <dd className="font-medium">
+                  <bdi>{rows[index]![1]}</bdi>
+                </dd>
+              </div>
+            )),
+          )}
+        </dl>
+
+        {([["tickets.subject", ticket.subject, "font-semibold"], ["receipt.description", ticket.description, ""]] as const).map(([label, text, look]) => (
+          <section key={label} className="mt-4">
+            <h2 className="flex justify-between gap-6 text-xs font-normal text-muted">
+              {sides.map(({ t, language }) => (
+                <span key={language.lang} {...language}>
+                  {t(label)}
+                </span>
+              ))}
+            </h2>
+            {/* In the language it was written in */}
+            <p className={`user-text mt-1 ${look}`}>{text}</p>
+          </section>
+        ))}
+
+        <section className="mt-6 grid grid-cols-2 gap-x-6 break-inside-avoid">
+          {sides.map(({ t, language }) => (
+            <h2 key={language.lang} {...language} className="text-sm">
+              {t("receipt.signature")}
+            </h2>
+          ))}
+          <div className="col-span-2 mt-2 h-28 rounded-sm border border-ink" />
+        </section>
+
+        <footer className="mt-4 grid grid-cols-2 gap-6 text-xs text-muted">
+          {sides.map(({ t, language, printed }) => (
+            <p key={language.lang} {...language}>
+              {t("receipt.printed", { when: printed })}
+            </p>
+          ))}
+        </footer>
+      </main>
+    </>
+  );
+}

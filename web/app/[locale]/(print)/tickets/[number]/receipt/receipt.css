@@ -1,0 +1,11 @@
+/* The sheet is white on paper in the dark theme too. Named, so that other pages keep the paper and margins of the browser. */
+@page receipt {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  .receipt { page: receipt; }
+  html:has(.receipt) { color-scheme: light; }
+  html:has(.receipt) body { background: none; }
+}

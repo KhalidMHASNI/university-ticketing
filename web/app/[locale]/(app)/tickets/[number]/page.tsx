@@ -12,8 +12,10 @@ import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Due } from "@/components/ui/due";
 import { Icon } from "@/components/ui/icon";
+import { LinkPending } from "@/components/ui/link-pending";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -79,12 +81,18 @@ export default async function TicketPage(props: Props) {
           </span>
         }
         actions={
-          !isClosed && (
-            <a href="#reply" className="button-secondary">
-              <Icon name="reply" />
-              {t("ticket.reply")}
-            </a>
-          )
+          <>
+            <ButtonLink href={`/tickets/${ticket.number}/receipt`} prefetch={false} variant="quiet" icon="printer">
+              {t("receipt.link")}
+              <LinkPending />
+            </ButtonLink>
+            {!isClosed && (
+              <a href="#reply" className="button-secondary">
+                <Icon name="reply" />
+                {t("ticket.reply")}
+              </a>
+            )}
+          </>
         }
       />
 

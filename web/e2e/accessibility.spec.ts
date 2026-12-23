@@ -32,7 +32,7 @@ for (const [username, role] of [["requester", "REQUESTER"], ["agent", "AGENT"], 
   test(`every page of ${role}`, async ({ as }) => {
     test.slow();
     const page = await as(username);
-    for (const { href } of [...navigation(role), { href: "/notifications" }]) {
+    for (const { href } of [...navigation(role), { href: "/notifications" }, ...(role === "REQUESTER" ? [{ href: "/tickets/new?service=none" }] : [])]) {
       await check(page, href);
     }
   });
@@ -42,7 +42,10 @@ test("the first ticket of the list, and the open layers", async ({ as }) => {
   const page = await as("agent");
   await page.goto("/fr/tickets");
   const links = await page.locator("main a").evaluateAll((all) => all.map((link) => link.getAttribute("href")!));
-  await check(page, links.find((href) => /\/tickets\/\d+$/.test(href))!.replace("/fr", ""));
+  const ticket = links.find((href) => /\/tickets\/\d+$/.test(href))!.replace("/fr", "");
+  await check(page, ticket);
+  await check(page, `${ticket}/receipt`);
+  await page.goto(`/fr${ticket}`);
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.keyboard.press("Control+k");
