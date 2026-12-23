@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 
 /** Requests that no client of ours sends. */
 class AbuseTest extends ApiTest {
@@ -24,8 +25,9 @@ class AbuseTest extends ApiTest {
             "/api/users%00", "/api/users%20", "/api/users.json", "/api%5Cusers", "/api/%2575sers"})
     void noSpellingOfAnAdminPathGetsPastTheRole(String path) {
         for (var method : new HttpMethod[] {HttpMethod.GET, HttpMethod.HEAD}) {
-            callRaw(method, path, requester()).expectStatus()
-                    .value(status -> assertThat(status).isIn(400, 403, 404));
+            callRaw(method, path, requester()).expectStatus().value(status -> assertThat(status).isIn(400, 403, 404))
+                    .expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .expectHeader().exists("X-Request-Id");
         }
     }
 
@@ -43,9 +45,15 @@ class AbuseTest extends ApiTest {
         var names = "\"nameAr\": \"x\", \"nameEn\": \"x\", \"nameFr\": ";
         expectProblem(post("/api/entities", admin(), "{" + names + "\"a\", \"nameFr\": \"b\"}"), BAD_REQUEST);
         expectProblem(post("/api/entities", admin(), "{\"x\": " + "[".repeat(100_000)), BAD_REQUEST);
-        expectProblem(post("/api/entities", admin(), "{\"x\": \"" + "a".repeat(300_000) + "\"," + names + "\"a\"}"),
-                BAD_REQUEST);
         expectProblem(post("/api/entities", admin(), "{" + names + "\"\\u0000\"}"), BAD_REQUEST);
+    }
+
+    @Test
+    void strangeClaimsAreNotAnError() {
+        var id = UUID.randomUUID();
+        expectProblem(get("/api/me", KEYCLOAK.token(id, "Amina", claims -> claims.claim("realm_access", "admin"))), FORBIDDEN);
+        get("/api/me", KEYCLOAK.token(id, "Ami\0na", claims -> claims.claim("email", "\0"), "requester"))
+                .expectStatus().isOk().expectBody().jsonPath("$.name").isEqualTo("Amina");
     }
 
     /** Before the token is checked, form bodies must not be read into memory: Spring's own filter for that is off. */

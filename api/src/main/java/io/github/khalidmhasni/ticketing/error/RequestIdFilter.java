@@ -18,16 +18,25 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class RequestIdFilter extends OncePerRequestFilter {
 
-    private static final String HEADER = "X-Request-Id";
+    static final String HEADER = "X-Request-Id";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         var received = request.getHeader(HEADER);
-        var id = received != null && received.matches("[A-Za-z0-9._-]{1,64}") ? received : UUID.randomUUID().toString();
-        response.setHeader(HEADER, id);
+        var id = response.getHeader(HEADER);
+        if (id == null) {
+            id = received != null && received.matches("[A-Za-z0-9._-]{1,64}") ? received : UUID.randomUUID().toString();
+            response.setHeader(HEADER, id);
+        }
         try (var ignored = MDC.putCloseable("requestId", id)) {
             chain.doFilter(request, response);
         }
+    }
+
+    /** Some errors are raised before the filters, and only the page that describes them passes through here. */
+    @Override
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
     }
 }
