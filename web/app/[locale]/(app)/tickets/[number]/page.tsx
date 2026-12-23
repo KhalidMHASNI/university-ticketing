@@ -69,6 +69,38 @@ export default async function TicketPage(props: Props) {
         <div className="grid min-w-0 content-start gap-6 lg:col-start-2">
           <Panel>
             <div className="grid gap-5">
+              <dl className="fields grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                <div>
+                  <dt>{t("tickets.entity")}</dt>
+                  <dd>{entityName(ticket.entity, await getLocale())}</dd>
+                </div>
+                <div>
+                  <dt>{t("tickets.requester")}</dt>
+                  <dd>
+                    <bdi>{ticket.requester.name}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("tickets.assignee")}</dt>
+                  <dd>{assignee ? <bdi>{assignee.name}</bdi> : t("tickets.nobody")}</dd>
+                </div>
+                <div>
+                  <dt>{t("tickets.category")}</dt>
+                  <dd>{t(`categories.${ticket.category}`)}</dd>
+                </div>
+                <div>
+                  <dt>{t("tickets.created")}</dt>
+                  <dd>
+                    <DateTime value={ticket.createdAt} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("tickets.updated")}</dt>
+                  <dd>
+                    <DateTime value={ticket.updatedAt} />
+                  </dd>
+                </div>
+              </dl>
               {/* Always there, even without a button: it holds the outcome of the last move */}
               <ActionForm action={moveTicket.bind(null, ticket.number)} done={t("ticket.moved")}>
                 {ticket.allowedStatuses.length > 0 && (
@@ -120,40 +152,6 @@ export default async function TicketPage(props: Props) {
                 </ActionForm>
               )}
             </div>
-          </Panel>
-          <Panel>
-            <dl className="fields grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              <div>
-                <dt>{t("tickets.entity")}</dt>
-                <dd>{entityName(ticket.entity, await getLocale())}</dd>
-              </div>
-              <div>
-                <dt>{t("tickets.requester")}</dt>
-                <dd>
-                  <bdi>{ticket.requester.name}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("tickets.assignee")}</dt>
-                <dd>{assignee ? <bdi>{assignee.name}</bdi> : t("tickets.nobody")}</dd>
-              </div>
-              <div>
-                <dt>{t("tickets.category")}</dt>
-                <dd>{t(`categories.${ticket.category}`)}</dd>
-              </div>
-              <div>
-                <dt>{t("tickets.created")}</dt>
-                <dd>
-                  <DateTime value={ticket.createdAt} />
-                </dd>
-              </div>
-              <div>
-                <dt>{t("tickets.updated")}</dt>
-                <dd>
-                  <DateTime value={ticket.updatedAt} />
-                </dd>
-              </div>
-            </dl>
           </Panel>
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
