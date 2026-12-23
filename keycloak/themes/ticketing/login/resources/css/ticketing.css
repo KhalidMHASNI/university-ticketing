@@ -1,0 +1,217 @@
+/* The look of the web app, see web/DESIGN.md. The colours are those of web/app/globals.css. */
+
+@font-face {
+  font-family: "Mona Sans";
+  src: url("../fonts/mona-sans-latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Readex Pro";
+  src: url("../fonts/readex-pro-arabic.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+:root,
+:root.pf-v5-theme-dark {
+  color-scheme: light dark;
+  --canvas: light-dark(#e8eff0, #0e2128);
+  --surface: light-dark(#ffffff, #152c34);
+  --sunken: light-dark(#f2f6f7, #10252c);
+  --hover: light-dark(#e9f1f1, #1f3b45);
+  --ink: light-dark(#0b2027, #e7f2f3);
+  --muted: light-dark(#48606a, #a3babf);
+  --line: light-dark(#d3dee0, #28444e);
+  --control: light-dark(#728890, #6d8d96);
+  --accent: light-dark(#006d69, #4fdccd);
+  --accent-strong: light-dark(#005552, #86ece1);
+  --on-accent: light-dark(#ffffff, #04252a);
+  --danger: light-dark(#b01238, #ff9dac);
+  --danger-soft: light-dark(#fce4e8, #572436);
+
+  --pf-v5-global--FontFamily--text: "Mona Sans", "Readex Pro", sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--FontSize--md: 0.9375rem;
+  --pf-v5-global--FontSize--sm: 0.8125rem;
+  --pf-v5-global--BorderRadius--sm: 0.4375rem;
+  --pf-v5-global--Color--100: var(--ink);
+  --pf-v5-global--Color--200: var(--muted);
+  --pf-v5-global--Color--dark-100: var(--ink);
+  --pf-v5-global--Color--dark-200: var(--muted);
+  --pf-v5-global--BackgroundColor--100: var(--surface);
+  --pf-v5-global--BackgroundColor--light-100: var(--surface);
+  --pf-v5-global--BorderColor--100: var(--line);
+  --pf-v5-global--primary-color--100: var(--accent);
+  --pf-v5-global--primary-color--200: var(--accent-strong);
+  --pf-v5-global--primary-color--dark-100: var(--accent);
+  --pf-v5-global--link--Color: var(--accent);
+  --pf-v5-global--link--Color--hover: var(--accent-strong);
+  --pf-v5-global--link--Color--dark: var(--accent);
+  --pf-v5-global--link--Color--dark--hover: var(--accent-strong);
+  --pf-v5-global--danger-color--100: var(--danger);
+  --pf-v5-global--danger-color--200: var(--danger);
+}
+
+:root:lang(ar) { font-size: 106.25%; }
+/* Joined letters must not be pulled apart */
+:root:lang(ar) * { letter-spacing: 0 !important; }
+
+.login-pf body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+
+/* The form on one side, the lines of the landing page on the other */
+.pf-v5-c-login {
+  display: block;
+  min-height: 100dvh;
+  padding: 0;
+}
+.pf-v5-c-login .pf-v5-c-login__container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 32rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+@media (min-width: 64rem) {
+  .pf-v5-c-login { padding-inline-end: 44%; }
+  body::after {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 44%;
+    background: #0a1a20 url("../img/lines.svg") no-repeat 4rem bottom;
+    content: "";
+  }
+  [dir="rtl"] body::after { transform: scaleX(-1); }
+}
+
+.pf-v5-c-login .pf-v5-c-login__header {
+  margin: 0 0 1.75rem;
+  padding: 0;
+}
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--ink) !important;
+  font-size: 1.0625rem;
+  font-stretch: 114%;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}
+/* The mark: the drawing of web/components/shell/brand.tsx in one colour, so that it follows the theme */
+#kc-header-wrapper::before {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--accent);
+  mask: url("../img/mark.svg") center / contain no-repeat;
+  content: "";
+}
+[dir="rtl"] #kc-header-wrapper::before { transform: scaleX(-1); }
+
+.pf-v5-c-login .pf-v5-c-login__main {
+  width: 100%;
+  margin: 0;
+  border-radius: 0.625rem;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 light-dark(#ffffff, #2c4c57), 0 0 0 1px var(--line), 0 6px 16px -4px light-dark(#0b20271f, #020c1080);
+}
+.pf-v5-c-login .pf-v5-c-login__main-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1.75rem 1.75rem 1.25rem;
+  border-top: 0;
+}
+.pf-v5-c-login .pf-v5-c-login__main-header h1 {
+  font-size: 1.5rem;
+  font-stretch: 114%;
+  font-weight: 640;
+  line-height: 1.25;
+}
+.pf-v5-c-login .pf-v5-c-login__main-header-utilities { margin: 0; }
+.pf-v5-c-login .pf-v5-c-login__main-body { padding: 0 1.75rem 1.75rem; }
+.pf-v5-c-login .pf-v5-c-login__main-footer { padding: 0; }
+#kc-logout-confirm .instruction { margin-block-end: 1.25rem; }
+.pf-v5-c-form__label-text { font-weight: 600; }
+
+/* Fields: one outline all around */
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--sunken);
+  --pf-v5-c-form-control--Color: var(--ink);
+  min-height: 2.75rem;
+  border: 1px solid var(--control);
+  border-radius: 0.4375rem;
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after { display: none; }
+.pf-v5-c-form-control > :is(input, select) {
+  min-height: calc(2.75rem - 2px);
+  border-radius: 0.375rem;
+  outline-offset: 0;
+}
+.pf-v5-c-form-control__utilities { align-self: center; padding-block: 0; }
+.pf-v5-c-form-control:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.pf-v5-c-form-control option { background: var(--surface); color: var(--ink); }
+/* Safari on a phone zooms into anything smaller */
+@media (pointer: coarse) {
+  .pf-v5-c-form-control { --pf-v5-c-form-control--FontSize: 1rem; }
+}
+.pf-v5-c-input-group { gap: 0.5rem; }
+.pf-v5-c-input-group__item { margin: 0 !important; }
+
+.pf-v5-c-button { font-weight: 600; }
+.pf-v5-c-button::after { display: none; }
+.pf-v5-c-button.pf-m-control {
+  min-width: 2.75rem;
+  height: 100%;
+  border-radius: 0.4375rem;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+}
+.pf-v5-c-button.pf-m-control:hover { background: var(--hover); color: var(--ink); }
+.pf-v5-c-button.pf-m-primary {
+  min-height: 2.75rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pf-v5-c-button.pf-m-primary:hover { background: var(--accent-strong); }
+
+.pf-v5-c-alert {
+  border: 0;
+  border-radius: 0.4375rem;
+  box-shadow: none;
+}
+.pf-v5-c-alert.pf-m-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; }
+}
+/* With forced colours a background is not painted, but an outline is */
+@media (forced-colors: active) {
+  #kc-header-wrapper::before { display: none; }
+}

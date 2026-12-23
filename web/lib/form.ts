@@ -3,10 +3,8 @@ import type { Failure } from "./api";
 
 export type FormAction = (previous: FormState, form: FormData) => Promise<FormState>;
 
-export interface FieldError {
-  key: "required" | "tooLong";
-  max?: number;
-}
+/** `text` is for what only one form checks: its action writes the message itself. */
+export type FieldError = { key: "required" | "tooLong"; max?: number } | { text: string };
 
 /** What a form's server action gives back to the form. */
 export interface FormState {
@@ -15,6 +13,8 @@ export interface FormState {
   done?: boolean;
   failure?: Failure;
   errors: Record<string, FieldError | undefined>;
+  /** The number of a ticket that was opened, for a form that has more to do before it leaves the page */
+  created?: number;
   /** What was typed, to fill the form again after a problem */
   values: Record<string, string | undefined>;
 }
@@ -49,7 +49,11 @@ export function isTicketNumber(value: string): boolean {
 }
 
 /** Reads and checks fields: a number is the longest text allowed, an array lists the values allowed. */
-export function readForm<Name extends string>(form: FormData, rules: Record<Name, number | readonly string[]>) {
+export function readForm<Name extends string>(
+  form: FormData,
+  rules: Record<Name, number | readonly string[]>,
+  optional: readonly NoInfer<Name>[] = [],
+) {
   const values = {} as Record<Name, string>;
   const errors: Partial<Record<Name, FieldError>> = {};
   for (const name of Object.keys(rules) as Name[]) {
@@ -57,6 +61,7 @@ export function readForm<Name extends string>(form: FormData, rules: Record<Name
     // Browsers send line breaks as two characters, which would count against the limit
     const value = String(form.get(name) ?? "").replaceAll("\r\n", "\n").trim();
     values[name] = value;
+    if (value === "" && optional.includes(name)) continue;
     if (value === "" || (typeof rule !== "number" && !rule.includes(value))) errors[name] = { key: "required" };
     else if (typeof rule === "number" && value.length > rule) errors[name] = { key: "tooLong", max: rule };
   }

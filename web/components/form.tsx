@@ -1,9 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
+
+/** The browser sends a date without its time as an empty one, so this stops before the end of a period gets lost. */
+function stopAtHalfFilledField(event: SubmitEvent<HTMLFormElement>, message: string) {
+  const field = [...event.currentTarget.elements].find((field) => field instanceof HTMLInputElement && field.validity.badInput);
+  if (!(field instanceof HTMLInputElement)) return;
+  event.preventDefault();
+  field.setCustomValidity(message);
+  field.reportValidity();
+  field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+}
 
 const FormContext = createContext<FormState>(emptyForm);
 
@@ -19,7 +31,7 @@ interface ActionFormProps {
 
 /** A form for a server action. It tells the outcome, and after a problem keeps what was typed. */
 export function ActionForm({ action, done, active = true, className, children }: ActionFormProps) {
-  const t = useTranslations("form.failures");
+  const t = useTranslations("form");
   // On the server the action itself, which is what makes the form work without JavaScript
   const [state, dispatch] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
   const outcome = useRef<HTMLDivElement>(null);
@@ -35,12 +47,24 @@ export function ActionForm({ action, done, active = true, className, children }:
   if (!active && !state.failure && typedIn !== state.attempt) return null;
   return (
     // noValidate: the browser's own messages are in its language, not in the page's
-    <form action={dispatch} onInput={() => setTypedIn(state.attempt)} noValidate className={className}>
-      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full">
+    <form
+      action={dispatch}
+      onInput={() => setTypedIn(state.attempt)}
+      onSubmit={(event) => stopAtHalfFilledField(event, t("incomplete"))}
+      noValidate
+      className={className}
+    >
+      <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md empty:absolute">
         {state.failure && (
-          <p className="mb-3 border-s-4 border-danger ps-3 font-semibold text-danger">{t(state.failure)}</p>
+          <Notice tone="danger" className="mb-3">
+            {t(`failures.${state.failure}`)}
+          </Notice>
         )}
-        {state.done && <p className="mb-3 border-s-4 border-resolved ps-3 font-semibold text-resolved">{done}</p>}
+        {state.done && done && (
+          <Notice tone="success" className="mb-3 animate-rise">
+            {done}
+          </Notice>
+        )}
       </div>
       <FormContext value={state}>{children}</FormContext>
     </form>
@@ -48,17 +72,23 @@ export function ActionForm({ action, done, active = true, className, children }:
 }
 
 /** Folded away at first, and open once there is an outcome: without JavaScript an error in it would stay hidden. */
-export function FormDetails({ summary, className, children }: { summary: string; className?: string; children: ReactNode }) {
+export function FormDetails({ summary, className = "", children }: { summary: string; className?: string; children: ReactNode }) {
   const { attempt } = useContext(FormContext);
   return (
-    <details open={attempt > 0}>
-      <summary className={`cursor-pointer py-1 ${className}`}>{summary}</summary>
+    <details open={attempt > 0} className="group">
+      <summary className={`flex w-fit list-none items-center gap-1.5 rounded-sm py-1 text-sm font-semibold ${className}`}>
+        {/* Two icons: a turned one would turn the wrong way in Arabic */}
+        <Icon name="next" className="size-4 group-open:hidden" />
+        <Icon name="down" className="hidden size-4 group-open:block" />
+        <span className="min-w-0">{summary}</span>
+      </summary>
       {children}
     </details>
   );
 }
 
-function useField(name: string, hint?: string) {
+/** For a field of another kind: see components/ticket/rating-field.tsx */
+export function useField(name: string, hint?: string) {
   const t = useTranslations("form");
   const { attempt, errors, values } = useContext(FormContext);
   const id = useId();
@@ -73,10 +103,10 @@ function useField(name: string, hint?: string) {
       "aria-describedby": error || hint ? `${id}-help` : undefined,
     },
     help: (error || hint) && (
-      <p id={`${id}-help`} className="mb-1 text-sm">
+      <p id={`${id}-help`} className="mb-1.5 text-sm text-muted">
         {hint}{" "}
         {error && (
-          <strong className="block text-danger">{t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
+          <strong className="block font-semibold text-danger">{"text" in error ? error.text : t(error.key, { max: error.max ?? 0, n: String(error.max) })}</strong>
         )}
       </p>
     ),
@@ -85,25 +115,29 @@ function useField(name: string, hint?: string) {
 
 interface TextFieldProps {
   name: string;
-  label: string;
+  label: ReactNode;
   hint?: string;
   value?: string;
   rows?: number;
   lang?: string;
+  /** Text goes in the direction of what is typed, unless this says otherwise */
+  dir?: "ltr" | "rtl" | "auto";
+  type?: "text" | "number" | "datetime-local";
+  required?: boolean;
 }
 
-export function TextField({ name, label, hint, value, rows, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
   const Control = rows ? "textarea" : "input";
   return (
     <div>
-      <label htmlFor={attributes.id} className="font-semibold">
+      <label htmlFor={attributes.id} className="mb-1 block text-sm font-semibold">
         {label}
       </label>
       {help}
-      <Control {...attributes} rows={rows} lang={lang} dir="auto" required readOnly={pending} defaultValue={typed ?? value} className="field" />
+      <Control {...attributes} rows={rows} type={type} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
     </div>
   );
 }
@@ -122,7 +156,7 @@ export function SelectField({ name, label, labelHidden, value = "", required, op
   const { attempt, typed = value, attributes, help } = useField(name);
   return (
     <div className="min-w-0 grow basis-40">
-      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "font-semibold"}>
+      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "mb-1 block text-sm font-semibold"}>
         {label}
       </label>
       {help}
@@ -141,11 +175,19 @@ export function SelectField({ name, label, labelHidden, value = "", required, op
 interface SubmitButtonProps {
   name?: string;
   value?: string;
+  title?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function SubmitButton({ className = "button", ...props }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
-  return <button {...props} disabled={pending} className={`${className} disabled:cursor-wait disabled:opacity-60`} />;
+export function SubmitButton({ className = "button", children, ...props }: SubmitButtonProps) {
+  const { pending, data } = useFormStatus();
+  // Of several buttons, the one that was used
+  const busy = pending && (!props.name || data.get(props.name) === props.value);
+  return (
+    <button {...props} disabled={pending} className={className}>
+      {busy && <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-e-transparent" />}
+      {children}
+    </button>
+  );
 }

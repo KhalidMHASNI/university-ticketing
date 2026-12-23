@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { saveEntity, setUserEntity } from "@/app/[locale]/(app)/admin/actions";
-import { addNote, assignTicket, createTicket, moveTicket, sendReply } from "@/app/[locale]/(app)/tickets/actions";
+import { addNote, assignTicket, classifyTicket, createTicket, deleteFile, moveTicket, openTicket, rateTicket, sendReply } from "@/app/[locale]/(app)/tickets/actions";
 import type { Write } from "@/lib/api";
 import { emptyForm } from "@/lib/form";
 
@@ -44,7 +44,7 @@ test("a success refreshes the page, a conflict too but keeps the text", async ()
 
 test("other problems keep the text and leave the page alone", async () => {
   const fields = { category: "OTHER", priority: "LOW", subject: "s", description: "d" };
-  for (const failure of ["invalid", "unauthorized", "forbidden", "notFound", "unavailable"]) {
+  for (const failure of ["invalid", "unauthorized", "forbidden", "notFound", "busy", "unavailable"]) {
     api.mockResolvedValue({ ok: false, failure });
     expect(await createTicket(emptyForm, form(fields))).toMatchObject({ failure, values: fields });
     expect(await addNote(7, emptyForm, form({ body: "x" }))).toMatchObject({ failure, values: { body: "x" } });
@@ -72,6 +72,53 @@ test("nobody is chosen by an empty value, never by a missing one", async () => {
   expect(await assignTicket(7, emptyForm, form({}))).toMatchObject({ failure: "invalid" });
   expect(await setUserEntity(id, emptyForm, form({}))).toMatchObject({ failure: "invalid" });
   expect(api).toHaveBeenCalledTimes(3);
+});
+
+test("a ticket with files to come is opened without leaving the page", async () => {
+  const fields = { category: "OTHER", priority: "LOW", subject: "s", description: "d" };
+  expect(await openTicket(emptyForm, form(fields))).toMatchObject({ created: 7 });
+  api.mockResolvedValue({ ok: false, failure: "unavailable" });
+  const failed = await openTicket(emptyForm, form(fields));
+  expect(failed).toMatchObject({ failure: "unavailable", values: fields });
+  expect(failed.created).toBeUndefined();
+});
+
+test("a change says which state it was decided on, and a conflict keeps the choice", async () => {
+  await moveTicket(7, emptyForm, form({ status: "RESOLVED", version: "4" }));
+  await assignTicket(7, emptyForm, form({ assigneeId: id, version: "4" }));
+  await classifyTicket(7, emptyForm, form({ category: "NETWORK", priority: "URGENT", version: "0" }));
+  expect(sent()).toEqual([
+    ["PUT", "/api/tickets/7/status", { status: "RESOLVED", version: 4 }],
+    ["PUT", "/api/tickets/7/assignee", { assigneeId: id, version: 4 }],
+    ["PUT", "/api/tickets/7/classification", { category: "NETWORK", priority: "URGENT", version: 0 }],
+  ]);
+  api.mockResolvedValue({ ok: false, failure: "conflict" });
+  refresh.mockClear();
+  const choice = { category: "NETWORK", priority: "URGENT" };
+  expect(await classifyTicket(7, emptyForm, form({ ...choice, version: "4" }))).toMatchObject({ failure: "conflict", values: choice });
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+test("a rating needs a score, not a comment", async () => {
+  await rateTicket(7, emptyForm, form({ score: "4", comment: " " }));
+  await rateTicket(7, emptyForm, form({ score: "1", comment: "slow" }));
+  expect(sent()).toEqual([
+    ["PUT", "/api/tickets/7/rating", { score: 4, comment: null }],
+    ["PUT", "/api/tickets/7/rating", { score: 1, comment: "slow" }],
+  ]);
+  expect(await rateTicket(7, emptyForm, form({ comment: "typed" }))).toMatchObject({
+    errors: { score: { key: "required" } },
+    values: { comment: "typed" },
+  });
+  expect((await rateTicket(7, emptyForm, form({ score: "6" }))).errors.score).toBeDefined();
+  expect(api).toHaveBeenCalledTimes(2);
+});
+
+test("a file is deleted by its id only", async () => {
+  await deleteFile(7, emptyForm, form({ id }));
+  expect(sent()).toEqual([["DELETE", `/api/tickets/7/attachments/${id}`, undefined]]);
+  expect(await deleteFile(7, emptyForm, form({ id: "../8" }))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(1);
 });
 
 test("nothing that fails the checks reaches the API", async () => {

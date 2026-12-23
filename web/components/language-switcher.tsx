@@ -7,14 +7,14 @@ import { routing } from "@/i18n/routing";
 
 const names = { fr: "Français", ar: "العربية", en: "English" };
 
-export function LanguageSwitcher({ className }: { className: "language-links" | "language-tabs" }) {
+export function LanguageSwitcher() {
   const t = useTranslations();
   const current = useLocale();
   const pathname = usePathname();
   const query = Object.fromEntries(useSearchParams());
   return (
     <nav aria-label={t("languages")}>
-      <ul className={className}>
+      <ul className="segmented">
         {routing.locales.map((locale) => (
           <li key={locale}>
             <Link
