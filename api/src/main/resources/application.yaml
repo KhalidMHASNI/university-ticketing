@@ -29,7 +29,6 @@ spring:
         read:
           # Bytes. The longest valid request, an article with every character escaped, takes under 200 KB.
           max-document-length: 1000000
-          max-nesting-depth: 20
   mvc:
     problemdetails:
       enabled: true

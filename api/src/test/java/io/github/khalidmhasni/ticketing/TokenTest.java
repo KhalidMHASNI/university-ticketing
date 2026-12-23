@@ -106,7 +106,7 @@ class TokenTest extends ApiTest {
                 Named.of("no audience", claims -> claims.audience((String) null)),
                 // Beyond the 60 seconds of clock difference that Spring Security tolerates.
                 Named.of("expired", claims -> claims.expirationTime(Date.from(Instant.now().minusSeconds(120)))),
-                Named.of("no expiry", claims -> claims.expirationTime(null)),
+                Named.of("no expiry", claims -> claims.issueTime(new Date()).expirationTime(null)),
                 Named.of("no subject", claims -> claims.subject(null)),
                 Named.of("subject is not a UUID", claims -> claims.subject("amina")));
     }
