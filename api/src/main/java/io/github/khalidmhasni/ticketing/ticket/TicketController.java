@@ -1,5 +1,6 @@
 package io.github.khalidmhasni.ticketing.ticket;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -8,11 +9,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -93,6 +96,17 @@ class TicketController {
         return tickets.rate(caller(token), number, rating);
     }
 
+    @PostMapping("/{number}/linked")
+    TicketDetail link(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody Links links) {
+        return tickets.link(caller(token), number, links.numbers());
+    }
+
+    @DeleteMapping("/{number}/main")
+    TicketDetail unlink(@AuthenticationPrincipal Jwt token, @PathVariable long number) {
+        return tickets.unlink(caller(token), number);
+    }
+
     private Caller caller(Jwt token) {
         return Caller.of(token, users);
     }
@@ -121,6 +135,9 @@ class TicketController {
     }
 
     record NewRating(@NotNull @Min(1) @Max(5) Integer score, @Size(max = 1000) String comment) {
+    }
+
+    record Links(@NotEmpty @Size(max = 100) List<@NotNull Long> numbers) {
     }
 
     /** Null unassigns, so a forgotten field must be an error and not a null. */

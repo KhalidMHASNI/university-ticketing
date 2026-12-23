@@ -105,9 +105,9 @@ class ServiceTest extends ApiTest {
         expectProblem(get("/api/tickets?serviceId=printing", requester), BAD_REQUEST);
 
         assertThat(export("serviceId=" + id)).singleElement().asString()
-                .startsWith("\"" + with + "\";").endsWith(";\"Prêt\";\"إعارة\";\"'=Loan\"");
+                .startsWith("\"" + with + "\";").endsWith(";\"Prêt\";\"إعارة\";\"'=Loan\";");
         assertThat(export("entityId=" + entity)).hasSize(2)
-                .anySatisfy(row -> assertThat(row).startsWith("\"" + without.get("number") + "\";").endsWith(";;;"));
+                .anySatisfy(row -> assertThat(row).startsWith("\"" + without.get("number") + "\";").endsWith(";;;;"));
     }
 
     @ParameterizedTest

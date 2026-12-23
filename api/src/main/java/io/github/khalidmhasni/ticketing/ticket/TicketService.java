@@ -3,11 +3,14 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
@@ -19,6 +22,8 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
+import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
+import io.github.khalidmhasni.ticketing.ticket.TicketRepository.Refusal;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Service
@@ -76,7 +81,7 @@ public class TicketService {
         }
         var ticket = lockVisible(caller, number);
         rejectIfClosed(ticket);
-        tickets.addMessage(number, caller.id(), message);
+        tickets.addMessage(number, caller, message);
         if (!caller.isStaff() && ticket.status() == Status.WAITING) {
             changeStatus(caller, ticket, Status.IN_PROGRESS);
         } else if (!message.internal()) {
@@ -89,14 +94,49 @@ public class TicketService {
 
     @Transactional
     TicketDetail setStatus(Caller caller, long number, Status status, Integer expectedVersion) {
+        var followed = caller.isStaff() && (status == Status.RESOLVED || status == Status.CLOSED);
+        if (followed) {
+            findVisible(caller, number);
+            tickets.keepLinks(number);
+            var linked = tickets.findLinked(number).stream().map(LinkedTicket::number);
+            tickets.keepCalendar();
+            tickets.lock(Stream.concat(Stream.of(number), linked).toArray(Long[]::new));
+        }
         var ticket = lockVisible(caller, number);
         rejectIfOutdated(ticket, expectedVersion);
         if (!ticket.status().nextFor(caller.role()).contains(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The ticket cannot go from %s to %s".formatted(ticket.status(), status));
         }
-        changeStatus(caller, ticket, status);
-        notifications.add(Notification.Type.STATUS, number, caller.id());
+        var followers = followed ? tickets.findFollowers(number, status) : new Long[0];
+        changeStatus(caller, ticket, status, followers);
+        notifications.add(Notification.Type.STATUS, number, caller.id(), followers);
+        return get(caller, number);
+    }
+
+    /** Links all of them to the main ticket or, with the reasons, none. */
+    @Transactional
+    TicketDetail link(Caller caller, long mainNumber, List<Long> numbers) {
+        findVisible(caller, mainNumber);
+        if (numbers.contains(mainNumber)) {
+            throw refused(List.of(new Refusal(mainNumber, Refusal.Reason.SAME_TICKET)));
+        }
+        tickets.keepLinks(mainNumber);
+        tickets.keepCalendar();
+        var all = Stream.concat(Stream.of(mainNumber), numbers.stream()).distinct().toArray(Long[]::new);
+        tickets.lock(all);
+        var refusals = tickets.findRefusals(mainNumber, all);
+        if (!refusals.isEmpty()) {
+            throw refused(refusals);
+        }
+        tickets.link(mainNumber, caller.id(), numbers.toArray(Long[]::new));
+        return get(caller, mainNumber);
+    }
+
+    @Transactional
+    TicketDetail unlink(Caller caller, long number) {
+        rejectIfClosed(lockVisible(caller, number));
+        tickets.unlink(number, caller.id());
         return get(caller, number);
     }
 
@@ -164,17 +204,16 @@ public class TicketService {
         tickets.touch(number);
     }
 
-    private void changeStatus(Caller caller, Ticket ticket, Status status) {
-        if (ticket.status() == Status.WAITING) {
-            tickets.addWaitingTime(ticket.number());
-            tickets.updateDueDate(ticket.number());
-        } else if (ticket.status() == Status.RESOLVED && status == Status.IN_PROGRESS) {
+    private void changeStatus(Caller caller, Ticket ticket, Status status, Long... followers) {
+        var numbers = Stream.concat(Stream.of(ticket.number()), Stream.of(followers)).toArray(Long[]::new);
+        tickets.addWaitingTime(numbers).forEach(tickets::updateDueDate);
+        if (ticket.status() == Status.RESOLVED && status == Status.IN_PROGRESS) {
             tickets.restartPeriod(ticket.number());
             tickets.updateDueDate(ticket.number());
+            // The main ticket did not solve it.
+            tickets.unlink(ticket.number(), caller.id());
         }
-        tickets.setStatus(ticket.number(), status);
-        tickets.addHistory(ticket.number(), caller.id(), HistoryEntry.Type.STATUS,
-                ticket.status().name(), status.name());
+        tickets.setStatus(status, caller.id(), numbers);
     }
 
     /** Changes to one ticket wait for each other, so each one is checked against the result of the one before. */
@@ -194,9 +233,11 @@ public class TicketService {
 
     private TicketDetail detail(Caller caller, Ticket ticket) {
         var number = ticket.number();
+        var staff = caller.isStaff();
         return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
-                tickets.findMessages(number, caller.isStaff()), tickets.findHistory(number),
-                attachments.findAll(number, caller.isStaff()), tickets.findRating(number).orElse(null));
+                tickets.findMessages(number, staff), tickets.findHistory(number, staff),
+                attachments.findAll(number, staff), tickets.findRating(number).orElse(null),
+                staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of());
     }
 
     /** The expected version may be null: then the caller accepts whatever others changed. */
@@ -204,6 +245,12 @@ public class TicketService {
         if (expectedVersion != null && expectedVersion != ticket.version()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket was changed by someone else");
         }
+    }
+
+    private static ErrorResponseException refused(List<Refusal> refusals) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "These tickets cannot be linked");
+        problem.setProperty("refused", refusals);
+        return new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
     }
 
     private static void rejectIfClosed(Ticket ticket) {

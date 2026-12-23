@@ -31,6 +31,8 @@ class RoleTest extends ApiTest {
             "POST, /api/tickets/0/messages,     requester agent admin",
             "PUT,  /api/tickets/0/status,       requester agent admin",
             "PUT,  /api/tickets/0/assignee,     agent admin",
+            "POST, /api/tickets/0/linked,       agent admin",
+            "DELETE, /api/tickets/0/main,       agent admin",
             "GET,  /api/templates,              agent admin",
             "POST, /api/templates,              admin",
             "PUT,  /api/templates/{id},         admin",
