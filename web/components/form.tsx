@@ -57,7 +57,7 @@ export function ActionForm({ action, done, active = true, className, children }:
       <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md empty:absolute">
         {state.failure && (
           <Notice tone="danger" className="mb-3">
-            {t(`failures.${state.failure}`)}
+            {state.message ?? t(`failures.${state.failure}`)}
           </Notice>
         )}
         {state.done && done && (
@@ -85,6 +85,11 @@ export function FormDetails({ summary, className = "", children }: { summary: st
       {children}
     </details>
   );
+}
+
+/** For fields that have to know what became of the form */
+export function useOutcome(): FormState {
+  return useContext(FormContext);
 }
 
 /** For a field of another kind: see components/ticket/rating-field.tsx */
@@ -122,18 +127,20 @@ interface TextFieldProps {
   lang?: string;
   /** Text goes in the direction of what is typed, unless this says otherwise */
   dir?: "ltr" | "rtl" | "auto";
-  type?: "text" | "number" | "datetime-local";
+  type?: "text" | "number" | "datetime-local" | "date" | "time";
   required?: boolean;
+  /** For a label that is already shown for several fields together */
+  labelHidden?: boolean;
 }
 
-export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, labelHidden, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
   const Control = rows ? "textarea" : "input";
   return (
     <div>
-      <label htmlFor={attributes.id} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={attributes.id} className={labelHidden ? "sr-only" : "mb-1 block text-sm font-semibold"}>
         {label}
       </label>
       {help}

@@ -95,7 +95,8 @@
     "short": {
       "newTicket": "New",
       "help": "Help"
-    }
+    },
+    "calendar": "Calendar"
   },
   "ui": {
     "trail": "Breadcrumb",
@@ -416,14 +417,16 @@
   },
   "sla": {
     "title": "Due dates",
-    "intro": "Time allowed to resolve a ticket, by priority. Time spent waiting for the requester does not count.",
-    "scope": "A change applies to tickets opened or reclassified afterwards. Due dates already set do not move.",
-    "inHours": "in hours",
-    "days": "{count, plural, one {{n} day} other {{n} days}}",
+    "intro": "Working hours allowed to resolve a ticket, by priority. Time spent waiting for the requester does not count.",
+    "scope": "A change applies to tickets opened, reopened or reclassified afterwards.",
+    "inHours": "in working hours",
+    "days": "{count, plural, one {{n} working day} other {{n} working days}}",
     "hours": "{count, plural, one {{n} hour} other {{n} hours}}",
     "range": "Give a whole number of hours, from 1 to {n}.",
     "save": "Save the due dates",
-    "saved": "Due dates saved."
+    "saved": "Due dates saved.",
+    "week": "A normal week has {hours} of work over {days}.",
+    "calendar": "See the working calendar"
   },
   "audit": {
     "title": "Audit log",
@@ -449,6 +452,9 @@
       "articleChanged": "{actor} changed a help article.",
       "articleDeleted": "{actor} deleted a help article.",
       "slaChanged": "{actor} changed the due dates.",
+      "scheduleChanged": "{actor} changed the hours of the normal week.",
+      "periodsChanged": "{actor} changed the special periods of the calendar.",
+      "daysOffChanged": "{actor} changed the days off.",
       "unknown": "{actor} made another change."
     },
     "about": {
@@ -795,5 +801,75 @@
     "byStatus": "Open tickets by status",
     "byPriority": "Open tickets by priority",
     "noneOpen": "No ticket is open."
+  },
+  "calendar": {
+    "title": "Working calendar",
+    "intro": "The days and hours that due dates count, in Moroccan time. Each time you save, those of open tickets are worked out again.",
+    "overview": "The year as it is saved.",
+    "otherYears": "Other years",
+    "today": "today",
+    "states": {
+      "open": "Open",
+      "other": "Other hours",
+      "off": "Day off",
+      "closed": "Closed"
+    },
+    "count": "{count, plural, one {{n} day} other {{n} days}}",
+    "days": {
+      "MONDAY": "Monday",
+      "TUESDAY": "Tuesday",
+      "WEDNESDAY": "Wednesday",
+      "THURSDAY": "Thursday",
+      "FRIDAY": "Friday",
+      "SATURDAY": "Saturday",
+      "SUNDAY": "Sunday"
+    },
+    "schedule": "Normal week",
+    "scheduleText": "{count, plural, one {{n} working hour} other {{n} working hours}} a week. A break separates two times of work. A day without hours is closed.",
+    "opens": "Opens, time {n}",
+    "closes": "Closes, time {n}",
+    "copyMonday": "Copy Monday to Tuesday through Friday",
+    "bothTimes": "Give both times, or leave both empty.",
+    "closesTooEarly": "Closing must come after opening, on the same day.",
+    "hoursOverlap": "These hours overlap others of the same day.",
+    "weekTooShort": "The normal week needs at least 5 working hours. Nothing was saved.",
+    "saveSchedule": "Save the week",
+    "scheduleSaved": "Week saved. The due dates of open tickets have been worked out again.",
+    "periods": "Special periods",
+    "periodsText": "Other hours for a while, such as Ramadan or summer, or a complete closure. Two periods cannot share a day.",
+    "noPeriods": "No periods: the normal week applies all year.",
+    "newPeriod": "New period",
+    "addPeriod": "Add a period",
+    "removePeriod": "Remove this period",
+    "startsOn": "First day",
+    "endsOn": "Last day",
+    "during": "During this period",
+    "weekly": "{count, plural, one {{n} hour a week} other {{n} hours a week}}",
+    "invalidDay": "Give a day that exists, between 2000 and 2100.",
+    "endBeforeStart": "The last day must not come before the first.",
+    "periodTooLong": "A period lasts at most 366 days.",
+    "noHours": "Give at least one time of work, or choose “Closed”.",
+    "periodsOverlap": "This period begins during “{name}” ({when}). Change the dates of one of the two.",
+    "tooManyPeriods": "The calendar holds at most {n} periods. Remove the oldest ones.",
+    "savePeriods": "Save the periods",
+    "periodsSaved": "Periods saved. The due dates of open tickets have been worked out again.",
+    "daysOff": "Days off",
+    "daysOffText": "One line per day. For a day that returns every year, the year in the date does not count.",
+    "moon": "Religious days are entered every year",
+    "moonText": "They depend on the sighting of the moon: no date is worked out or suggested here. Add them as soon as they are officially announced, one line per day.",
+    "date": "Date",
+    "repeat": "Repeat",
+    "once": "Once",
+    "yearly": "Every year",
+    "nameFr": "Name in French",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "addDayOff": "Add a day",
+    "remove": "Remove this day",
+    "tooManyDaysOff": "The calendar holds at most {n} days off. Remove the oldest ones.",
+    "withoutScript": "To remove a line, empty its names and dates. To add more, save these first.",
+    "saveDaysOff": "Save the days off",
+    "daysOffSaved": "Days off saved. The due dates of open tickets have been worked out again.",
+    "conflict": "Another administrator changed the calendar in the meantime, so nothing was saved. What you typed is still here, and the year at the top of the page shows the current version. Compare them, then save again to replace this part with yours."
   }
 }
