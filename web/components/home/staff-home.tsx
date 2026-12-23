@@ -2,8 +2,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Figures } from "@/components/figures";
 import { Part } from "@/components/part";
 import { FlowChart } from "@/components/stats/flow-chart";
-import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LinkPending } from "@/components/ui/link-pending";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Link } from "@/i18n/navigation";
@@ -64,9 +64,10 @@ export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
         <Panel
           title={t("trend.title")}
           actions={
-            <ButtonLink href="/stats" variant="quiet" icon="stats">
+            <Link href="/stats" className="link py-1 text-sm">
               {t("trend.all")}
-            </ButtonLink>
+              <LinkPending />
+            </Link>
           }
         >
           <Part result={stats}>{({ perDay }) => <FlowChart days={perDay} />}</Part>

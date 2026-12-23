@@ -19,9 +19,10 @@ export function RequesterHome({ tickets, articles }: RequesterData) {
   const locale = useLocale();
   const more = (count: number, href: string) =>
     count > SHOWN && (
-      <ButtonLink href={href} variant="quiet">
+      <Link href={href} className="link py-1 text-sm">
         {t("requester.all")}
-      </ButtonLink>
+        <LinkPending />
+      </Link>
     );
   return (
     <>
@@ -67,9 +68,9 @@ export function RequesterHome({ tickets, articles }: RequesterData) {
                 title={t("articles.title")}
                 description={t("articles.text")}
                 actions={
-                  <ButtonLink href="/help" variant="quiet" icon="help">
+                  <Link href="/help" className="link py-1 text-sm">
                     {t("articles.all")}
-                  </ButtonLink>
+                  </Link>
                 }
               >
                 <ul className="border-t border-line">

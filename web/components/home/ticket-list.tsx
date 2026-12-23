@@ -19,8 +19,10 @@ export function TicketList({ tickets, withEntity }: { tickets: Ticket[]; withEnt
               <bdi>{ticket.subject}</bdi>
               <LinkPending />
             </Link>
-            <p className="mt-0.5 text-sm text-muted">{t("title", { number: String(ticket.number) })}</p>
-            {withEntity && <p className="text-sm wrap-break-word text-muted">{entityName(ticket.entity, locale)}</p>}
+            <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
+              <span>{t("title", { number: String(ticket.number) })}</span>
+              {withEntity && <span className="min-w-0 wrap-break-word">{entityName(ticket.entity, locale)}</span>}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <StatusBadge status={ticket.status} />

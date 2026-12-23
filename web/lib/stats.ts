@@ -88,11 +88,13 @@ export function formatDays(count: number, locale: Locale): string {
   return new Intl.NumberFormat(regions[locale], { style: "unit", unit: "day", unitDisplay: "long" }).format(count);
 }
 
-/** "25 minutes", "5.5 hours", "3.2 days": the unit that says it best. */
+/** "25 minutes", "5.5 hours", "3.2 days": the unit that says it best. With a space that lets it break in a narrow field. */
 export function formatDuration(hours: number, locale: Locale): string {
   const minutes = Math.round(hours * 60);
   const [value, unit] = minutes < 60 ? [Math.max(minutes, 1), "minute"] : hours < 48 ? [hours, "hour"] : [hours / 24, "day"];
-  return new Intl.NumberFormat(regions[locale], { style: "unit", unit, unitDisplay: "long", maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat(regions[locale], { style: "unit", unit, unitDisplay: "long", maximumFractionDigits: 1 })
+    .format(value)
+    .replace(/\s/g, " ");
 }
 
 /** Without decimals, but never "100%" when one was late, nor "0%" when one was in time. */

@@ -47,7 +47,7 @@ function Figure({ label, value, text, href, lamp, width }: FigureProps & { width
           label
         )}
       </p>
-      <p className={`mt-1 text-3xl font-semibold ${lamp === "off" ? "text-muted" : lamp === "danger" ? "text-danger" : ""}`}>
+      <p className={`mt-1 text-2xl font-semibold wrap-break-word @3xl:text-3xl ${lamp === "off" ? "text-muted" : lamp === "danger" ? "text-danger" : ""}`}>
         {value}
       </p>
       <p className="mt-1 text-sm text-muted">{text}</p>

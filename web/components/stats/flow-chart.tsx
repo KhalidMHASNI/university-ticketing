@@ -43,7 +43,7 @@ export function FlowChart({ days }: { days: Day[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)]">
+      <div className="@container grid grid-cols-[2.25rem_minmax(0,1fr)]">
         <svg className="col-start-1 row-start-2 w-full overflow-visible fill-muted text-xs" height={HEIGHT} aria-hidden="true">
           {scale.flatMap((value) =>
             (value ? [HALF - (value / top) * HALF, HALF + 2 + (value / top) * HALF] : [HALF + 1]).map((y) => (
@@ -78,23 +78,27 @@ export function FlowChart({ days }: { days: Day[] }) {
             </svg>
             <rect y={HALF} width="100%" height="2" className="fill-control" />
           </svg>
-          <svg className="relative mt-2 block w-full overflow-visible fill-muted text-xs" height="16" aria-hidden="true">
-            {labelled(columns.length).map((index) => {
-              const share = (index + 0.5) / columns.length;
-              return (
-                // The anchor follows the direction of the text by itself
-                <text key={index} x={`${place(index, columns.length, rtl)}%`} y="12" textAnchor={share > 0.93 ? "end" : share < 0.07 ? "start" : "middle"}>
-                  {formatDay(columns[index]!.to, locale)}
-                </text>
-              );
-            })}
-          </svg>
         </FlowReader>
+        <svg className="col-start-2 row-start-3 mt-2 w-full overflow-visible fill-muted text-xs" height="16" aria-hidden="true">
+          {labelled(columns.length).map((index, at, { length }) => (
+            <text
+              key={index}
+              x={`${place(index, columns.length, rtl)}%`}
+              y="12"
+              // Many thin columns: the last date would stick out. The anchor follows the direction of the text by itself
+              textAnchor={index === columns.length - 1 && columns.length > 14 ? "end" : "middle"}
+              // Every other date where there is no room for five
+              className={columns.length > 7 && (length - 1 - at) % 2 ? "hidden @lg:block" : undefined}
+            >
+              {formatDay(columns[index]!.to, locale)}
+            </text>
+          ))}
+        </svg>
       </div>
 
       <details className="mt-4">
         <summary className="link w-fit text-sm">{t("table")}</summary>
-        <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-line" tabIndex={0} role="region" aria-label={t("tableLabel")}>
+        <div className="mt-3 max-h-96 overflow-y-auto rounded-md border border-line" tabIndex={0} role="region" aria-label={t("tableLabel")}>
           <Table columns={[{ label: t(weekly ? "week" : "day") }, { label: t("created"), className: "w-28" }, { label: t("resolved"), className: "w-28" }]}>
             {rows.map(({ label, created, resolved }) => (
               <Row key={label}>
