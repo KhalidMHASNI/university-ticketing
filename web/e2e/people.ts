@@ -42,19 +42,19 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures, { sessions: Map<Username, Session> }>({
   // In memory only: sessions hold tokens
-  sessions: [async ({}, use) => use(new Map()), { scope: "worker" }],
+  sessions: [async ({}, provide) => provide(new Map()), { scope: "worker" }],
   problems: [
-    async ({ context }, use) => {
+    async ({ context }, provide) => {
       const problems: string[] = [];
       context.on("page", (page) => watch(page, problems));
-      await use(problems);
+      await provide(problems);
       expect(problems).toEqual([]);
     },
     { auto: true },
   ],
-  as: async ({ browser, sessions, problems }, use) => {
+  as: async ({ browser, sessions, problems }, provide) => {
     const contexts: Awaited<ReturnType<Browser["newContext"]>>[] = [];
-    await use(async (username, options) => {
+    await provide(async (username, options) => {
       if (!sessions.has(username)) {
         const context = await browser.newContext();
         await signIn(await context.newPage(), username);

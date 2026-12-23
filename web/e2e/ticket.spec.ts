@@ -49,6 +49,10 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   await button(agent, en.ticket.saveNote).click();
   await expect(agent.getByText(en.ticket.noteSaved)).toBeVisible();
   await expect(agent.getByText(secret)).toBeVisible();
+  const internal = agent.locator("section", { has: agent.getByRole("heading", { name: en.files.internal }) });
+  await internal.locator("input[type=file]").setInputFiles({ name: `${secret}.txt`, mimeType: "text/plain", buffer: Buffer.from("internal") });
+  await internal.getByRole("button", { name: /^Save 1 internal file$/ }).click();
+  await expect(internal.getByRole("link", { name: secret })).toBeVisible();
   await agent.getByLabel(en.ticket.replyText).fill("Which building?");
   await button(agent, en.ticket.sendToRequester).click();
   await expect(agent.getByText(en.ticket.replySent)).toBeVisible();
@@ -69,8 +73,20 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   // The reply of the requester sets the work going again
   await expect(requester.getByText(en.statuses.IN_PROGRESS, { exact: true }).first()).toBeVisible();
 
+  const files = requester.locator("section", { has: requester.getByRole("heading", { name: en.files.title, exact: true }) });
+  await files.locator("input[type=file]").setInputFiles({ name: "خطة plan.txt", mimeType: "text/plain", buffer: Buffer.from("the plan") });
+  await files.getByRole("button", { name: /^Send 1 file$/ }).click();
+  await expect(files.getByRole("link", { name: "plan.txt" })).toBeVisible();
+
   await agent.reload();
   await expect(agent.getByText("Building B")).toBeVisible();
+  const link = agent.getByRole("link", { name: "plan.txt" }).last();
+  const file = await agent.request.get((await link.getAttribute("href"))!);
+  expect(await file.text()).toBe("the plan");
+  // Saved, never opened as a page of this site
+  expect(file.headers()["content-disposition"]).toMatch(/^attachment/);
+  expect(file.headers()["content-security-policy"]).toContain("sandbox");
+  expect((await other.request.get((await link.getAttribute("href"))!)).url()).not.toContain("/files/");
   await button(agent, en.moves.RESOLVED).click();
   await expect(agent.getByText(en.statuses.RESOLVED, { exact: true }).first()).toBeVisible();
 

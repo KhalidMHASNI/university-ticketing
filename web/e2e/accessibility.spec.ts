@@ -3,9 +3,6 @@ import type { Page } from "@playwright/test";
 import { navigation } from "@/lib/navigation";
 import { expect, test } from "./people";
 
-// Their pages are still being built: take each one out as it arrives
-const missing = ["/board", "/stats", "/help", "/admin/templates", "/admin/announcements", "/admin/articles", "/admin/sla", "/admin/audit"];
-
 /** Wide and narrow, light and dark, left to right and right to left, two at a time. */
 async function check(page: Page, path: string) {
   for (const look of [
@@ -21,18 +18,20 @@ async function check(page: Page, path: string) {
     const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(", ")}`);
     expect.soft(found, `${path} ${look.locale}`).toEqual([]);
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const cut = page.locator(".bottom-link span:visible").evaluateAll((labels) => labels.filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent));
+    expect.soft(await cut, `${path} ${look.locale}: labels cut off`).toEqual([]);
     expect.soft(tooWide, `${path} ${look.locale}: scrolls sideways`).toBeLessThanOrEqual(0);
   }
 }
 
 test("landing page", ({ page }) => check(page, ""));
 
-for (const [username, role] of [["requester", "REQUESTER"], ["admin", "ADMIN"]] as const) {
+for (const [username, role] of [["requester", "REQUESTER"], ["agent", "AGENT"], ["admin", "ADMIN"]] as const) {
   test(`every page of ${role}`, async ({ as }) => {
     test.slow();
     const page = await as(username);
     for (const { href } of [...navigation(role), { href: "/notifications" }]) {
-      if (!missing.includes(href)) await check(page, href);
+      await check(page, href);
     }
   });
 }
