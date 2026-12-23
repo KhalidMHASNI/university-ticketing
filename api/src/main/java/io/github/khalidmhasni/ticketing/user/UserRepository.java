@@ -25,14 +25,19 @@ public class UserRepository {
         this.jdbc = jdbc;
     }
 
-    /** Creates or refreshes the profile. The entity is left alone: Keycloak does not know it. */
+    /**
+     * Creates or refreshes the profile. The entity is left alone: Keycloak does not know it.
+     * An unchanged profile is not touched at all, because even a conflict that changes nothing locks the row on disk.
+     */
     public void save(UUID id, String name, String email, Role role) {
         jdbc.sql("""
-                        INSERT INTO app_user (id, name, email, role) VALUES (:id, :name, :email, :role)
+                        INSERT INTO app_user (id, name, email, role)
+                        SELECT :id, :name, :email, :role
+                        WHERE NOT EXISTS (
+                            SELECT FROM app_user
+                            WHERE id = :id AND (name, email, role) IS NOT DISTINCT FROM (:name, :email, :role))
                         ON CONFLICT (id) DO UPDATE
                         SET name = excluded.name, email = excluded.email, role = excluded.role
-                        WHERE (app_user.name, app_user.email, app_user.role)
-                            IS DISTINCT FROM (excluded.name, excluded.email, excluded.role)
                         """)
                 .param("id", id)
                 .param("name", name)
