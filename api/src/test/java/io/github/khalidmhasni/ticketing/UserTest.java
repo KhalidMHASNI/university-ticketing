@@ -52,6 +52,17 @@ class UserTest extends ApiTest {
                 .jsonPath("$.entity.id").isEqualTo(anyEntity().toString());
     }
 
+    /** Every request saves the profile, so doing it for nothing would cost a disk write each time. */
+    @Test
+    void unchangedProfileIsNotWrittenAgain() {
+        get("/api/me", token).expectStatus().isOk();
+        get("/api/me", token).expectStatus().isOk();
+
+        // The last transaction that changed or locked the row
+        assertThat(jdbc.sql("SELECT xmax::text FROM app_user WHERE id = ?").param(user).query(String.class).single())
+                .isEqualTo("0");
+    }
+
     @Test
     void userWithoutANameIsShownByUsername() {
         get("/api/me", KEYCLOAK.token(user, null, claims -> claims.claim("preferred_username", "amina"), "requester"))

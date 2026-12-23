@@ -16,12 +16,12 @@ One task, one reviewed commit. The rules are in [PLAN.md](PLAN.md#agent-loop).
 
 API
 
-- [ ] B1 Search, filters, sorting, CSV export, versions against conflicting changes
-- [ ] B2 Attachments and ratings
-- [ ] B3 Due dates, classification, statistics
-- [ ] B4 Notifications and overdue alerts
-- [ ] B5 Ready-made replies, announcements, help articles
-- [ ] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
+- [x] B1 Search, filters, sorting, CSV export, versions against conflicting changes
+- [x] B2 Attachments and ratings
+- [x] B3 Due dates, classification, statistics
+- [x] B4 Notifications and overdue alerts
+- [x] B5 Ready-made replies, announcements, help articles
+- [x] B6 Hardening: rate limits, outages, audit log, request ids, metrics, security testing
 
 Web
 

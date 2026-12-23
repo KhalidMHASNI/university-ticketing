@@ -1,11 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
+
+/** The browser sends a date without its time as an empty one, so this stops before the end of a period gets lost. */
+function stopAtHalfFilledField(event: SubmitEvent<HTMLFormElement>, message: string) {
+  const field = [...event.currentTarget.elements].find((field) => field instanceof HTMLInputElement && field.validity.badInput);
+  if (!(field instanceof HTMLInputElement)) return;
+  event.preventDefault();
+  field.setCustomValidity(message);
+  field.reportValidity();
+  field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+}
 
 const FormContext = createContext<FormState>(emptyForm);
 
@@ -21,7 +31,7 @@ interface ActionFormProps {
 
 /** A form for a server action. It tells the outcome, and after a problem keeps what was typed. */
 export function ActionForm({ action, done, active = true, className, children }: ActionFormProps) {
-  const t = useTranslations("form.failures");
+  const t = useTranslations("form");
   // On the server the action itself, which is what makes the form work without JavaScript
   const [state, dispatch] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
   const outcome = useRef<HTMLDivElement>(null);
@@ -37,11 +47,17 @@ export function ActionForm({ action, done, active = true, className, children }:
   if (!active && !state.failure && typedIn !== state.attempt) return null;
   return (
     // noValidate: the browser's own messages are in its language, not in the page's
-    <form action={dispatch} onInput={() => setTypedIn(state.attempt)} noValidate className={className}>
+    <form
+      action={dispatch}
+      onInput={() => setTypedIn(state.attempt)}
+      onSubmit={(event) => stopAtHalfFilledField(event, t("incomplete"))}
+      noValidate
+      className={className}
+    >
       <div ref={outcome} tabIndex={-1} role={state.failure ? "alert" : "status"} className="basis-full rounded-md empty:absolute">
         {state.failure && (
           <Notice tone="danger" className="mb-3">
-            {t(state.failure)}
+            {t(`failures.${state.failure}`)}
           </Notice>
         )}
         {state.done && done && (

@@ -182,6 +182,9 @@ class TicketTest extends ApiTest {
         assertThat(json(get("/api/tickets", requester))).isEqualTo(list);
         expectProblem(note(number, requester, "Et moi ?"), FORBIDDEN);
         assertThat(json(get(path(number), agent)).get("messages")).hasSize(1);
+        // Nor may a gap in the numbers of the messages give the note away
+        reply(number, requester, "Merci").expectStatus().isOk()
+                .expectBody().jsonPath("$.messages[*].id").isEqualTo(List.of(1));
     }
 
     @Test

@@ -1,15 +1,16 @@
 package io.github.khalidmhasni.ticketing.security;
 
-import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.servlet.DispatcherType;
-import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -20,15 +21,19 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
+import io.github.khalidmhasni.ticketing.error.Problems;
 import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(RateLimits.class)
 class SecurityConfig {
 
     private static final String REQUESTER = Role.REQUESTER.name();
@@ -36,30 +41,49 @@ class SecurityConfig {
     private static final String ADMIN = Role.ADMIN.name();
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, RateLimits limits)
+            throws Exception {
+        var clock = Clock.systemUTC();
+        var unauthorized = unauthorized(new RateLimiter(limits.perAddress(), clock));
         return http
                 // Only bearer tokens are accepted, never cookies, so there is no request to forge.
                 .csrf(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness")
-                        .permitAll()
-                        .requestMatchers("/actuator/**").denyAll()
+                        // Only matches on the management port, which must not be reachable from outside.
+                        .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
+                        .requestMatchers("/api/audit").hasRole(ADMIN)
+                        // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
+                        .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/announcements", "/api/articles")
+                        .hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/settings/**").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers("/api/settings/**").hasRole(ADMIN)
                         .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
-                        .requestMatchers("/api/tickets/*/assignee").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers("/api/tickets/export", "/api/tickets/*/assignee", "/api/tickets/*/classification")
+                        .hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/tickets/**").hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/templates").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/articles")
+                        .hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers("/api/templates/**", "/api/announcements/**", "/api/articles/**").hasRole(ADMIN)
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter()))
-                        .authenticationEntryPoint(unauthorized()))
+                        .authenticationEntryPoint(unauthorized))
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint(unauthorized())
+                        .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler(forbidden()))
+                .addFilterAfter(new RateLimitFilter(limits, clock), BearerTokenAuthenticationFilter.class)
                 .addFilterBefore(new ProfileFilter(users), AuthorizationFilter.class)
                 .build();
     }
@@ -71,6 +95,12 @@ class SecurityConfig {
                 subject != null && subject.matches("\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}"));
     }
 
+    /** By default a token without an end would be valid forever. */
+    @Bean
+    OAuth2TokenValidator<Jwt> expiryIsRequired() {
+        return new JwtClaimValidator<>("exp", Objects::nonNull);
+    }
+
     private static JwtAuthenticationConverter authenticationConverter() {
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(token -> Role.of(token)
@@ -79,22 +109,21 @@ class SecurityConfig {
         return converter;
     }
 
-    private static AuthenticationEntryPoint unauthorized() {
+    private static AuthenticationEntryPoint unauthorized(RateLimiter addresses) {
         var bearer = new BearerTokenAuthenticationEntryPoint();
         return (request, response, exception) -> {
+            // Only here, so that bad tokens from an address never block the good ones, such as through the web app.
+            var wait = addresses.secondsToWait(request.getRemoteAddr());
+            if (wait > 0) {
+                Problems.write(response, HttpStatus.TOO_MANY_REQUESTS, wait);
+                return;
+            }
             bearer.commence(request, response, exception);
-            writeProblem(response, HttpStatus.UNAUTHORIZED);
+            Problems.write(response, HttpStatus.UNAUTHORIZED);
         };
     }
 
     private static AccessDeniedHandler forbidden() {
-        return (request, response, exception) -> writeProblem(response, HttpStatus.FORBIDDEN);
-    }
-
-    private static void writeProblem(HttpServletResponse response, HttpStatus status) throws IOException {
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.getOutputStream().print("""
-                {"title":"%s","status":%d}""".formatted(status.getReasonPhrase(), status.value()));
+        return (request, response, exception) -> Problems.write(response, HttpStatus.FORBIDDEN);
     }
 }

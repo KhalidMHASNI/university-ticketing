@@ -475,6 +475,7 @@
   },
   "form": {
     "required": "Ce champ est obligatoire.",
+    "incomplete": "Complétez ou corrigez cette valeur.",
     "tooLong": "Ce texte dépasse {max, plural, one {{n} caractère} other {{n} caractères}}. Raccourcissez-le.",
     "failures": {
       "invalid": "Les informations envoyées ne sont pas valides. Vérifiez-les, puis recommencez.",

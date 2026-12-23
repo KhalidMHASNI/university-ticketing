@@ -10,12 +10,33 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 
 | Stage | Status |
 |---|---|
-| 1. App | Done |
+| 1. App | Done, [version 2](#new-in-version-2) in progress |
 | 2. Docker images | Next |
 | 3. Continuous integration | Planned |
 | 4. Kubernetes | Planned |
 | 5. Continuous delivery | Planned |
 | 6. Operations | Planned |
+
+## New in version 2
+
+Released one feature at a time. "API" means that the pages follow later.
+
+| Feature | What it does | Ready |
+|---|---|---|
+| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | API |
+| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | API |
+| Ready-made replies | Agents answer common requests faster | API |
+| Due dates | Set by priority, paused while the requester is awaited, new after a reopening | API |
+| Classification | Agents correct the category and the priority; the history shows it | API |
+| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | API |
+| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | API |
+| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | API |
+| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | API |
+| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | API |
+| CSV export | The filtered list for a spreadsheet, with formulas disarmed | API |
+| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | API |
+| Audit log | Who changed what through admin-only operations; the database refuses to alter it | API |
+| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics | API |
 
 ## How it works
 

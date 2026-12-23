@@ -3,7 +3,9 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @RestController
@@ -29,17 +31,25 @@ import io.github.khalidmhasni.ticketing.user.UserRepository;
 class TicketController {
 
     private final TicketService tickets;
+    private final TicketExport export;
     private final UserRepository users;
 
-    TicketController(TicketService tickets, UserRepository users) {
+    TicketController(TicketService tickets, TicketExport export, UserRepository users) {
         this.tickets = tickets;
+        this.export = export;
         this.users = users;
     }
 
     @GetMapping
-    TicketPage list(@AuthenticationPrincipal Jwt token, @RequestParam(required = false) Status status,
-            @RequestParam(required = false) UUID entityId, @RequestParam(defaultValue = "0") @Min(0) int page) {
-        return tickets.list(caller(token), status, entityId, page);
+    TicketPage list(@AuthenticationPrincipal Jwt token, @Valid @ModelAttribute TicketFilter filter,
+            @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return tickets.list(caller(token), filter, page);
+    }
+
+    @GetMapping("/export")
+    void export(@AuthenticationPrincipal Jwt token, @Valid @ModelAttribute TicketFilter filter,
+            HttpServletResponse response) {
+        export.write(caller(token), filter, response);
     }
 
     @PostMapping
@@ -62,19 +72,29 @@ class TicketController {
     @PutMapping("/{number}/status")
     TicketDetail setStatus(@AuthenticationPrincipal Jwt token, @PathVariable long number,
             @Valid @RequestBody StatusChange change) {
-        return tickets.setStatus(caller(token), number, change.status());
+        return tickets.setStatus(caller(token), number, change.status(), change.version());
     }
 
     @PutMapping("/{number}/assignee")
     TicketDetail setAssignee(@AuthenticationPrincipal Jwt token, @PathVariable long number,
             @RequestBody Assignment assignment) {
-        return tickets.setAssignee(caller(token), number, assignment.assigneeId());
+        return tickets.setAssignee(caller(token), number, assignment.assigneeId(), assignment.version());
+    }
+
+    @PutMapping("/{number}/classification")
+    TicketDetail setClassification(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody Classification classification) {
+        return tickets.setClassification(caller(token), number, classification);
+    }
+
+    @PutMapping("/{number}/rating")
+    TicketDetail rate(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody NewRating rating) {
+        return tickets.rate(caller(token), number, rating);
     }
 
     private Caller caller(Jwt token) {
-        var profile = users.find(UUID.fromString(token.getSubject())).orElseThrow();
-        var entity = profile.entity();
-        return new Caller(profile.id(), Role.of(token).orElseThrow(), entity == null ? null : entity.id());
+        return Caller.of(token, users);
     }
 
     record NewTicket(
@@ -91,10 +111,17 @@ class TicketController {
         }
     }
 
-    record StatusChange(@NotNull Status status) {
+    record StatusChange(@NotNull Status status, Integer version) {
+    }
+
+    /** The version may be null. */
+    record Classification(@NotNull Category category, @NotNull Priority priority, Integer version) {
+    }
+
+    record NewRating(@NotNull @Min(1) @Max(5) Integer score, @Size(max = 1000) String comment) {
     }
 
     /** Null unassigns, so a forgotten field must be an error and not a null. */
-    record Assignment(@JsonProperty(required = true) UUID assigneeId) {
+    record Assignment(@JsonProperty(required = true) UUID assigneeId, Integer version) {
     }
 }

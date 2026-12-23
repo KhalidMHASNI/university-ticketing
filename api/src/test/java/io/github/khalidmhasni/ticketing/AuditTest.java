@@ -1,0 +1,120 @@
+package io.github.khalidmhasni.ticketing;
+
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
+class AuditTest extends ApiTest {
+
+    private static final String NAMES = """
+            {"nameFr": "%1$s", "nameAr": "%1$s", "nameEn": "%1$s"}""";
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void adminOnlyChangesAreListedNewestFirst() {
+        var adminId = UUID.randomUUID();
+        var admin = KEYCLOAK.token(adminId, "Salma", "admin");
+        var userId = UUID.randomUUID();
+        get("/api/me", KEYCLOAK.token(userId, "Omar", "requester")).expectStatus().isOk();
+
+        post("/api/entities", admin, NAMES.formatted("Audited")).expectStatus().isCreated();
+        put("/api/users/%s/entity?secret=1".formatted(userId), admin, "{\"entityId\": null}").expectStatus().isOk();
+
+        get("/api/audit", admin).expectStatus().isOk().expectBody()
+                .jsonPath("$.items[0].method").isEqualTo("PUT")
+                .jsonPath("$.items[0].path").isEqualTo("/api/users/%s/entity".formatted(userId))
+                .jsonPath("$.items[0].actor.id").isEqualTo(adminId.toString())
+                .jsonPath("$.items[0].actor.name").isEqualTo("Salma")
+                .jsonPath("$.items[0].at").exists()
+                .jsonPath("$.items[1].method").isEqualTo("POST")
+                .jsonPath("$.items[1].path").isEqualTo("/api/entities")
+                .jsonPath("$.page").isEqualTo(0);
+        get("/api/audit?page=100000", admin).expectStatus().isOk().expectBody().jsonPath("$.items").isEmpty();
+        expectProblem(get("/api/audit?page=-1", admin), BAD_REQUEST);
+    }
+
+    /** Nothing in these features asks for it: the rules in SecurityConfig decide. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            POST | /api/templates     | {"title": "t", "body": "b"}
+            POST | /api/announcements | {"level": "INFO", "textFr": "a", "textAr": "a", "textEn": "a", "startsAt": "2020-01-01T00:00:00Z", "endsAt": "2020-01-02T00:00:00Z"}
+            POST | /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
+            PUT  | /api/settings/sla  | {"URGENT": 4, "HIGH": 24, "NORMAL": 72, "LOW": 168}
+            """)
+    void changesOfEveryFeatureAreRecorded(String method, String path, String body) {
+        var before = countEntries();
+
+        (method.equals("POST") ? post(path, admin(), body) : put(path, admin(), body)).expectStatus().is2xxSuccessful();
+
+        assertThat(countEntries()).isEqualTo(before + 1);
+        get("/api/audit", admin()).expectBody()
+                .jsonPath("$.items[0].method").isEqualTo(method)
+                .jsonPath("$.items[0].path").isEqualTo(path);
+    }
+
+    @Test
+    void failuresReadsAndEverydayWorkAreNotRecorded() {
+        var before = countEntries();
+
+        expectProblem(post("/api/entities", admin(), "{}"), BAD_REQUEST);
+        expectProblem(put("/api/entities/" + UUID.randomUUID(), admin(), NAMES.formatted("X")), NOT_FOUND);
+        expectProblem(post("/api/entities", agent(), NAMES.formatted("X")), FORBIDDEN);
+        get("/api/users", admin()).expectStatus().isOk();
+        expectProblem(put("/api/tickets/0/status", admin(), "{\"status\": \"CLOSED\"}"), NOT_FOUND);
+        var requester = attachedRequester();
+        var afterAttaching = countEntries();
+        post("/api/tickets", requester, """
+                {"category": "OTHER", "priority": "LOW", "subject": "s", "description": "d"}""").expectStatus().isCreated();
+
+        assertThat(afterAttaching).isEqualTo(before + 1);
+        assertThat(countEntries()).isEqualTo(afterAttaching);
+    }
+
+    @Test
+    void changeIsUndoneWhenItCannotBeRecorded() {
+        var name = "Unrecorded " + UUID.randomUUID();
+        jdbc.sql("ALTER TABLE audit_log RENAME TO audit_log_away").update();
+        try {
+            expectProblem(post("/api/entities", admin(), NAMES.formatted(name)), INTERNAL_SERVER_ERROR);
+        } finally {
+            jdbc.sql("ALTER TABLE audit_log_away RENAME TO audit_log").update();
+        }
+        assertThat(jdbc.sql("SELECT count(*) FROM entity WHERE name_fr = ?").param(name).query(Long.class).single())
+                .isZero();
+    }
+
+    @Test
+    void entriesCannotBeChanged() {
+        for (var change : new String[] {"UPDATE audit_log SET actor_name = 'x'", "DELETE FROM audit_log", "TRUNCATE audit_log"}) {
+            assertThatThrownBy(() -> jdbc.sql(change).update())
+                    .isInstanceOf(DataAccessException.class).hasMessageContaining("append-only");
+        }
+    }
+
+    private String attachedRequester() {
+        var id = UUID.randomUUID();
+        var token = KEYCLOAK.token(id, "Omar", "requester");
+        get("/api/me", token).expectStatus().isOk();
+        var entity = jdbc.sql("SELECT id FROM entity LIMIT 1").query(UUID.class).single();
+        put("/api/users/%s/entity".formatted(id), admin(), "{\"entityId\": \"%s\"}".formatted(entity)).expectStatus().isOk();
+        return token;
+    }
+
+    private long countEntries() {
+        return jdbc.sql("SELECT count(*) FROM audit_log").query(Long.class).single();
+    }
+}

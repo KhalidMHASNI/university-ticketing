@@ -254,7 +254,7 @@ paths:
       operationId: addAttachment
       summary: Add a file. An internal file is for agents and admins only (403 for a requester).
       description: |
-        At most 10 MB per file (413) and 20 files per ticket (409). PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
+        At most 10 MB per file (413) and 20 files per ticket (409), public and internal files counted apart. PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
         The type is decided from the content, not from the name or the header (415). A CLOSED ticket takes no files (409).
       requestBody:
         required: true
@@ -451,7 +451,7 @@ components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     number: { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
-    q: { name: q, in: query, description: "Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
+    q: { name: q, in: query, description: "Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
     priority: { name: priority, in: query, schema: { $ref: "#/components/schemas/Priority" } }
     category: { name: category, in: query, schema: { $ref: "#/components/schemas/Category" } }
     assignee: { name: assignee, in: query, description: "A user id, or me, or none. Ignored for requesters.", schema: { type: string } }

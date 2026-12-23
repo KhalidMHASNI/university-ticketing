@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
+import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.Message;
@@ -20,16 +21,21 @@ import io.github.khalidmhasni.ticketing.user.Person;
 @Repository
 class TicketRepository {
 
-    private static final String SELECT_TICKET = """
-            SELECT t.number, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
-                   t.entity_id, e.name_fr, e.name_ar, e.name_en,
-                   t.requester_id, requester.name AS requester_name,
-                   t.assignee_id, assignee.name AS assignee_name
+    static final String FROM_TICKET = """
             FROM ticket t
             JOIN entity e ON e.id = t.entity_id
             JOIN app_user requester ON requester.id = t.requester_id
             LEFT JOIN app_user assignee ON assignee.id = t.assignee_id
             """;
+
+    private static final String SELECT_TICKET = """
+            SELECT t.number, t.version, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
+                   t.due_at, t.resolved_at, """ + TicketFilter.OVERDUE + """
+                    AS overdue,
+                   t.entity_id, e.name_fr, e.name_ar, e.name_en,
+                   t.requester_id, requester.name AS requester_name,
+                   t.assignee_id, assignee.name AS assignee_name
+            """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
 
@@ -37,27 +43,20 @@ class TicketRepository {
         this.jdbc = jdbc;
     }
 
-    /** Status and entity are optional filters. */
-    List<Ticket> findPage(Status status, UUID entityId, int limit, long offset) {
-        var order = " ORDER BY t.updated_at DESC, t.number DESC LIMIT :limit OFFSET :offset";
-        return filtered(SELECT_TICKET, status, entityId, order)
+    List<Ticket> findPage(Caller caller, TicketFilter filter, int limit, long offset) {
+        return jdbc.sql(SELECT_TICKET + filter.where(caller) + filter.orderBy() + " LIMIT :limit OFFSET :offset")
+                .params(filter.params(caller))
                 .param("limit", limit)
                 .param("offset", offset)
                 .query(TicketRepository::toTicket)
                 .list();
     }
 
-    long count(Status status, UUID entityId) {
-        return filtered("SELECT count(*) FROM ticket t", status, entityId, "").query(Long.class).single();
-    }
-
-    private JdbcClient.StatementSpec filtered(String select, Status status, UUID entityId, String end) {
-        var where = " WHERE true"
-                + (status == null ? "" : " AND t.status = :status")
-                + (entityId == null ? "" : " AND t.entity_id = :entityId");
-        return jdbc.sql(select + where + end)
-                .param("status", status == null ? null : status.name())
-                .param("entityId", entityId);
+    long count(Caller caller, TicketFilter filter) {
+        return jdbc.sql("SELECT count(*) FROM ticket t" + filter.where(caller))
+                .params(filter.params(caller))
+                .query(Long.class)
+                .single();
     }
 
     Optional<Ticket> find(long number) {
@@ -74,9 +73,11 @@ class TicketRepository {
                 .single();
     }
 
+    /** Numbered among those returned: gaps in the real ids would tell requesters about internal notes. */
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
-                        SELECT m.id, m.author_id, u.name AS author_name, m.body, m.internal, m.created_at
+                        SELECT row_number() OVER (ORDER BY m.id) AS id,
+                               m.author_id, u.name AS author_name, m.body, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
@@ -100,8 +101,9 @@ class TicketRepository {
     /** Opens the ticket for the requester's entity; empty if they have none. */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description)
-                        SELECT entity_id, id, :category, :priority, :subject, :description
+                        INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                        SELECT entity_id, id, :category, :priority, :subject, :description,
+                               now() + (SELECT make_interval(hours => hours) FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
                         """)
@@ -122,10 +124,58 @@ class TicketRepository {
                 .optional();
     }
 
+    // The version is raised by a trigger, see V6.
     void setStatus(long number, Status status) {
-        jdbc.sql("UPDATE ticket SET status = :status, updated_at = clock_timestamp() WHERE number = :number")
+        jdbc.sql("""
+                        UPDATE ticket
+                        SET status = :status, updated_at = clock.now,
+                            waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
+                            resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
+                        FROM (SELECT clock_timestamp() AS now) AS clock
+                        WHERE number = :number
+                        """)
                 .param("number", number)
                 .param("status", status.name())
+                .update();
+    }
+
+    /** To be called before the status changes. In seconds, because a day is not always 24 hours for PostgreSQL. */
+    void addWaitingTime(long number) {
+        jdbc.sql("""
+                        UPDATE ticket SET due_from = due_from + waited, due_at = due_at + waited
+                        FROM (
+                            SELECT make_interval(secs => extract(epoch FROM clock_timestamp() - waiting_since)) AS waited
+                            FROM ticket WHERE number = :number AND waiting_since IS NOT NULL
+                        ) AS pause
+                        WHERE number = :number
+                        """)
+                .param("number", number)
+                .update();
+    }
+
+    void restartPeriod(long number) {
+        jdbc.sql("""
+                        UPDATE ticket t SET due_from = clock.now, due_at = clock.now + make_interval(hours => sla.hours)
+                        FROM (SELECT clock_timestamp() AS now) AS clock, sla
+                        WHERE t.number = :number AND sla.priority = t.priority
+                        """)
+                .param("number", number)
+                .update();
+    }
+
+    /** Only a new priority changes the due date. */
+    void setClassification(long number, Category category, Priority priority) {
+        jdbc.sql("""
+                        UPDATE ticket t
+                        SET category = :category, priority = :priority, updated_at = clock_timestamp(),
+                            due_at = CASE WHEN t.priority = :priority THEN t.due_at
+                                          ELSE t.due_from + make_interval(hours => sla.hours) END
+                        FROM sla
+                        WHERE t.number = :number AND sla.priority = :priority
+                        """)
+                .param("number", number)
+                .param("category", category.name())
+                .param("priority", priority.name())
                 .update();
     }
 
@@ -167,13 +217,35 @@ class TicketRepository {
                 .update();
     }
 
+    Optional<Rating> findRating(long number) {
+        return jdbc.sql("SELECT * FROM ticket_rating WHERE ticket_number = :number")
+                .param("number", number)
+                .query((row, rowNumber) -> new Rating(
+                        row.getInt("score"), row.getString("comment"), toTime(row, "at")))
+                .optional();
+    }
+
+    void setRating(long number, NewRating rating) {
+        jdbc.sql("""
+                        INSERT INTO ticket_rating (ticket_number, score, comment) VALUES (:number, :score, :comment)
+                        ON CONFLICT (ticket_number) DO UPDATE
+                        SET score = excluded.score, comment = excluded.comment, at = excluded.at
+                        """)
+                .param("number", number)
+                .param("score", rating.score())
+                .param("comment", rating.comment())
+                .update();
+    }
+
     private static Ticket toTicket(ResultSet row, int rowNumber) throws SQLException {
         var entity = new Entity(row.getObject("entity_id", UUID.class),
                 row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
-        return new Ticket(row.getLong("number"), entity, Category.valueOf(row.getString("category")),
-                Priority.valueOf(row.getString("priority")), Status.valueOf(row.getString("status")),
+        return new Ticket(row.getLong("number"), row.getInt("version"), entity,
+                Category.valueOf(row.getString("category")), Priority.valueOf(row.getString("priority")),
+                Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
-                toTime(row, "created_at"), toTime(row, "updated_at"));
+                toTime(row, "created_at"), toTime(row, "updated_at"),
+                toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"));
     }
 
     /** Reads the columns [prefix]_id and [prefix]_name. */

@@ -25,7 +25,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/[locale]/b
   const me = await getMe();
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   // The API would answer with the tickets of their entity, but none of the moves
-  if (me.data.role === "REQUESTER") return <FailureMessage failure="forbidden" />;
+  if (me.data.role === "REQUESTER") notFound();
 
   // The columns are the status, each with its first page in a set order
   const query: TicketQuery = { ...forRequester(parsed, false), status: undefined, sort: undefined, page: 1 };
