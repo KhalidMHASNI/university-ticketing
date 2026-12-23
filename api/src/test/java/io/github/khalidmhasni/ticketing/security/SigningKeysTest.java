@@ -5,6 +5,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
 import com.nimbusds.jose.KeySourceException;
@@ -86,6 +87,21 @@ class SigningKeysTest {
                     assertThat(answer.get()).isInstanceOf(JwtException.class).isNotInstanceOf(BadJwtException.class);
                 }
             });
+        } finally {
+            keycloak.silent = false;
+        }
+    }
+
+    @Test
+    void onlyAFewRequestsWaitForSilentKeycloak() {
+        decoder.decode(token());
+        var unknown = keycloak.tokenWithUnknownKey(UUID.randomUUID(), "Amina");
+        keycloak.silent = true;
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var answers = IntStream.range(0, 100)
+                    .mapToObj(i -> executor.submit(() -> catchThrowable(() -> decoder.decode(unknown)))).toList();
+            await().atMost(Duration.ofMillis(900)).until(() -> answers.stream().filter(Future::isDone).count() >= 80);
         } finally {
             keycloak.silent = false;
         }
