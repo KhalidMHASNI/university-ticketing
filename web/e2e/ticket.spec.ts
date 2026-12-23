@@ -94,7 +94,7 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   await expect(agent.getByText(en.statuses.RESOLVED, { exact: true }).first()).toBeVisible();
 
   await admin.goto(path);
-  await expect(admin.getByText(secret)).toBeVisible();
+  await expect(admin.getByText(secret, { exact: true })).toBeVisible();
   await admin.getByText(en.ticket.close, { exact: true }).click();
   await button(admin, en.moves.CLOSED).click();
   await expect(admin.getByText(en.ticket.closed)).toBeVisible();
