@@ -482,5 +482,96 @@
       "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
       "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
     }
+  },
+  "ticketList": {
+    "statusAndPriority": "Statut et priorité",
+    "number": "N° {number}",
+    "viewsLabel": "Vues",
+    "views": {
+      "all": "Tous",
+      "assignedToMe": "Assignés à moi",
+      "unassigned": "Non assignés",
+      "overdue": "En retard",
+      "entity": "Mon entité",
+      "mine": "Ouverts par moi",
+      "waitingForMe": "En attente de ma réponse"
+    },
+    "search": "Recherche",
+    "searchHint": "Numéro, objet, mots",
+    "searchSubmit": "Rechercher",
+    "sortedBy": "Tri : {name}",
+    "sorts": {
+      "UPDATED": "Dernière activité",
+      "CREATED": "Plus récents",
+      "DUE": "Échéance proche",
+      "PRIORITY": "Plus urgents"
+    },
+    "any": "Tout afficher",
+    "me": "Moi",
+    "unknown": "Inconnu",
+    "overdue": "En retard",
+    "overdueOnly": "En retard seulement",
+    "active": "Filtres actifs",
+    "chip": "{name} :",
+    "remove": "Retirer ce filtre",
+    "due": "Échéance",
+    "updated": "Mis à jour",
+    "export": "Exporter en CSV",
+    "exportLimit": "L’export contient les {n} premiers : ajoutez un filtre pour obtenir les autres.",
+    "exportFailed": "L’export n’a pas pu être préparé",
+    "exportFailedText": "Vos filtres sont toujours en place. Réessayez dans quelques minutes.",
+    "noMatchText": "Retirez un filtre ou cherchez moins de mots.",
+    "empty": {
+      "all": {
+        "title": "Aucun ticket pour le moment",
+        "text": "Ils apparaissent ici dès qu’une entité en ouvre un."
+      },
+      "assignedToMe": {
+        "title": "Aucun ticket ne vous est assigné",
+        "text": "Prenez-en un dans la vue « Non assignés » : ouvrez-le, puis assignez-le-vous."
+      },
+      "unassigned": {
+        "title": "Chaque ticket a un agent",
+        "text": "Les nouvelles demandes apparaissent ici jusqu’à ce que quelqu’un les prenne."
+      },
+      "overdue": {
+        "title": "Aucun retard",
+        "text": "Les tickets dont l’échéance est dépassée apparaissent ici."
+      },
+      "entity": {
+        "title": "Votre entité n’a encore aucun ticket",
+        "text": "Ouvrez-en un pour décrire votre besoin : le pôle de digitalisation vous y répond."
+      },
+      "mine": {
+        "title": "Vous n’avez pas encore ouvert de ticket",
+        "text": "Ceux de vos collègues sont dans « Mon entité »."
+      },
+      "waitingForMe": {
+        "title": "Rien n’attend votre réponse",
+        "text": "Quand un agent a besoin de vous, le ticket apparaît ici."
+      }
+    }
+  },
+  "board": {
+    "description": "Glissez une carte vers son prochain statut ou utilisez son menu. Les échéances les plus proches sont en haut, ainsi que les derniers tickets résolus et clos.",
+    "list": "Voir en liste",
+    "columns": "Tickets par statut",
+    "shown": "{n} affichés sur {total}",
+    "rest": "Tout voir dans la liste",
+    "none": "Aucun ticket",
+    "move": "Déplacer le ticket n° {number}",
+    "moveShort": "Déplacer",
+    "ticket": "N° {number}",
+    "moved": "Ticket n° {number} : {to}.",
+    "closeTitle": "Clore le ticket n° {number} ?",
+    "cancel": "Le laisser ouvert",
+    "failures": {
+      "conflict": "Le ticket n° {number} a été modifié entre-temps par quelqu’un d’autre et n’a donc pas été déplacé. Le tableau montre maintenant où il en est.",
+      "notFound": "Le ticket n° {number} n’a pas été déplacé : il n’existe plus.",
+      "forbidden": "Le ticket n° {number} n’a pas été déplacé : votre compte n’en a pas le droit.",
+      "unauthorized": "Le ticket n° {number} n’a pas été déplacé : votre session n’est plus valide. Reconnectez-vous.",
+      "invalid": "Le ticket n° {number} n’a pas été déplacé : la demande n’est pas valide. Rechargez la page.",
+      "unavailable": "Le service n’a pas répondu : le ticket n° {number} est revenu à sa place. Rechargez la page avant de réessayer, le déplacement a peut-être été enregistré."
+    }
   }
 }

@@ -482,5 +482,96 @@
       "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
       "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
     }
+  },
+  "ticketList": {
+    "statusAndPriority": "Status and priority",
+    "number": "No. {number}",
+    "viewsLabel": "Views",
+    "views": {
+      "all": "All",
+      "assignedToMe": "Assigned to me",
+      "unassigned": "Unassigned",
+      "overdue": "Overdue",
+      "entity": "My entity",
+      "mine": "Opened by me",
+      "waitingForMe": "Waiting for me"
+    },
+    "search": "Search",
+    "searchHint": "Number, subject, words",
+    "searchSubmit": "Search",
+    "sortedBy": "Sort: {name}",
+    "sorts": {
+      "UPDATED": "Latest activity",
+      "CREATED": "Newest first",
+      "DUE": "Due soonest",
+      "PRIORITY": "Most urgent"
+    },
+    "any": "Show all",
+    "me": "Me",
+    "unknown": "Unknown",
+    "overdue": "Overdue",
+    "overdueOnly": "Overdue only",
+    "active": "Active filters",
+    "chip": "{name}:",
+    "remove": "Remove this filter",
+    "due": "Due date",
+    "updated": "Updated",
+    "export": "Export as CSV",
+    "exportLimit": "The export holds the first {n}: add a filter to get the others.",
+    "exportFailed": "The export could not be made",
+    "exportFailedText": "Your filters are still in place. Try again in a few minutes.",
+    "noMatchText": "Remove a filter, or search for fewer words.",
+    "empty": {
+      "all": {
+        "title": "No tickets yet",
+        "text": "They appear here as soon as an entity opens one."
+      },
+      "assignedToMe": {
+        "title": "Nothing is assigned to you",
+        "text": "Take a ticket from the “Unassigned” view: open it, then assign it to yourself."
+      },
+      "unassigned": {
+        "title": "Every ticket has an agent",
+        "text": "New requests appear here until somebody takes them."
+      },
+      "overdue": {
+        "title": "Nothing is overdue",
+        "text": "Tickets past their due date appear here."
+      },
+      "entity": {
+        "title": "Your entity has no tickets yet",
+        "text": "Open one to describe what you need: the digitalisation unit answers you in it."
+      },
+      "mine": {
+        "title": "You have not opened a ticket yet",
+        "text": "Those of your colleagues are under “My entity”."
+      },
+      "waitingForMe": {
+        "title": "Nothing is waiting for you",
+        "text": "When an agent needs something from you, the ticket appears here."
+      }
+    }
+  },
+  "board": {
+    "description": "Drag a card to its next status, or use its menu. Tickets due soonest come first, and the latest resolved and closed ones.",
+    "list": "See as a list",
+    "columns": "Tickets by status",
+    "shown": "{n} of {total} shown",
+    "rest": "See all in the list",
+    "none": "No tickets",
+    "move": "Move ticket no. {number}",
+    "moveShort": "Move",
+    "ticket": "No. {number}",
+    "moved": "Ticket no. {number}: {to}.",
+    "closeTitle": "Close ticket no. {number}?",
+    "cancel": "Keep it open",
+    "failures": {
+      "conflict": "Ticket no. {number} was changed by somebody else in the meantime, so it was not moved. The board now shows where it stands.",
+      "notFound": "Ticket no. {number} was not moved: it no longer exists.",
+      "forbidden": "Ticket no. {number} was not moved: your account does not have the rights for it.",
+      "unauthorized": "Ticket no. {number} was not moved: your session is no longer valid. Sign in again.",
+      "invalid": "Ticket no. {number} was not moved: the request is not valid. Reload the page.",
+      "unavailable": "The service did not answer, so ticket no. {number} is back where it was. Reload the page before you try again: the move may have been saved."
+    }
   }
 }
