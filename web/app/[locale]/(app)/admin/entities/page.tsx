@@ -3,7 +3,12 @@ import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, FormDetails, SubmitButton, TextField } from "@/components/form";
-import { api, type Entity, getMe } from "@/lib/api";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { routing } from "@/i18n/routing";
+import { adminApi } from "@/lib/admin";
+import type { Entity } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
 import { saveEntity } from "../actions";
@@ -14,56 +19,55 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EntitiesPage() {
-  const me = await getMe();
-  if (!me.ok) return <FailureMessage failure={me.failure} />;
-  // The API lets every role read the entities, for the names on tickets
-  if (me.data.role !== "ADMIN") return <FailureMessage failure="forbidden" />;
-  const entities = await api<Entity[]>("/api/entities");
+  const entities = await adminApi<Entity[]>("/api/entities");
   if (!entities.ok) return <FailureMessage failure={entities.failure} />;
 
   const t = await getTranslations("entities");
   const locale = await getLocale();
   return (
     <>
-      <h1 className="text-3xl font-bold text-carbon">{t("title")}</h1>
-      <p className="mt-2">{t("intro")}</p>
+      <PageHeader title={t("title")} description={t("intro")} />
 
-      <h2 className="mt-6 text-xl font-bold text-carbon">{t("new")}</h2>
-      <ActionForm action={saveEntity.bind(null, null)} done={t("added")} className="mt-2">
-        <EntityFields />
-        <SubmitButton>{t("add")}</SubmitButton>
-      </ActionForm>
+      <Panel title={t("new")}>
+        <ActionForm action={saveEntity.bind(null, null)} done={t("added")}>
+          <EntityFields />
+          <SubmitButton>{t("add")}</SubmitButton>
+        </ActionForm>
+      </Panel>
 
-      {entities.data.length === 0 ? (
-        <p className="mt-8 border border-line px-4 py-8 text-center">{t("none")}</p>
-      ) : (
-        <ul className="mt-8 border-t border-line">
-          {entities.data.map((entity) => (
-            <li key={entity.id} className="border-b border-line py-3">
-              <div className="grid gap-x-6 [overflow-wrap:anywhere] md:grid-cols-3">
-                <span lang="fr" dir="ltr">
-                  {entity.nameFr}
-                </span>
-                <span lang="ar" dir="rtl">
-                  {entity.nameAr}
-                </span>
-                <span lang="en" dir="ltr">
-                  {entity.nameEn}
-                </span>
-              </div>
-              <ActionForm action={saveEntity.bind(null, entity.id)} done={t("saved")} className="mt-1">
-                <FormDetails
-                  summary={t("edit", { name: isolate(entityName(entity, locale)) })}
-                  className="text-carbon [overflow-wrap:anywhere]"
-                >
-                  <EntityFields entity={entity} />
-                  <SubmitButton className="button-secondary">{t("save")}</SubmitButton>
-                </FormDetails>
-              </ActionForm>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Panel flush className="mt-6">
+        {entities.data.length === 0 ? (
+          <EmptyState icon="building" title={t("none")} />
+        ) : (
+          <ul>
+            {entities.data.map((entity) => (
+              <li key={entity.id} className="border-b border-line px-5 py-3 last:border-0">
+                <p className="font-semibold [overflow-wrap:anywhere]">
+                  <bdi>{entityName(entity, locale)}</bdi>
+                </p>
+                <p className="flex flex-wrap gap-x-5 text-sm text-muted [overflow-wrap:anywhere]">
+                  {routing.locales
+                    .filter((language) => language !== locale)
+                    .map((language) => (
+                      <bdi key={language} lang={language}>
+                        {entityName(entity, language)}
+                      </bdi>
+                    ))}
+                </p>
+                <ActionForm action={saveEntity.bind(null, entity.id)} done={t("saved")} className="mt-1">
+                  <FormDetails
+                    summary={t("edit", { name: isolate(entityName(entity, locale)) })}
+                    className="text-accent [overflow-wrap:anywhere]"
+                  >
+                    <EntityFields entity={entity} />
+                    <SubmitButton className="button-secondary">{t("save")}</SubmitButton>
+                  </FormDetails>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </>
   );
 }

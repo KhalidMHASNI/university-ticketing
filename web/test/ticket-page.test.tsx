@@ -18,6 +18,7 @@ vi.mock("@/lib/api", () => ({
   getTicket: async () => ({ ok: true, data: page.ticket }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async () => createTranslator({ locale: "en", messages }),
@@ -25,11 +26,12 @@ vi.mock("next-intl/server", () => ({
 // The real fields and buttons, in a form that remembers its action
 vi.mock("@/components/form", async (original) => ({
   ...(await original<object>()),
-  ActionForm: ({ action, className, children }: { action: FormAction; className?: string; children: React.ReactNode }) => (
-    <form data-form={forms.push(action) - 1} className={className}>
-      {children}
-    </form>
-  ),
+  ActionForm: ({ action, active = true, className, children }: { action: FormAction; active?: boolean; className?: string; children: React.ReactNode }) =>
+    active && (
+      <form data-form={forms.push(action) - 1} className={className}>
+        {children}
+      </form>
+    ),
 }));
 
 afterEach(() => {
@@ -39,12 +41,23 @@ afterEach(() => {
 
 const agent: User = { id: "a", name: "Imane", email: null, role: "AGENT", entity: null };
 
-async function render(me: User, status: Status, allowedStatuses: Status[]) {
+const file = (id: string, internal: boolean): TicketDetail["attachments"][number] => ({
+  id,
+  fileName: `${id}.pdf`,
+  contentType: "application/pdf",
+  size: 1,
+  author: { id: "a", name: "Imane" },
+  internal,
+  createdAt: "2026-08-22T10:00:00Z",
+});
+
+async function renderPage(me: User, status: Status, allowedStatuses: Status[], change: Partial<TicketDetail> = {}) {
   const at = "2026-08-22T10:00:00Z";
   const entity = { id: "e", nameFr: "Droit", nameAr: "الحقوق", nameEn: "Law" };
   page.me = me;
   page.ticket = {
     number: 7,
+    version: 0,
     entity,
     category: "OTHER",
     priority: "LOW",
@@ -55,9 +68,15 @@ async function render(me: User, status: Status, allowedStatuses: Status[]) {
     assignee: null,
     createdAt: at,
     updatedAt: at,
+    dueAt: at,
+    overdue: false,
+    resolvedAt: null,
     allowedStatuses,
     messages: [],
     history: [],
+    attachments: [],
+    rating: null,
+    ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
   const props = { params: Promise.resolve({ locale: "en", number: "7" }), searchParams: Promise.resolve({}) };
@@ -67,6 +86,11 @@ async function render(me: User, status: Status, allowedStatuses: Status[]) {
     </NextIntlClientProvider>,
   );
   api.mockClear();
+  return html;
+}
+
+async function render(...args: Parameters<typeof renderPage>) {
+  const html = await renderPage(...args);
   return [...html.matchAll(/<form data-form="(\d+)"[\s\S]*?<\/form>/g)].map((match) => ({
     html: match[0],
     action: forms[Number(match[1])]!,
@@ -115,4 +139,51 @@ test("closing for good is folded away, with a warning", async () => {
   expect(move!.html.match(/value="CLOSED"/g)).toHaveLength(1);
   expect(folded).toContain('value="CLOSED"');
   expect(folded).toContain(messages.ticket.closeWarning);
+});
+
+test("every form that changes the state of the ticket sends the version it shows", async () => {
+  const forms = await render(agent, "RESOLVED", ["CLOSED"], { version: 12 });
+  const changing = forms.filter(({ html }) => /name="(status|assigneeId|priority)"/.test(html));
+  expect(changing).toHaveLength(3);
+  for (const { html } of changing) expect(html).toContain('<input type="hidden" name="version" value="12"/>');
+});
+
+test("internal files are only ever added in the plum section, and requesters have none", async () => {
+  const uploads = (html: string) => [...html.matchAll(/<form (?=[^>]*method="post")[^>]*action="\/api\/tickets\/7\/attachments"[\s\S]*?<\/form>/g)].map(([form]) => form);
+  const html = await renderPage(agent, "IN_PROGRESS", [], { attachments: [file("open", false), file("secret", true)] });
+  const [shared, internal] = html.split('<section class="internal-note">');
+  expect(uploads(shared!)).toHaveLength(1);
+  expect(shared).not.toContain('name="internal"');
+  expect(uploads(shared!)[0]).not.toContain(messages.files.chooseInternal);
+  expect(uploads(internal!)).toHaveLength(1);
+  expect(uploads(internal!)[0]).toContain('<input type="hidden" name="internal" value="true"/>');
+  expect(uploads(internal!)[0]).toContain(messages.files.chooseInternal);
+  expect(internal).toContain("secret.pdf");
+  expect(internal).not.toContain("open.pdf");
+
+  const forRequester = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "IN_PROGRESS", []);
+  expect(uploads(forRequester)).toHaveLength(1);
+  expect(forRequester).not.toContain("internal-note");
+});
+
+test("a file can be deleted by its author or an administrator, while the ticket is open", async () => {
+  const attachments = [file("open", false)];
+  const canDelete = async (me: User, status: Status) => (await renderPage(me, status, [], { attachments })).includes(messages.files.deleteConfirm);
+  expect(await canDelete(agent, "IN_PROGRESS")).toBe(true);
+  expect(await canDelete({ ...agent, id: "b" }, "IN_PROGRESS")).toBe(false);
+  expect(await canDelete({ ...agent, id: "b", role: "ADMIN" }, "IN_PROGRESS")).toBe(true);
+  expect(await canDelete(agent, "CLOSED")).toBe(false);
+});
+
+test("the person who opened the ticket rates it once it is resolved, others only read the rating", async () => {
+  const canRate = async (id: string, status: Status) =>
+    (await render({ ...agent, id, role: "REQUESTER" }, status, [])).some(({ html }) => html.includes('name="score"'));
+  expect(await canRate("r", "RESOLVED")).toBe(true);
+  expect(await canRate("r", "CLOSED")).toBe(true);
+  expect(await canRate("colleague", "RESOLVED")).toBe(false);
+  const rating = { score: 2, comment: "slow", at: "2026-08-22T10:00:00Z" };
+  const html = await renderPage(agent, "RESOLVED", [], { rating });
+  expect(html).toContain(messages.rating.scores[2]);
+  expect(html).toContain("slow");
+  expect(html).not.toContain('name="score"');
 });

@@ -43,6 +43,8 @@ services:
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?see README.md}
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      # Read at every start, unlike the realm
+      - ./keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       postgres: { condition: service_healthy }
     # Keycloak sizes its heap from this; without it, from all the memory Docker has

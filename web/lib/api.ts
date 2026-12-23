@@ -11,13 +11,23 @@ type Schemas = components["schemas"];
 export type User = Schemas["User"];
 export type Role = Schemas["Role"];
 export type Entity = Schemas["Entity"];
+export type Template = Schemas["Template"];
+export type Article = Schemas["Article"];
+export type Category = Schemas["Category"];
+export type Sla = Schemas["Sla"];
+export type AuditEntry = Schemas["AuditEntry"];
+export type AuditPage = Schemas["AuditPage"];
 export type Person = Schemas["Person"];
 export type Status = Schemas["Status"];
 export type Priority = Schemas["Priority"];
+export type Ticket = Schemas["Ticket"];
 export type TicketPage = Schemas["TicketPage"];
 export type TicketDetail = Schemas["TicketDetail"];
 export type Message = Schemas["Message"];
 export type HistoryEntry = Schemas["HistoryEntry"];
+export type Announcement = Schemas["Announcement"];
+export type Notification = Schemas["Notification"];
+export type UnreadCount = Schemas["UnreadCount"];
 
 const failures = {
   400: "invalid",
@@ -25,6 +35,8 @@ const failures = {
   403: "forbidden",
   404: "notFound",
   409: "conflict",
+  // More requests than one user may send, see the rate limits of the API: nothing was done
+  429: "busy",
 } as const;
 
 /** Each one has a message under `failures` in the message files. */
@@ -33,8 +45,8 @@ export type Failure = (typeof failures)[keyof typeof failures] | "unavailable";
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure };
 
 export interface Write {
-  method: "POST" | "PUT";
-  body: unknown;
+  method: "POST" | "PUT" | "DELETE";
+  body?: unknown;
 }
 
 /** Calls the API as the signed-in user. Without a session, a page sends the user to the sign-in page. */
@@ -46,20 +58,22 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
     return redirect({ href: "/", locale: await getLocale() });
   }
 
+  // Without the query, which holds what the user searched for
+  const call = `API ${init?.method ?? "GET"} ${path.split("?")[0]}`;
   try {
     const response = await fetch(env("API_URL") + path, {
       method: init?.method,
-      body: init && JSON.stringify(init.body),
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       headers: { Authorization: `Bearer ${tokens.accessToken}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.ok) return { ok: true, data: await response.json() };
+    if (response.ok) return { ok: true, data: response.status === 204 ? (undefined as T) : await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message
-    console.error(`API ${init?.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`);
+    console.error(`${call}: ${response.status} ${await response.text()}`);
     return { ok: false, failure: failures[response.status as keyof typeof failures] ?? "unavailable" };
   } catch (error) {
-    console.error(`API ${init?.method ?? "GET"} ${path}:`, error);
+    console.error(`${call}:`, error);
     return { ok: false, failure: "unavailable" };
   }
 }

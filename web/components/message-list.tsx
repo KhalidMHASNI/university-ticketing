@@ -1,33 +1,67 @@
 import { useTranslations } from "next-intl";
-import type { Message } from "@/lib/api";
-import { DateTime } from "./date-time";
+import type { Message, Person } from "@/lib/api";
+import { type Side, type TicketEvent, timeline } from "@/lib/conversation";
+import { HistoryList } from "./history-list";
+import { Avatar } from "./ui/avatar";
+import { Icon } from "./ui/icon";
+import { Time } from "./ui/time";
 
-export function MessageList({ messages }: { messages: Message[] }) {
-  const t = useTranslations("ticket");
-  if (messages.length === 0) return <p className="mt-2 text-muted">{t("noMessages")}</p>;
+interface MessageListProps {
+  messages: Message[];
+  /** What else happened, shown between the messages */
+  events?: TicketEvent[];
+  sideOf?: (author: Person) => Side | undefined;
+}
+
+// Two sides of one conversation: the entity at the start, the unit at the end, each with its own surface
+const looks = {
+  internal: "internal-note ms-auto rounded-se-xs",
+  unit: "ms-auto rounded-lg rounded-se-xs bg-sunken p-4 shadow-panel",
+  requester: "rounded-lg rounded-ss-xs bg-surface p-4 shadow-panel",
+};
+
+export function MessageList({ messages, events = [], sideOf }: MessageListProps) {
+  const t = useTranslations();
+  if (messages.length === 0) return <p className="text-sm text-muted">{t("ticket.noMessages")}</p>;
   return (
-    <ol className="mt-3 grid gap-3">
-      {messages.map(({ id, author, body, internal, createdAt }) => (
-        <li key={id} className={internal ? "internal-note" : "border border-line p-4"}>
-          {internal && (
-            <p className="mb-1 flex items-center gap-2 text-sm font-bold">
-              <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 9h12v8H4zM7 9V6a3 3 0 0 1 6 0v3" />
-              </svg>
-              {t("note")}
+    <ol className="grid gap-4">
+      {timeline(messages, events).map((item) => {
+        if (Array.isArray(item)) {
+          return (
+            <li key={`event ${item[0]!.id}`}>
+              <HistoryList history={item} />
+            </li>
+          );
+        }
+        const { id, author, body, internal, createdAt } = item;
+        const side = sideOf?.(author);
+        return (
+          <li
+            key={id}
+            className={`w-[calc(100%-1.5rem)] max-w-184 min-w-0 sm:w-[calc(100%-5rem)] ${looks[internal ? "internal" : (side ?? "requester")]}`}
+          >
+            {internal && (
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-note">
+                <Icon name="lock" className="size-4" />
+                {t("ticket.note")}
+              </p>
+            )}
+            <div className={`flex items-center gap-x-2.5 text-sm ${internal ? "" : "text-muted"}`}>
+              <Avatar name={author.name} className="size-8 text-xs" />
+              <p className="flex min-w-0 grow flex-wrap items-baseline gap-x-2.5">
+                <bdi className="text-base font-semibold text-ink">{author.name}</bdi>
+                {side && <span>{side === "unit" ? t("workplace.unit") : t("tickets.requester")}</span>}
+                <span className="sm:ms-auto">
+                  <Time value={createdAt} exact />
+                </span>
+              </p>
+            </div>
+            <p dir="auto" className="user-text mt-3">
+              {body}
             </p>
-          )}
-          <p className="flex flex-wrap gap-x-3">
-            <bdi className="font-semibold">{author.name}</bdi>
-            <span className={internal ? "" : "text-muted"}>
-              <DateTime value={createdAt} />
-            </span>
-          </p>
-          <p dir="auto" className="user-text mt-1">
-            {body}
-          </p>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }

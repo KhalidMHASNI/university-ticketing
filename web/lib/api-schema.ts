@@ -118,7 +118,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tickets the caller may see, last updated first, 20 per page. */
+        /** Tickets the caller may see, 20 per page. */
         get: operations["listTickets"];
         put?: never;
         /** Open a ticket for the caller's entity. Requesters attached to an entity only; others get 403. */
@@ -217,6 +217,322 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent and admin only. The filtered list as CSV, at most 10000 rows. */
+        get: operations["exportTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt from the creation date. */
+        put: operations["setTicketClassification"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Only by the person who opened the ticket, once it is RESOLVED or CLOSED (409 otherwise). May be changed. */
+        put: operations["rateTicket"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a file. An internal file is for agents and admins only (403 for a requester).
+         * @description At most 10 MB per file (413) and 20 files per ticket (409). PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS.
+         *     The type is decided from the content, not from the name or the header (415). A CLOSED ticket takes no files (409).
+         */
+        post: operations["addAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        /** The file, always as a download. 404 for an internal file and a requester. */
+        get: operations["downloadAttachment"];
+        put?: never;
+        post?: never;
+        /** By its author or an admin. Not on a CLOSED ticket (409). */
+        delete: operations["deleteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hours allowed per priority. Agent and admin. */
+        get: operations["getSla"];
+        /** Admin only. Applies to tickets created or reclassified afterwards. */
+        put: operations["setSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Figures over the last days. A requester gets those of their entity, with byEntity empty. */
+        get: operations["getStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's latest 50, newest first. Left out when the caller may no longer see the ticket. */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For the bell. Same visibility rule as the list. */
+        get: operations["countUnreadNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the caller's own notifications as read, or all of them with null. Ids of others are ignored. */
+        post: operations["markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ready-made replies, ordered by title. Agent and admin. */
+        get: operations["listTemplates"];
+        put?: never;
+        /** Admin only. */
+        post: operations["createTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin only. */
+        put: operations["updateTemplate"];
+        post?: never;
+        /** Admin only. */
+        delete: operations["deleteTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Those shown now, most serious first. An admin may add all=true to get every one. */
+        get: operations["listAnnouncements"];
+        put?: never;
+        /** Admin only. */
+        post: operations["createAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin only. */
+        put: operations["updateAnnouncement"];
+        post?: never;
+        /** Admin only. */
+        delete: operations["deleteAnnouncement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Help articles, ordered by French title. Only published ones, except for an admin. */
+        get: operations["listArticles"];
+        put?: never;
+        /** Admin only. */
+        post: operations["createArticle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin only. */
+        put: operations["updateArticle"];
+        post?: never;
+        /** Admin only. */
+        delete: operations["deleteArticle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Successful changes made through admin-only operations, newest first, 50 per page. Admin only. */
+        get: operations["listAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -258,6 +574,8 @@ export interface components {
         Ticket: {
             /** Format: int64 */
             number: number;
+            /** @description Goes up when status, assignee, category or priority change, and only then. */
+            version: number;
             entity: components["schemas"]["Entity"];
             category: components["schemas"]["Category"];
             priority: components["schemas"]["Priority"];
@@ -272,6 +590,18 @@ export interface components {
              * @description Not changed by an internal note, which requesters must not notice.
              */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Creation plus the hours for the priority. Time spent WAITING is added when it ends. Reopening starts a new period.
+             */
+            dueAt: string;
+            /** @description NEW or IN_PROGRESS, and dueAt has passed. */
+            overdue: boolean;
+            /**
+             * Format: date-time
+             * @description Null again after reopening.
+             */
+            resolvedAt: string | null;
         };
         TicketPage: {
             items: components["schemas"]["Ticket"][];
@@ -288,6 +618,9 @@ export interface components {
             messages: components["schemas"]["Message"][];
             /** @description Oldest first. */
             history: components["schemas"]["HistoryEntry"][];
+            /** @description Oldest first. Internal ones are left out for requesters. */
+            attachments: components["schemas"]["Attachment"][];
+            rating: components["schemas"]["Rating"] | null;
         };
         Message: {
             /** Format: int64 */
@@ -303,13 +636,218 @@ export interface components {
             id: number;
             actor: components["schemas"]["Person"];
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE";
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY";
             /** @description Previous status, or previous assignee's name. */
             from: string | null;
             /** @description New status, or new assignee's name. */
             to: string | null;
             /** Format: date-time */
             at: string;
+        };
+        /** @description The version the caller was looking at. If given and no longer current: 409. */
+        ExpectedVersion: number | null;
+        Classification: {
+            category: components["schemas"]["Category"];
+            priority: components["schemas"]["Priority"];
+            version?: components["schemas"]["ExpectedVersion"];
+        };
+        NewRating: {
+            score: number;
+            comment?: string | null;
+        };
+        Rating: {
+            score: number;
+            comment: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        Attachment: {
+            /** Format: uuid */
+            id: string;
+            fileName: string;
+            contentType: string;
+            /**
+             * Format: int64
+             * @description Bytes.
+             */
+            size: number;
+            author: components["schemas"]["Person"];
+            internal: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Sla: {
+            URGENT: number;
+            HIGH: number;
+            NORMAL: number;
+            LOW: number;
+        };
+        Count: {
+            /** @description Every value of the enum is present, also with 0. */
+            key: string;
+            /** Format: int64 */
+            count: number;
+        };
+        Stats: {
+            /** @description Now, not CLOSED or RESOLVED. */
+            open: number;
+            /** @description Now, among open. */
+            unassigned: number;
+            /** @description Now. */
+            waiting: number;
+            /** @description Now. */
+            overdue: number;
+            /** @description In the period. */
+            created: number;
+            /** @description In the period. */
+            resolved: number;
+            /** @description Tickets resolved in the period. */
+            averageResolutionHours: number | null;
+            /** @description Share resolved before dueAt. */
+            resolvedInTimePercent: number | null;
+            averageRating: number | null;
+            /** @description Now. */
+            byStatus: components["schemas"]["Count"][];
+            /** @description Open tickets now. */
+            byPriority: components["schemas"]["Count"][];
+            /** @description Created in the period. */
+            byCategory: components["schemas"]["Count"][];
+            /** @description Created in the period, highest first, at most 10. */
+            byEntity: {
+                entity: components["schemas"]["Entity"];
+                count: number;
+            }[];
+            /** @description One entry per day in Africa/Casablanca, oldest first, today included. */
+            perDay: {
+                /** Format: date */
+                date: string;
+                created: number;
+                resolved: number;
+            }[];
+        };
+        Notification: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE once per due date to the assignee, or to all agents and admins if there is none.
+             * @enum {string}
+             */
+            type: "NEW_TICKET" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
+            /** Format: int64 */
+            ticketNumber: number;
+            subject: string;
+            /** @description Null for OVERDUE. */
+            actor: components["schemas"]["Person"] | null;
+            /** Format: date-time */
+            at: string;
+            read: boolean;
+        };
+        UnreadCount: {
+            count: number;
+        };
+        ReadRequest: {
+            ids: number[] | null;
+        };
+        NewTemplate: {
+            /** @description Not blank. */
+            title: string;
+            /** @description Not blank. */
+            body: string;
+        };
+        Template: {
+            /** Format: uuid */
+            id: string;
+            /** @description Not blank. */
+            title: string;
+            /** @description Not blank. */
+            body: string;
+        };
+        NewAnnouncement: {
+            /** @enum {string} */
+            level: "INFO" | "WARNING" | "OUTAGE";
+            /** @description Not blank. */
+            textFr: string;
+            /** @description Not blank. */
+            textAr: string;
+            /** @description Not blank. */
+            textEn: string;
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description After startsAt.
+             */
+            endsAt: string | null;
+        };
+        Announcement: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            level: "INFO" | "WARNING" | "OUTAGE";
+            /** @description Not blank. */
+            textFr: string;
+            /** @description Not blank. */
+            textAr: string;
+            /** @description Not blank. */
+            textEn: string;
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description After startsAt.
+             */
+            endsAt: string | null;
+        };
+        NewArticle: {
+            category: components["schemas"]["Category"];
+            /** @description Not blank. */
+            titleFr: string;
+            /** @description Not blank. */
+            titleAr: string;
+            /** @description Not blank. */
+            titleEn: string;
+            /** @description Not blank. */
+            bodyFr: string;
+            /** @description Not blank. */
+            bodyAr: string;
+            /** @description Not blank. */
+            bodyEn: string;
+            published: boolean;
+        };
+        Article: {
+            /** Format: uuid */
+            id: string;
+            category: components["schemas"]["Category"];
+            /** @description Not blank. */
+            titleFr: string;
+            /** @description Not blank. */
+            titleAr: string;
+            /** @description Not blank. */
+            titleEn: string;
+            /** @description Not blank. */
+            bodyFr: string;
+            /** @description Not blank. */
+            bodyAr: string;
+            /** @description Not blank. */
+            bodyEn: string;
+            published: boolean;
+        };
+        AuditEntry: {
+            /** Format: int64 */
+            id: number;
+            actor: components["schemas"]["Person"];
+            method: string;
+            /** @description Without query string. */
+            path: string;
+            /** Format: date-time */
+            at: string;
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditEntry"][];
+            page: number;
+            totalPages: number;
+            /** Format: int64 */
+            totalItems: number;
         };
         Problem: {
             type?: string;
@@ -332,6 +870,17 @@ export interface components {
     parameters: {
         id: string;
         number: number;
+        /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+        q: string;
+        priority: components["schemas"]["Priority"];
+        category: components["schemas"]["Category"];
+        /** @description A user id, or me, or none. Ignored for requesters. */
+        assignee: string;
+        /** @description Only tickets opened by the caller. */
+        mine: boolean;
+        overdue: boolean;
+        /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
+        sort: "UPDATED" | "CREATED" | "DUE" | "PRIORITY";
     };
     requestBodies: {
         Entity: {
@@ -521,6 +1070,17 @@ export interface operations {
                 status?: components["schemas"]["Status"];
                 /** @description Ignored for requesters. */
                 entityId?: string;
+                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                q?: components["parameters"]["q"];
+                priority?: components["parameters"]["priority"];
+                category?: components["parameters"]["category"];
+                /** @description A user id, or me, or none. Ignored for requesters. */
+                assignee?: components["parameters"]["assignee"];
+                /** @description Only tickets opened by the caller. */
+                mine?: components["parameters"]["mine"];
+                overdue?: components["parameters"]["overdue"];
+                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
+                sort?: components["parameters"]["sort"];
                 /** @description Starts at 0. */
                 page?: number;
             };
@@ -646,6 +1206,7 @@ export interface operations {
             content: {
                 "application/json": {
                     status: components["schemas"]["Status"];
+                    version?: components["schemas"]["ExpectedVersion"];
                 };
             };
         };
@@ -678,6 +1239,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     assigneeId: string | null;
+                    version?: components["schemas"]["ExpectedVersion"];
                 };
             };
         };
@@ -697,6 +1259,645 @@ export interface operations {
             409: components["responses"]["Problem"];
         };
     };
+    exportTickets: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["Status"];
+                entityId?: string;
+                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                q?: components["parameters"]["q"];
+                priority?: components["parameters"]["priority"];
+                category?: components["parameters"]["category"];
+                /** @description A user id, or me, or none. Ignored for requesters. */
+                assignee?: components["parameters"]["assignee"];
+                overdue?: components["parameters"]["overdue"];
+                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
+                sort?: components["parameters"]["sort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 with byte order mark. Cells that a spreadsheet would run as a formula are neutralised. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    setTicketClassification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Classification"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    rateTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRating"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    addAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @default false */
+                    internal?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+        };
+    };
+    downloadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent with Content-Disposition attachment and nosniff. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sla"];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    setSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sla"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sla"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getStats: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
+                };
+            };
+            400: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    countUnreadNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+        };
+    };
+    listTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTemplate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTemplate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAnnouncements: {
+        parameters: {
+            query?: {
+                /** @description Ignored unless admin. */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAnnouncement"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAnnouncement"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listArticles: {
+        parameters: {
+            query?: {
+                /** @description Part of a text, ignoring case. For tickets: number, subject, description and the messages the caller may see. */
+                q?: components["parameters"]["q"];
+                category?: components["parameters"]["category"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArticle"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArticle"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAudit: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
 }
 type FlattenedDeepRequired<T> = {
     [K in keyof T]-?: FlattenedDeepRequired<T[K] extends unknown[] | undefined | null ? Extract<T[K], unknown[]>[number] : T[K]>;
@@ -710,4 +1911,8 @@ export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schema
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY"];
+export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
+export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
+export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
+export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "PRIORITY"];

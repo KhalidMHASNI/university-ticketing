@@ -1,6 +1,7 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
+import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api, type Status, type TicketDetail } from "@/lib/api";
 import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
@@ -8,8 +9,16 @@ import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/li
 import { submit } from "@/lib/submit";
 
 const TEXT_LENGTH = 5000;
+const scoreValues = ["1", "2", "3", "4", "5"];
 
 export async function createTicket(previous: FormState, form: FormData): Promise<FormState> {
+  const state = await openTicket(previous, form);
+  if (!state.created) return state;
+  return redirect({ href: `/tickets/${state.created}`, locale: await getLocale() });
+}
+
+/** Stays on the page, which still has files to send to the new ticket. */
+export async function openTicket(previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, {
     category: categoryValues,
     priority: priorityValues,
@@ -20,7 +29,7 @@ export async function createTicket(previous: FormState, form: FormData): Promise
   if (!valid) return { attempt, errors, values };
   const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: values });
   if (!result.ok) return { attempt, failure: result.failure, errors: {}, values };
-  return redirect({ href: `/tickets/${result.data.number}`, locale: await getLocale() });
+  return { attempt, created: result.data.number, errors: {}, values };
 }
 
 // A reply and a note are two actions, not one with a switch that could be in the wrong position
@@ -42,19 +51,51 @@ async function addMessage(number: number, internal: boolean, previous: FormState
 export async function moveTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
   const status = String(form.get("status"));
   if (!statusValues.includes(status as Status)) return rejected(previous);
-  return update(number, "status", previous, {}, { method: "PUT", body: { status } });
+  return update(number, "status", previous, {}, { method: "PUT", body: { status, version: seenVersion(form) } });
 }
 
 export async function assignTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
   // "take" is the button for oneself; the list says who otherwise, and its empty value nobody
   const assigneeId = form.get("take") ?? form.get("assigneeId");
   if (typeof assigneeId !== "string" || (assigneeId !== "" && !isUuid(assigneeId))) return rejected(previous);
-  return update(number, "assignee", previous, { assigneeId }, { method: "PUT", body: { assigneeId: assigneeId || null } });
+  return update(number, "assignee", previous, { assigneeId }, { method: "PUT", body: { assigneeId: assigneeId || null, version: seenVersion(form) } });
+}
+
+export async function classifyTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, valid } = readForm(form, { category: categoryValues, priority: priorityValues });
+  if (!valid) return rejected(previous);
+  return update(number, "classification", previous, values, { method: "PUT", body: { ...values, version: seenVersion(form) } });
+}
+
+export async function rateTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { score: scoreValues, comment: 1000 }, ["comment"]);
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  return update(number, "rating", previous, values, {
+    method: "PUT",
+    body: { score: Number(values.score), comment: values.comment || null },
+  });
+}
+
+export async function deleteFile(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  if (!isUuid(id)) return rejected(previous);
+  return update(number, `attachments/${id}`, previous, {}, { method: "DELETE" });
+}
+
+/** After files were sent, which goes past the server actions. */
+export async function showChanges() {
+  refresh();
+}
+
+/** The state that was on the page: the API refuses a change that was decided on an older one. */
+function seenVersion(form: FormData): number | undefined {
+  const version = form.get("version");
+  return typeof version === "string" && /^\d{1,9}$/.test(version) ? Number(version) : undefined;
 }
 
 function update(
   number: number,
-  part: "messages" | "status" | "assignee",
+  part: "messages" | "status" | "assignee" | "classification" | "rating" | `attachments/${string}`,
   previous: FormState,
   values: FormState["values"],
   init: Parameters<typeof submit>[3],
