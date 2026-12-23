@@ -49,7 +49,8 @@ test("a new ticket starts with the services, each one an address", async () => {
 test("the chosen service brings its points, category and priority", async () => {
   const { html, ...fields } = await render({ service: id(1) });
   expect(fields).toEqual({ hasForm: true, serviceId: id(1), category: "NETWORK", priority: "HIGH" });
-  expect(html.match(/<li[^>]*>(First|Second) point<\/li>/g)).toHaveLength(2);
+  // An empty line is not a point
+  expect([...html.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, point]) => point)).toEqual(["First point", "Second point"]);
 });
 
 test("without a service the form is the plain one, and a help article still gives its category", async () => {
