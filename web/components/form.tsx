@@ -71,7 +71,8 @@ export function FormDetails({ summary, className = "", children }: { summary: st
   );
 }
 
-function useField(name: string, hint?: string) {
+/** For a field of another kind: see components/ticket/rating-field.tsx */
+export function useField(name: string, hint?: string) {
   const t = useTranslations("form");
   const { attempt, errors, values } = useContext(FormContext);
   const id = useId();

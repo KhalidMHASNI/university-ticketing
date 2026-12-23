@@ -32,6 +32,12 @@ export function formatNumber(value: number, locale: Locale): string {
   return new Intl.NumberFormat(regions[locale]).format(value);
 }
 
+/** "340 KB", "2.4 MB". */
+export function formatSize(bytes: number, locale: Locale): string {
+  const [value, unit] = bytes < 1024 * 1024 ? [Math.ceil(bytes / 1024), "kilobyte"] : [bytes / 1024 / 1024, "megabyte"];
+  return new Intl.NumberFormat(regions[locale], { style: "unit", unit, maximumFractionDigits: 1 }).format(value);
+}
+
 /** For user text inside a translated sentence: does what <bdi> does, where no element can be used. */
 export function isolate(text: string): string {
   return `\u2068${text}\u2069`;

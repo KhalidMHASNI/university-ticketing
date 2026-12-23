@@ -573,5 +573,77 @@
       "invalid": "Ticket no. {number} was not moved: the request is not valid. Reload the page.",
       "unavailable": "The service did not answer, so ticket no. {number} is back where it was. Reload the page before you try again: the move may have been saved."
     }
+  },
+  "workplace": {
+    "journey": "Progress of the ticket",
+    "passed": "done",
+    "unit": "Digitalisation unit",
+    "due": "Due date",
+    "classify": "Change category or priority",
+    "classifyHint": "A new priority also sets a new due date.",
+    "classifySubmit": "Save the change",
+    "classified": "Category and priority saved.",
+    "templates": "Insert a ready-made reply"
+  },
+  "files": {
+    "title": "Files",
+    "shared": "The requester and their entity see them.",
+    "internal": "Internal files, hidden from the requester",
+    "none": "No files yet.",
+    "noneInternal": "No internal files yet.",
+    "choose": "Choose files",
+    "chooseInternal": "Choose internal files",
+    "drop": "or drop them here",
+    "limits": "PDF, images, text, Word, Excel, OpenDocument. {max} MB per file, {count, plural, one {{n} file} other {{n} files}} per ticket.",
+    "chosen": "{count, plural, one {{n} file} other {{n} files}} in the list.",
+    "remove": "Remove {name}",
+    "sending": "Sending, {n}%",
+    "send": "{count, plural, =0 {Send the file} one {Send {n} file} other {Send {n} files}}",
+    "saveInternal": "{count, plural, =0 {Save the internal file} one {Save {n} internal file} other {Save {n} internal files}}",
+    "sent": "{count, plural, =0 {No file was added.} one {{n} file added.} other {{n} files added.}}",
+    "sentPartly": "The files that remain in the list were not added.",
+    "full": "This ticket already has as many files as it can take.",
+    "later": "You can add files as soon as the ticket is open.",
+    "missing": "The ticket is open, but {count, plural, one {{n} file was} other {{n} files were}} not added. Try again under “Files”.",
+    "uploaded": "File added.",
+    "added": "{actor} added a file:",
+    "addedInternal": "{actor} added an internal file:",
+    "delete": "Delete",
+    "deleteWarning": "The file is deleted for everybody, for good.",
+    "deleteConfirm": "Delete this file",
+    "deleted": "File deleted.",
+    "problems": {
+      "empty": "This file is empty.",
+      "tooLarge": "This file is larger than {max} MB.",
+      "type": "This type of file is not accepted.",
+      "tooMany": "This ticket cannot take this many files. Remove some.",
+      "unreadable": "This file could not be read. It may be empty or damaged.",
+      "unauthorized": "Your session is no longer valid. Sign in again in another tab, then try again.",
+      "forbidden": "Your account does not have the rights for this file.",
+      "notFound": "This file does not exist, or is no longer available to you.",
+      "conflict": "The ticket is closed or has no room for more files.",
+      "busy": "Too many requests at once. Wait a minute, then try again.",
+      "unavailable": "The service did not answer. Check whether the file is in the list before you try again."
+    }
+  },
+  "rating": {
+    "title": "Rating by the requester",
+    "ask": "How satisfied are you with how this was handled?",
+    "yours": "Your rating",
+    "score": "Your rating, from 1 to 5",
+    "scores": {
+      "1": "Very dissatisfied",
+      "2": "Dissatisfied",
+      "3": "Neutral",
+      "4": "Satisfied",
+      "5": "Very satisfied"
+    },
+    "comment": "Comment (optional)",
+    "submit": "Send the rating",
+    "change": "Change the rating",
+    "saved": "Thank you, your rating is saved."
+  },
+  "suggestions": {
+    "title": "These help articles may already have the answer"
   }
 }

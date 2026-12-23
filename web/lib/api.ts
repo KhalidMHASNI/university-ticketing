@@ -59,11 +59,11 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
   try {
     const response = await fetch(env("API_URL") + path, {
       method: init?.method,
-      body: JSON.stringify(init?.body),
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       headers: { Authorization: `Bearer ${tokens.accessToken}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.ok) return { ok: true, data: response.status === 204 ? undefined : await response.json() };
+    if (response.ok) return { ok: true, data: response.status === 204 ? (undefined as T) : await response.json() };
 
     // The problem's detail is in English and for developers: it goes to the log, the page shows its own message
     console.error(`API ${init?.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`);
