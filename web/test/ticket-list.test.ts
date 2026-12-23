@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET } from "@/app/[locale]/(app)/tickets/export/route";
+import { servicesWith } from "@/app/[locale]/(app)/tickets/toolbar";
+import type { Ticket } from "@/lib/api";
 import { exportApiPath, extraFilters, forRequester, parseTicketQuery, type TicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
 
 const id = "10000000-0000-4000-8000-000000000001";
@@ -12,7 +14,7 @@ vi.mock("next-intl/server", () => ({
 }));
 
 test("every filter goes from the address to the API and back", () => {
-  const params = { q: "wifi & réseau", status: "NEW", priority: "HIGH", category: "NETWORK", entityId: id, assignee: "none", overdue: "true", sort: "DUE" };
+  const params = { q: "wifi & réseau", status: "NEW", priority: "HIGH", category: "NETWORK", serviceId: id, entityId: id, assignee: "none", overdue: "true", sort: "DUE" };
   const query = parseTicketQuery({ ...params, page: "2" })!;
   expect(Object.fromEntries(new URL(ticketsHref(query), "http://x").searchParams)).toEqual({ ...params, page: "2" });
   expect(Object.fromEntries(new URL(ticketsApiPath(query), "http://x").searchParams)).toEqual({ ...params, page: "1" });
@@ -23,7 +25,7 @@ test("what is typed is trimmed and cut, choices that do not exist are refused", 
   expect(parseTicketQuery({ q: "  " })).toEqual({ page: 1 });
   expect(parseTicketQuery({ q: ` ${"x".repeat(150)}` })!.q).toHaveLength(100);
   expect(parseTicketQuery({ sort: "UPDATED", overdue: "", assignee: "" })).toEqual({ page: 1 });
-  for (const nonsense of [{ q: ["a", "b"] }, { priority: "x" }, { category: "x" }, { assignee: "you" }, { overdue: "false" }, { mine: "1" }, { sort: "x" }]) {
+  for (const nonsense of [{ q: ["a", "b"] }, { priority: "x" }, { category: "x" }, { serviceId: "x" }, { assignee: "you" }, { overdue: "false" }, { mine: "1" }, { sort: "x" }]) {
     expect(parseTicketQuery(nonsense)).toBeNull();
   }
 });
@@ -55,6 +57,15 @@ test("the current view is the most specific one", () => {
   expect(current({ mine: true, status: "WAITING" })).toBe("waitingForMe");
   expect(extraFilters({ mine: true, status: "WAITING", page: 1 }, true)).toEqual([]);
   expect(extraFilters({ mine: true, status: "NEW", page: 1 }, true)).toEqual(["status"]);
+});
+
+test("the filter by a service that is no longer offered has its name from a ticket that was found", () => {
+  const service = (id: string) => ({ id, nameFr: id, nameAr: id, nameEn: id, icon: "OTHER" as const });
+  const tickets = [{ service: null }, { service: service("old") }] as Ticket[];
+  const ids = (serviceId?: string) => servicesWith([service("new")], tickets, { serviceId, page: 1 }).map(({ id }) => id);
+  expect(ids("old")).toEqual(["new", "old"]);
+  expect(ids("new")).toEqual(["new"]);
+  expect(ids()).toEqual(["new"]);
 });
 
 // ---- The export ----

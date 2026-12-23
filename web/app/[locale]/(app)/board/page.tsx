@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { api, type Entity, getMe, type Person, type Status, type TicketPage } from "@/lib/api";
+import { api, type Entity, getMe, type Person, type Service, type Status, type TicketPage } from "@/lib/api";
 import { statusValues } from "@/lib/api-schema";
 import type { Column } from "@/lib/board";
 import { forRequester, parseTicketQuery, type TicketQuery, ticketsApiPath, ticketsHref } from "@/lib/ticket-query";
-import { Toolbar } from "../tickets/toolbar";
+import { servicesWith, Toolbar } from "../tickets/toolbar";
 import { Board } from "./board";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,9 +29,10 @@ export default async function BoardPage({ searchParams }: PageProps<"/[locale]/b
 
   // The columns are the status, each with its first page in a set order
   const query: TicketQuery = { ...forRequester(parsed, false), status: undefined, sort: undefined, page: 1 };
-  const [entities, agents, ...pages] = await Promise.all([
+  const [entities, agents, services, ...pages] = await Promise.all([
     api<Entity[]>("/api/entities"),
     api<Person[]>("/api/agents"),
+    api<Service[]>("/api/services"),
     ...statusValues.map((status) => api<TicketPage>(ticketsApiPath({ ...query, status, sort: isDone(status) ? undefined : "DUE" }))),
   ]);
   const columns: Column[] = [];
@@ -54,6 +55,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/[locale]/b
         user={me.data}
         entities={entities.ok ? entities.data : []}
         agents={agents.ok ? agents.data : []}
+        services={servicesWith(services.ok ? services.data : [], columns.flatMap(({ cards }) => cards), query)}
       />
       <Board
         columns={columns}

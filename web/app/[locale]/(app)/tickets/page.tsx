@@ -17,11 +17,11 @@ import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
-import { api, type Entity, getMe, type Person, type TicketPage } from "@/lib/api";
+import { api, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
 import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
-import { SortMenu, Toolbar } from "./toolbar";
+import { servicesWith, SortMenu, Toolbar } from "./toolbar";
 
 /** What the API puts in one file */
 const EXPORT_ROWS = 10_000;
@@ -51,8 +51,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   }
 
   const query = forRequester(parsed, isRequester);
-  const [tickets, entities, agents] = await Promise.all([
+  const [tickets, services, entities, agents] = await Promise.all([
     api<TicketPage>(ticketsApiPath(query)),
+    api<Service[]>("/api/services"),
     // Requesters have nothing to choose: they only see their own entity
     isRequester ? null : api<Entity[]>("/api/entities"),
     isRequester ? null : api<Person[]>("/api/agents"),
@@ -94,6 +95,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
         // Without the names one can still search and sort
         entities={entities?.ok ? entities.data : []}
         agents={agents?.ok ? agents.data : []}
+        services={servicesWith(services.ok ? services.data : [], items, query)}
       />
 
       <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
