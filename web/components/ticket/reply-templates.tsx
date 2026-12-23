@@ -3,11 +3,11 @@
 import { useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 import { Menu } from "@/components/ui/menu";
-import type { components } from "@/lib/api-schema";
+import type { Template } from "@/lib/api";
 import { spaced } from "@/lib/insert";
 
 /** Puts a ready-made reply into the field `body` of the form around it, next to what is there already. */
-export function ReplyTemplates({ templates }: { templates: components["schemas"]["Template"][] }) {
+export function ReplyTemplates({ templates }: { templates: Template[] }) {
   const t = useTranslations("workplace");
   function insert({ currentTarget: button }: MouseEvent<HTMLButtonElement>, text: string) {
     button.closest<HTMLElement>("[popover]")?.hidePopover();
