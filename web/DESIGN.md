@@ -73,6 +73,9 @@ All work in server components.
 they keep the text after a problem, move the focus, lock the button and work without JavaScript. `components/ui/field.tsx` is
 for forms that only change the address.
 
+A table has a fixed layout: the widths of its columns must leave about 16 rem for the free one in a container of 60 rem, which is
+what a 1280 px screen has. Below 48 rem the cells stack.
+
 ## Addresses
 
 `/home`, `/tickets`, `/tickets/new`, `/board`, `/stats`, `/help`, `/notifications`, and under `/admin/`: `entities`, `users`,

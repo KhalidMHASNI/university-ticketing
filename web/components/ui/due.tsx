@@ -26,10 +26,10 @@ export function Due({ ticket }: { ticket: Pick<Ticket, "createdAt" | "dueAt" | "
   );
 }
 
-/** From 0 to 1. Only a drawing: say the value next to it. An attribute, not a style, because of the page's CSP. */
+/** From 0 to 1, as wide as what holds it. Only a drawing: say the value next to it. An attribute, not a style, because of the page's CSP. */
 export function Progress({ value, className = "fill-accent" }: { value: number; className?: string }) {
   return (
-    <svg className="h-1 w-full min-w-14 overflow-hidden rounded-full bg-closed-soft rtl:-scale-x-100" aria-hidden="true" suppressHydrationWarning>
+    <svg className="h-1 w-0 min-w-full overflow-hidden rounded-full bg-closed-soft rtl:-scale-x-100" aria-hidden="true" suppressHydrationWarning>
       <rect width={`${Math.round(Math.min(Math.max(value, 0), 1) * 100)}%`} height="100%" className={className} suppressHydrationWarning />
     </svg>
   );
