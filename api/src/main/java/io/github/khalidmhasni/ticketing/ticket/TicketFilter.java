@@ -30,8 +30,8 @@ record TicketFilter(Status status, UUID entityId, @Size(max = 100) String q, Pri
 
     // An array, not a plain IN: each statement searches the texts once, whatever plan is chosen for the rest.
     // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
-    private static final String IN_TICKET = """
-             AND t.number = ANY (ARRAY(
+    private static final String IN_TICKET = " AND " + """
+            t.number = ANY (ARRAY(
                 SELECT number FROM ticket WHERE search LIKE lower(:pattern COLLATE "und-x-icu")
                 UNION ALL
                 SELECT ticket_number FROM ticket_message WHERE search LIKE lower(:pattern COLLATE "und-x-icu")""";

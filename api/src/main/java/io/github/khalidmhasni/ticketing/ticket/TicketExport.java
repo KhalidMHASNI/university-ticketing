@@ -63,7 +63,7 @@ class TicketExport {
                     } catch (IOException exception) {
                         throw new UncheckedIOException(exception);
                     }
-                    return null;
+                    return true; // null is refused
                 });
     }
 
