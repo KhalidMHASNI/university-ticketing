@@ -11,6 +11,12 @@ spring:
         jwt:
           issuer-uri: ${OIDC_ISSUER_URI}
           audiences: ticketing-api
+  jackson:
+    factory:
+      constraints:
+        read:
+          # Bytes. The longest valid request, an article with every character escaped, takes under 200 KB.
+          max-document-length: 1000000
   mvc:
     problemdetails:
       enabled: true

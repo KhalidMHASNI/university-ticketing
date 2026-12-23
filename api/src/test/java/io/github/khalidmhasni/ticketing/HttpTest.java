@@ -38,6 +38,13 @@ class HttpTest extends ApiTest {
         expectProblem(call(HttpMethod.DELETE, "/api/me", requester(), null), METHOD_NOT_ALLOWED);
     }
 
+    @Test
+    void hugeBodyIsRejected() {
+        expectProblem(post("/api/tickets", requester(), """
+                {"category": "OTHER", "priority": "LOW", "subject": "Test", "description": "Test", "ignored": "%s"}"""
+                .formatted("x".repeat(2_000_000))), BAD_REQUEST);
+    }
+
     /** The firewall of Spring Security refuses this path before Spring MVC sees it. */
     @Test
     void errorOutsideSpringMvcIsAProblemToo() {
