@@ -6,7 +6,8 @@ import { ActionForm, FormDetails, SubmitButton, TextField } from "@/components/f
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { api, type Entity, getMe } from "@/lib/api";
+import { adminApi } from "@/lib/admin";
+import type { Entity } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
 import { saveEntity } from "../actions";
@@ -17,11 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EntitiesPage() {
-  const me = await getMe();
-  if (!me.ok) return <FailureMessage failure={me.failure} />;
-  // The API lets every role read the entities, for the names on tickets
-  if (me.data.role !== "ADMIN") return <FailureMessage failure="forbidden" />;
-  const entities = await api<Entity[]>("/api/entities");
+  const entities = await adminApi<Entity[]>("/api/entities");
   if (!entities.ok) return <FailureMessage failure={entities.failure} />;
 
   const t = await getTranslations("entities");

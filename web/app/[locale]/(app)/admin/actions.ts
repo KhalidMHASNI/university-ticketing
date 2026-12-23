@@ -1,6 +1,12 @@
 "use server";
 
+import { getLocale, getTranslations } from "next-intl/server";
+import { refresh } from "next/cache";
+import { redirect } from "@/i18n/navigation";
+import { api } from "@/lib/api";
+import { categoryValues, newAnnouncementLevelValues, priorityValues } from "@/lib/api-schema";
 import { type FormState, isUuid, readForm, rejected } from "@/lib/form";
+import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
 
 /** Creates an entity, or changes it when `id` is given. */
@@ -19,4 +25,100 @@ export async function setUserEntity(userId: string, previous: FormState, form: F
     method: "PUT",
     body: { entityId: entityId || null },
   });
+}
+
+export async function saveTemplate(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { title: 100, body: 5000 });
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  return save("templates", id, previous, values, values);
+}
+
+export async function saveAnnouncement(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const read = readForm(form, { level: newAnnouncementLevelValues, textFr: 500, textAr: 500, textEn: 500, startsAt: 16 });
+  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim() };
+  const errors: FormState["errors"] = read.errors;
+
+  const t = await getTranslations("announcements");
+  const startsAt = fromMoroccanClock(values.startsAt);
+  const endsAt = values.endsAt === "" ? null : fromMoroccanClock(values.endsAt);
+  if (!startsAt && !errors.startsAt) errors.startsAt = { text: t("invalidDate") };
+  if (values.endsAt !== "" && !endsAt) errors.endsAt = { text: t("invalidDate") };
+  else if (startsAt && endsAt && endsAt <= startsAt) errors.endsAt = { text: t("endBeforeStart") };
+
+  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  return save("announcements", id, previous, values, { ...values, startsAt, endsAt });
+}
+
+export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, {
+    category: categoryValues,
+    titleFr: 150,
+    titleAr: 150,
+    titleEn: 150,
+    bodyFr: 10_000,
+    bodyAr: 10_000,
+    bodyEn: 10_000,
+  });
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  // The button that was used
+  const published = form.get("published");
+  if (published !== "true" && published !== "false") return rejected(previous);
+  return save("articles", id, previous, values, { ...values, published: published === "true" });
+}
+
+export async function deleteTemplate(id: string, previous: FormState): Promise<FormState> {
+  return remove("templates", id, previous);
+}
+
+export async function deleteAnnouncement(id: string, previous: FormState): Promise<FormState> {
+  return remove("announcements", id, previous);
+}
+
+export async function deleteArticle(id: string, previous: FormState): Promise<FormState> {
+  return remove("articles", id, previous);
+}
+
+const MAX_HOURS = 8760;
+
+export async function saveSla(previous: FormState, form: FormData): Promise<FormState> {
+  const values: FormState["values"] = {};
+  const errors: FormState["errors"] = {};
+  const hours: Record<string, number> = {};
+  const t = await getTranslations("sla");
+  for (const priority of priorityValues) {
+    const value = (values[priority] = String(form.get(priority) ?? "").trim());
+    hours[priority] = Number(value);
+    if (!/^\d{1,4}$/.test(value) || hours[priority] < 1 || hours[priority] > MAX_HOURS) {
+      errors[priority] = { text: t("range", { n: String(MAX_HOURS) }) };
+    }
+  }
+  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  return submit(previous, values, "/api/settings/sla", { method: "PUT", body: hours });
+}
+
+type Kind = "templates" | "announcements" | "articles";
+
+/** Something new ends on the list, a change stays on its page. */
+async function save(kind: Kind, id: string | null, previous: FormState, values: FormState["values"], body: object): Promise<FormState> {
+  if (id === null) return leave(kind, "created", previous, values, await api(`/api/${kind}`, { method: "POST", body }));
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, values, `/api/${kind}/${id}`, { method: "PUT", body });
+}
+
+async function remove(kind: Kind, id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return leave(kind, "deleted", previous, {}, await api(`/api/${kind}/${id}`, { method: "DELETE" }));
+}
+
+async function leave(
+  kind: Kind,
+  outcome: "created" | "deleted",
+  previous: FormState,
+  values: FormState["values"],
+  result: Awaited<ReturnType<typeof api>>,
+): Promise<FormState> {
+  if (!result.ok) return { attempt: previous.attempt + 1, failure: result.failure, errors: {}, values };
+  // The announcements above the page belong to the layout, which a redirect alone would leave as it is
+  refresh();
+  return redirect({ href: `/admin/${kind}?done=${outcome}`, locale: await getLocale() });
 }
