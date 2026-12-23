@@ -5,6 +5,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @RestController
@@ -87,10 +87,14 @@ class TicketController {
         return tickets.setClassification(caller(token), number, classification);
     }
 
+    @PutMapping("/{number}/rating")
+    TicketDetail rate(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @Valid @RequestBody NewRating rating) {
+        return tickets.rate(caller(token), number, rating);
+    }
+
     private Caller caller(Jwt token) {
-        var profile = users.find(UUID.fromString(token.getSubject())).orElseThrow();
-        var entity = profile.entity();
-        return new Caller(profile.id(), Role.of(token).orElseThrow(), entity == null ? null : entity.id());
+        return Caller.of(token, users);
     }
 
     record NewTicket(
@@ -112,6 +116,9 @@ class TicketController {
 
     /** The version may be null. */
     record Classification(@NotNull Category category, @NotNull Priority priority, Integer version) {
+    }
+
+    record NewRating(@NotNull @Min(1) @Max(5) Integer score, @Size(max = 1000) String comment) {
     }
 
     /** Null unassigns, so a forgotten field must be an error and not a null. */

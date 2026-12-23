@@ -36,6 +36,13 @@ spring:
       filter:
         # Reads whole form bodies into memory, before anyone has checked a token.
         enabled: false
+  servlet:
+    multipart:
+      # Tomcat writes files to its temporary folder while it receives them, never to memory.
+      max-file-size: 10MB
+      max-request-size: 11MB
+      # Requests that are refused for another reason are not even received.
+      resolve-lazily: true
   lifecycle:
     # Below the 30 seconds Kubernetes waits before it kills a pod.
     timeout-per-shutdown-phase: 20s
@@ -51,6 +58,12 @@ server:
     threads:
       # Sized for a container of 512 MB.
       max: 100
+    # An upload is one file and one short field. Long file names in Arabic need more than the default of 512 bytes.
+    max-part-count: 10
+    max-part-header-size: 8KB
+    max-http-form-post-size: 10KB
+    # A file that is somewhat too large is still received, or the connection would break before the error arrives.
+    max-swallow-size: 50MB
 
 app:
   rate-limit:

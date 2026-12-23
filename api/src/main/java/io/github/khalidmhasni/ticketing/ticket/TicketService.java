@@ -6,30 +6,36 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
+import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Service
-class TicketService {
+public class TicketService {
 
     private static final int PAGE_SIZE = 20;
 
     private final TicketRepository tickets;
     private final UserRepository users;
     private final NotificationRepository notifications;
+    private final AttachmentRepository attachments;
 
-    TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications) {
+    TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications,
+            AttachmentRepository attachments) {
         this.tickets = tickets;
         this.users = users;
         this.notifications = notifications;
+        this.attachments = attachments;
     }
 
     TicketPage list(Caller caller, TicketFilter filter, int page) {
@@ -41,7 +47,7 @@ class TicketService {
                 page, (int) Math.ceilDiv(total, PAGE_SIZE), total);
     }
 
-    TicketDetail get(Caller caller, long number) {
+    public TicketDetail get(Caller caller, long number) {
         return detail(caller, findVisible(caller, number));
     }
 
@@ -126,6 +132,29 @@ class TicketService {
         return get(caller, number);
     }
 
+    @Transactional
+    TicketDetail rate(Caller caller, long number, NewRating rating) {
+        var ticket = lockVisible(caller, number);
+        if (!ticket.requester().id().equals(caller.id())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the person who opened a ticket may rate it");
+        }
+        if (ticket.status() != Status.RESOLVED && ticket.status() != Status.CLOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is not resolved yet");
+        }
+        tickets.setRating(number, rating);
+        return get(caller, number);
+    }
+
+    /** For a change made by another package, in its transaction: the ticket stays open until that ends. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockOpen(Caller caller, long number) {
+        rejectIfClosed(lockVisible(caller, number));
+    }
+
+    public void touch(long number) {
+        tickets.touch(number);
+    }
+
     private void changeStatus(Caller caller, Ticket ticket, Status status) {
         if (ticket.status() == Status.WAITING) {
             tickets.addWaitingTime(ticket.number());
@@ -145,7 +174,7 @@ class TicketService {
         return findVisible(caller, number);
     }
 
-    private Ticket findVisible(Caller caller, long number) {
+    public Ticket findVisible(Caller caller, long number) {
         return tickets.find(number)
                 .filter(caller::canSee)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown ticket"));
@@ -154,7 +183,8 @@ class TicketService {
     private TicketDetail detail(Caller caller, Ticket ticket) {
         var number = ticket.number();
         return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
-                tickets.findMessages(number, caller.isStaff()), tickets.findHistory(number));
+                tickets.findMessages(number, caller.isStaff()), tickets.findHistory(number),
+                attachments.findAll(number, caller.isStaff()), tickets.findRating(number).orElse(null));
     }
 
     /** The expected version may be null: then the caller accepts whatever others changed. */

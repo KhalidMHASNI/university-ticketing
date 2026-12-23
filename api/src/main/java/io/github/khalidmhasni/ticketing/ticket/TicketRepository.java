@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
+import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.Message;
@@ -213,6 +214,26 @@ class TicketRepository {
                 .param("type", type.name())
                 .param("from", from)
                 .param("to", to)
+                .update();
+    }
+
+    Optional<Rating> findRating(long number) {
+        return jdbc.sql("SELECT * FROM ticket_rating WHERE ticket_number = :number")
+                .param("number", number)
+                .query((row, rowNumber) -> new Rating(
+                        row.getInt("score"), row.getString("comment"), toTime(row, "at")))
+                .optional();
+    }
+
+    void setRating(long number, NewRating rating) {
+        jdbc.sql("""
+                        INSERT INTO ticket_rating (ticket_number, score, comment) VALUES (:number, :score, :comment)
+                        ON CONFLICT (ticket_number) DO UPDATE
+                        SET score = excluded.score, comment = excluded.comment, at = excluded.at
+                        """)
+                .param("number", number)
+                .param("score", rating.score())
+                .param("comment", rating.comment())
                 .update();
     }
 
