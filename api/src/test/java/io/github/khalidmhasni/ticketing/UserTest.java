@@ -142,7 +142,7 @@ class UserTest extends ApiTest {
     }
 
     private UUID anyEntity() {
-        return jdbc.sql("SELECT id FROM entity WHERE name_en = 'Faculty of Sciences'").query(UUID.class).single();
+        return jdbc.sql("SELECT id FROM entity WHERE name_en = 'Institution A'").query(UUID.class).single();
     }
 
     private static String entityPath(UUID user) {
