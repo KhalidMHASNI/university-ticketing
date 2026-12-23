@@ -67,7 +67,7 @@ class AttachmentController {
             HttpServletResponse response) throws IOException {
         var file = attachments.get(Caller.of(token, users), number, id);
         // Before the headers, so that a failure can still be answered with an error.
-        var piece = repository.read(id, 0, PIECE);
+        var start = repository.read(id, 0, PIECE);
         response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
         response.setContentLengthLong(file.size());
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -75,10 +75,9 @@ class AttachmentController {
         // Spring Security adds nosniff and no-store.
         response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
         var out = response.getOutputStream();
-        out.write(piece);
-        for (long sent = piece.length; sent < file.size(); sent += piece.length) {
-            piece = repository.read(id, sent, PIECE);
-            out.write(piece);
+        out.write(start);
+        for (long offset = PIECE; offset < file.size(); offset += PIECE) {
+            out.write(repository.read(id, offset, PIECE));
         }
     }
 
