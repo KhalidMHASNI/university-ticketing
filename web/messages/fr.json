@@ -122,9 +122,6 @@
   "home": {
     "title": "Accueil",
     "greeting": "Bonjour, {name}",
-    "role": "Rôle",
-    "entity": "Entité",
-    "email": "Adresse électronique",
     "noEntityTitle": "Votre compte n’est pas encore rattaché à une entité",
     "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre faculté, école ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
   },
@@ -645,5 +642,146 @@
   },
   "suggestions": {
     "title": "Ces articles d’aide contiennent peut-être déjà la réponse"
+  },
+  "dashboard": {
+    "unattached": "{count, plural, one {{n} personne attend d’être rattachée à une entité.} other {{n} personnes attendent d’être rattachées à une entité.}}",
+    "attach": "Effectuer le rattachement",
+    "attention": {
+      "label": "À traiter",
+      "unavailable": "Indisponible pour le moment.",
+      "overdue": {
+        "label": "En retard",
+        "text": "Leur échéance est passée.",
+        "none": "Aucun retard."
+      },
+      "unassigned": {
+        "label": "Nouveaux, non attribués",
+        "text": "Personne ne les a encore pris.",
+        "none": "Chaque nouveau ticket a son agent."
+      },
+      "assignedToMe": {
+        "label": "En cours, à moi",
+        "text": "Ils vous sont attribués.",
+        "none": "Vous n’avez rien en cours."
+      },
+      "waiting": {
+        "label": "En attente de réponse",
+        "text": "Le demandeur doit répondre.",
+        "none": "Aucune réponse n’est attendue."
+      }
+    },
+    "due": {
+      "title": "Prochaines échéances",
+      "text": "Tickets nouveaux et en cours, retards compris.",
+      "none": "Aucun ticket nouveau ou en cours."
+    },
+    "trend": {
+      "title": "Les 14 derniers jours",
+      "all": "Toutes les statistiques"
+    },
+    "setup": {
+      "title": "Premiers pas",
+      "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité.",
+      "done": "Fait",
+      "entity": {
+        "title": "Ajouter les entités",
+        "text": "Les facultés, écoles et services qui enverront des demandes.",
+        "action": "Ajouter une entité"
+      },
+      "person": {
+        "title": "Rattacher les personnes à leur entité",
+        "text": "Elles apparaissent dans la liste après leur première connexion.",
+        "action": "Voir les utilisateurs"
+      },
+      "article": {
+        "title": "Publier un article d’aide",
+        "text": "Répondez à la question la plus fréquente avant qu’elle ne devienne un ticket. Cette étape peut attendre.",
+        "action": "Écrire un article"
+      }
+    },
+    "requester": {
+      "entity": "Votre entité : {entity}",
+      "entityTickets": "Tickets de votre entité",
+      "waiting": "{count, plural, one {{n} ticket attend votre réponse} other {{n} tickets attendent votre réponse}}",
+      "waitingText": "Le pôle a besoin d’une précision. Votre réponse relance le traitement.",
+      "open": "Vos tickets ouverts",
+      "openText": "Le pôle s’en occupe, vous n’avez rien à faire.",
+      "none": "Aucun de vos tickets n’est chez le pôle",
+      "noneText": "Quelque chose ne marche pas, ou il vous manque quelque chose ? Ouvrez un ticket.",
+      "past": "Voir tous mes tickets",
+      "all": "Tout voir"
+    },
+    "articles": {
+      "title": "Articles d’aide",
+      "text": "La réponse s’y trouve peut-être déjà.",
+      "all": "Centre d’aide"
+    }
+  },
+  "statistics": {
+    "title": "Statistiques",
+    "description": "Ce qui arrive, ce qui est résolu, et en combien de temps.",
+    "period": "Période",
+    "figures": "Chiffres clés",
+    "last": "{count, plural, one {Le dernier jour ({n})} other {Les {n} derniers jours}}",
+    "created": {
+      "label": "Ouverts",
+      "text": "Nouveaux tickets de la période."
+    },
+    "resolved": {
+      "label": "Résolus",
+      "text": "Quelle que soit leur date d’ouverture. Les tickets rouverts ne comptent pas."
+    },
+    "inTime": {
+      "label": "Résolus à temps",
+      "text": "Part des tickets résolus avant leur échéance.",
+      "none": "Rien n’a été résolu pendant la période."
+    },
+    "time": {
+      "label": "Délai moyen de résolution",
+      "text": "De l’ouverture à la résolution, attente comprise.",
+      "none": "Rien n’a été résolu pendant la période."
+    },
+    "rating": {
+      "label": "Note moyenne sur 5",
+      "text": "L’avis des demandeurs sur la résolution.",
+      "none": "Personne n’a donné de note pendant la période."
+    },
+    "flow": {
+      "title": "Ouverts et résolus",
+      "daily": "Jour par jour : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle.",
+      "weekly": "Par semaines comptées à rebours depuis aujourd’hui : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La première colonne prend le jour restant.",
+      "empty": "Aucun ticket ouvert ni résolu pendant la période.",
+      "whole": "Toute la période",
+      "created": "Ouverts",
+      "resolved": "Résolus",
+      "chooseDay": "Choisir un jour",
+      "chooseWeek": "Choisir une semaine",
+      "table": "Afficher en tableau",
+      "tableLabel": "Tickets ouverts et résolus, en tableau",
+      "day": "Jour",
+      "week": "Semaine"
+    },
+    "byCategory": "Par catégorie",
+    "byCategoryText": "Tickets ouverts pendant la période.",
+    "byEntity": "Par entité",
+    "byEntityText": "Tickets ouverts pendant la période, dix entités au plus.",
+    "noneCreated": "Aucun ticket ouvert pendant la période.",
+    "now": "En ce moment",
+    "nowText": "La situation actuelle, quelle que soit la période.",
+    "open": {
+      "label": "Non résolus",
+      "text": "Nouveaux, en cours ou en attente du demandeur."
+    },
+    "unassigned": {
+      "label": "Non attribués",
+      "text": "Parmi les non résolus, ceux que personne n’a pris."
+    },
+    "overdue": {
+      "label": "En retard",
+      "text": "Nouveaux ou en cours, échéance passée."
+    },
+    "byStatus": "Tickets non résolus par statut",
+    "byPriority": "Tickets non résolus par priorité",
+    "noneOpen": "Aucun ticket à résoudre."
   }
 }

@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 
 // Morocco writes 0-9 and has its own month names in Arabic; "ar" alone leaves both to the ICU version of the server
-const regions = { fr: "fr-FR", ar: "ar-MA-u-nu-latn", en: "en-GB" };
+export const regions = { fr: "fr-FR", ar: "ar-MA-u-nu-latn", en: "en-GB" };
 
 export function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(regions[locale], {
