@@ -94,7 +94,7 @@ export function FlowChart({ days }: { days: Day[] }) {
 
       <details className="mt-4">
         <summary className="link w-fit text-sm">{t("table")}</summary>
-        <div className="panel mt-3 max-h-80 overflow-y-auto" tabIndex={0} role="region" aria-label={t("tableLabel")}>
+        <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-line" tabIndex={0} role="region" aria-label={t("tableLabel")}>
           <Table columns={[{ label: t(weekly ? "week" : "day") }, { label: t("created"), className: "w-28" }, { label: t("resolved"), className: "w-28" }]}>
             {rows.map(({ label, created, resolved }) => (
               <Row key={label}>

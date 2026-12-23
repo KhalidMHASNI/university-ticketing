@@ -15,25 +15,26 @@ interface FigureProps {
   lamp?: keyof typeof lamps;
 }
 
-const columns = { 3: "@3xl:grid-cols-3", 4: "@3xl:grid-cols-4", 5: "@3xl:grid-cols-3 @5xl:grid-cols-5" };
+// A little less than the share of a column: they grow, so that the last row is always full
+const widths = { 3: "@3xl:basis-[30%]", 4: "@3xl:basis-[22%]", 5: "@3xl:basis-[30%] @5xl:basis-[18%]" };
 
 /** Three to five figures in one panel, each with its meaning in words. */
 export function Figures({ label, items }: { label: string; items: FigureProps[] }) {
   return (
-    <section aria-label={label} className="panel @container overflow-hidden">
-      <ul className={`grid grid-cols-2 gap-px bg-line ${columns[items.length as keyof typeof columns]}`}>
+    <div className="panel @container overflow-hidden">
+      <ul aria-label={label} className="flex flex-wrap gap-px bg-line">
         {items.map((item) => (
-          <Figure key={item.label} {...item} />
+          <Figure key={item.label} {...item} width={widths[items.length as keyof typeof widths]} />
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 
-function Figure({ label, value, text, href, lamp }: FigureProps) {
+function Figure({ label, value, text, href, lamp, width }: FigureProps & { width: string }) {
   return (
     <li
-      className={`relative bg-surface px-4 pt-4 pb-4 transition-colors @3xl:px-5 @max-3xl:last:odd:col-span-full ${href ? "hover:bg-hover" : ""}`}
+      className={`relative min-w-0 grow basis-[45%] bg-surface p-4 transition-colors @3xl:px-5 ${width} ${href ? "hover:bg-hover" : ""}`}
     >
       {lamp && <span className={`absolute inset-x-0 top-0 h-0.75 ${lamps[lamp]}`} />}
       <p className="text-sm font-medium">

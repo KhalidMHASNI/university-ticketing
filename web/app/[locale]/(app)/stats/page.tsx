@@ -19,8 +19,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/[locale]/s
   if (!period) notFound();
   const me = await getMe();
   if (!me.ok) return <FailureMessage failure={me.failure} />;
-  // The API gives requesters the figures of their entity; this page compares entities
-  if (me.data.role === "REQUESTER") return <FailureMessage failure="forbidden" />;
+  // Not in their menu: the API gives them the figures of their entity, this page is about the whole unit
+  if (me.data.role === "REQUESTER") notFound();
 
   const stats = await api<Stats>(`/api/stats?days=${period}`);
   const t = await getTranslations("statistics");
