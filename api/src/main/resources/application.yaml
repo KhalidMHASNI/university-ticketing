@@ -3,42 +3,82 @@ spring:
     name: ticketing-api
   datasource:
     hikari:
-      # Milliseconds. With the default of 30 seconds, readiness is slow to report a lost database.
-      connection-timeout: 5000
+      # Milliseconds. With the default of 30 seconds, every request would wait that long for a lost database.
+      connection-timeout: 3000
+      maximum-pool-size: 10
       data-source-properties:
-        # Otherwise error messages, and so the logs, contain what users wrote.
+        # Seconds. Without them a database that stops answering blocks its connections forever.
+        connectTimeout: 3
+        socketTimeout: 30
+        options: -c statement_timeout=15s
+        # The details quote the stored values, and would put the texts of tickets in the logs.
         logServerErrorDetail: false
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${OIDC_ISSUER_URI}
+          # Not discovered from the issuer, so that the API starts without Keycloak.
+          jwk-set-uri: ${OIDC_ISSUER_URI}/protocol/openid-connect/certs
           audiences: ticketing-api
   jackson:
+    read:
+      strict-duplicate-detection: true
     factory:
       constraints:
         read:
-          # Bytes. The longest valid request, an article with every character escaped, takes under 200 KB.
-          max-document-length: 1000000
+          # Characters. The largest legitimate body is a help article in three languages.
+          max-document-length: 262144
+          max-nesting-depth: 20
   mvc:
     problemdetails:
       enabled: true
+    formcontent:
+      filter:
+        # Reads whole form bodies into memory, before anyone has checked a token.
+        enabled: false
   lifecycle:
     # Below the 30 seconds Kubernetes waits before it kills a pod.
     timeout-per-shutdown-phase: 20s
 
 server:
   shutdown: graceful
+  # Spring Boot trusts X-Forwarded-For by itself when it runs in Kubernetes. Set "native" behind a trusted proxy.
+  forward-headers-strategy: none
+  tomcat:
+    # Between two packets of a request.
+    connection-timeout: 10s
+    max-connections: 2000
+    threads:
+      # Sized for a container of 512 MB.
+      max: 100
+
+app:
+  rate-limit:
+    per-user: 600
+    costly-per-user: 60
+    per-address: 300
+    concurrent-per-user: 20
+
+# Structured logs: LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
 
 management:
+  server:
+    # Not for the outside: it answers without a token.
+    port: 9090
   endpoints:
     web:
       exposure:
-        include: health
+        include: health, prometheus
   endpoint:
     health:
       probes:
         enabled: true
+        # /livez and /readyz on the main port
+        add-additional-paths: true
       group:
         readiness:
           include: readinessState,db

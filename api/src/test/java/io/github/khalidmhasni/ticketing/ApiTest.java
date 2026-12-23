@@ -1,5 +1,6 @@
 package io.github.khalidmhasni.ticketing;
 
+import java.net.URI;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +20,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * The real application over HTTP with a real database; only Keycloak is a stub.
  * All tests share one Spring context, one container and its data, so each test creates the users it needs.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+// Spring Boot turns the export of metrics off in tests.
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
+        properties = "management.prometheus.metrics.export.enabled=true")
 abstract class ApiTest {
 
     @ServiceConnection
@@ -33,7 +36,7 @@ abstract class ApiTest {
     }
 
     @LocalServerPort
-    private int port;
+    int port;
 
     private RestTestClient http;
 
@@ -60,6 +63,13 @@ abstract class ApiTest {
             request.contentType(MediaType.APPLICATION_JSON).body(body);
         }
         return request.exchange();
+    }
+
+    /** Sends the path exactly as given, where the other methods would encode it. */
+    RestTestClient.ResponseSpec callRaw(HttpMethod method, String path, String token) {
+        return http.method(method).uri(URI.create("http://localhost:" + port + path))
+                .headers(headers -> headers.setBearerAuth(token))
+                .exchange();
     }
 
     RestTestClient.ResponseSpec get(String path, String token) {
