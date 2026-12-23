@@ -18,15 +18,15 @@
     "unreadCount": "{count, plural, one {{n} notification non lue} other {{n} notifications non lues}}",
     "markAll": "Tout marquer comme lu",
     "markOne": "Marquer comme lue",
-    "markOneOf": "Marquer comme lue : ticket n° {number}",
+    "markOneOf": "Marquer comme lue : ticket n° {number}",
     "marked": "Marqué comme lu.",
     "types": {
-      "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
-      "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
-      "REPLY": "{actor} a répondu au ticket n° {number}",
-      "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
-      "STATUS": "{actor} a changé le statut du ticket n° {number}",
-      "OVERDUE": "Le ticket n° {number} est en retard"
+      "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
+      "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
+      "REPLY": "{actor} a répondu au ticket n° {number}",
+      "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
+      "STATUS": "{actor} a changé le statut du ticket n° {number}",
+      "OVERDUE": "Le ticket n° {number} est en retard"
     }
   },
   "palette": {

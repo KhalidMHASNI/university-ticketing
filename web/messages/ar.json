@@ -18,15 +18,15 @@
     "unreadCount": "{count, plural, zero {لا إشعارات غير مقروءة} one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {{n} إشعارات غير مقروءة} many {{n} إشعارا غير مقروء} other {{n} إشعار غير مقروء}}",
     "markAll": "تعليم الكل كمقروء",
     "markOne": "تعليم كمقروء",
-    "markOneOf": "تعليم كمقروء: التذكرة رقم {number}",
+    "markOneOf": "تعليم كمقروء: التذكرة رقم {number}",
     "marked": "تم التعليم كمقروء.",
     "types": {
-      "NEW_TICKET": "فتح التذكرة رقم {number} من طرف {actor}",
-      "ASSIGNED": "إسناد التذكرة رقم {number} إليكم من طرف {actor}",
-      "REPLY": "رد من {actor} على التذكرة رقم {number}",
-      "INTERNAL_NOTE": "ملاحظة داخلية من {actor} على التذكرة رقم {number}",
-      "STATUS": "تغيير حالة التذكرة رقم {number} من طرف {actor}",
-      "OVERDUE": "تجاوزت التذكرة رقم {number} أجلها"
+      "NEW_TICKET": "فتح التذكرة رقم {number} من طرف {actor}",
+      "ASSIGNED": "إسناد التذكرة رقم {number} إليكم من طرف {actor}",
+      "REPLY": "رد من {actor} على التذكرة رقم {number}",
+      "INTERNAL_NOTE": "ملاحظة داخلية من {actor} على التذكرة رقم {number}",
+      "STATUS": "تغيير حالة التذكرة رقم {number} من طرف {actor}",
+      "OVERDUE": "تجاوزت التذكرة رقم {number} أجلها"
     }
   },
   "palette": {

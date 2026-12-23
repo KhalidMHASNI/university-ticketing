@@ -64,8 +64,9 @@ export function NotificationList({ notifications, action = markRead }: Notificat
                 {t(`types.${type}`, { actor: isolate(actor?.name ?? ""), number: String(ticketNumber) })}
                 <LinkPending />
               </Link>
-              <p className="truncate text-sm text-muted">
-                <bdi>{subject}</bdi>
+              {/* Its own direction, so that the end is cut and not the beginning, on the side of the page */}
+              <p dir="auto" className="truncate text-sm [text-align:match-parent] text-muted">
+                {subject}
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                 {!read && <Badge tone="accent">{t("unread")}</Badge>}
