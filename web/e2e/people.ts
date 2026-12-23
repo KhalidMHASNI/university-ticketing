@@ -3,10 +3,10 @@ import en from "../messages/en.json" with { type: "json" };
 
 // The users of keycloak/ticketing-realm.json
 export const names = {
-  requester: "Salma Benkirane",
-  requester2: "Youssef El Amrani",
-  agent: "Imane Tazi",
-  admin: "Karim Ouazzani",
+  requester: "Demandeur A",
+  requester2: "Demandeur B",
+  agent: "Agent A",
+  admin: "Administrateur A",
 } as const;
 
 export type Username = keyof typeof names;

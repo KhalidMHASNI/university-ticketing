@@ -16,8 +16,8 @@ import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { api, getMe, getTicket, type Person } from "@/lib/api";
-import { categoryValues, type components, priorityValues } from "@/lib/api-schema";
+import { api, getMe, getTicket, type Person, type Template } from "@/lib/api";
+import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { sides } from "@/lib/conversation";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
@@ -54,7 +54,7 @@ export default async function TicketPage(props: Props) {
   const [agents, templates] =
     isRequester || isClosed
       ? [null, null]
-      : await Promise.all([api<Person[]>("/api/agents"), api<components["schemas"]["Template"][]>("/api/templates")]);
+      : await Promise.all([api<Person[]>("/api/agents"), api<Template[]>("/api/templates")]);
   const t = await getTranslations();
   const locale = await getLocale();
   const { file: fileOutcome, missing } = await props.searchParams;

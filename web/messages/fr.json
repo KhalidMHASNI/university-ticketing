@@ -18,15 +18,15 @@
     "unreadCount": "{count, plural, one {{n} notification non lue} other {{n} notifications non lues}}",
     "markAll": "Tout marquer comme lu",
     "markOne": "Marquer comme lue",
-    "markOneOf": "Marquer comme lue : ticket n° {number}",
+    "markOneOf": "Marquer comme lue : ticket n° {number}",
     "marked": "Marqué comme lu.",
     "types": {
-      "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
-      "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
-      "REPLY": "{actor} a répondu au ticket n° {number}",
-      "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
-      "STATUS": "{actor} a changé le statut du ticket n° {number}",
-      "OVERDUE": "Le ticket n° {number} est en retard"
+      "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
+      "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
+      "REPLY": "{actor} a répondu au ticket n° {number}",
+      "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
+      "STATUS": "{actor} a changé le statut du ticket n° {number}",
+      "OVERDUE": "Le ticket n° {number} est en retard"
     }
   },
   "palette": {
@@ -165,6 +165,10 @@
     "conflict": {
       "title": "Action impossible dans l’état actuel",
       "text": "Le ticket a changé entre-temps. Actualisez la page pour voir son état."
+    },
+    "busy": {
+      "title": "Trop de demandes à la fois",
+      "text": "Attendez une minute, puis réessayez."
     },
     "unavailable": {
       "title": "Le service est momentanément indisponible",
@@ -483,6 +487,7 @@
       "forbidden": "Votre compte ne dispose pas des droits nécessaires pour cette action.",
       "notFound": "Cet élément n’existe pas ou ne vous est plus accessible.",
       "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
+      "busy": "Trop de demandes à la fois. Rien n’a été enregistré : attendez une minute, puis réessayez.",
       "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
     }
   },
@@ -574,6 +579,7 @@
       "forbidden": "Le ticket n° {number} n’a pas été déplacé : votre compte n’en a pas le droit.",
       "unauthorized": "Le ticket n° {number} n’a pas été déplacé : votre session n’est plus valide. Reconnectez-vous.",
       "invalid": "Le ticket n° {number} n’a pas été déplacé : la demande n’est pas valide. Rechargez la page.",
+      "busy": "Trop de demandes à la fois : le ticket n° {number} est revenu à sa place. Attendez une minute avant de réessayer.",
       "unavailable": "Le service n’a pas répondu : le ticket n° {number} est revenu à sa place. Rechargez la page avant de réessayer, le déplacement a peut-être été enregistré."
     }
   },

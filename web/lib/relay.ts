@@ -9,6 +9,7 @@ const statuses: Record<Failure, number> = {
   forbidden: 403,
   notFound: 404,
   conflict: 409,
+  busy: 429,
   unavailable: 503,
 };
 

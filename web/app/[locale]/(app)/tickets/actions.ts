@@ -1,6 +1,7 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
+import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api, type Status, type TicketDetail } from "@/lib/api";
 import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
@@ -79,6 +80,11 @@ export async function deleteFile(number: number, previous: FormState, form: Form
   const id = String(form.get("id"));
   if (!isUuid(id)) return rejected(previous);
   return update(number, `attachments/${id}`, previous, {}, { method: "DELETE" });
+}
+
+/** After files were sent, which goes past the server actions. */
+export async function showChanges() {
+  refresh();
 }
 
 /** The state that was on the page: the API refuses a change that was decided on an older one. */

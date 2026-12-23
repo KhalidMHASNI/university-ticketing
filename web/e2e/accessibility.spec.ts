@@ -41,15 +41,15 @@ for (const [username, role] of [["requester", "REQUESTER"], ["agent", "AGENT"], 
 test("the first ticket of the list, and the open layers", async ({ as }) => {
   const page = await as("agent");
   await page.goto("/fr/tickets");
-  const ticket = await page.locator('main a[href*="/tickets/"]').first().getAttribute("href");
-  await check(page, ticket!.replace("/fr", ""));
+  const links = await page.locator("main a").evaluateAll((all) => all.map((link) => link.getAttribute("href")!));
+  await check(page, links.find((href) => /\/tickets\/\d+$/.test(href))!.replace("/fr", ""));
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("listbox")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");
-  await page.locator('header a[href$="/notifications"]').click();
+  await page.locator('header a[aria-haspopup][href$="/notifications"]').click();
   await expect(page.locator("header [role=dialog]")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
