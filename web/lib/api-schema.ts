@@ -914,7 +914,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE once per due date to the assignee, or to all agents and admins if there is none.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
              * @enum {string}
              */
             type: "NEW_TICKET" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
