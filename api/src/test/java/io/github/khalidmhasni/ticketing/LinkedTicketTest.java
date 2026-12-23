@@ -224,6 +224,9 @@ class LinkedTicketTest extends ApiTest {
         force(number, "CLOSED");
         expectProblem(unlink(number), CONFLICT);
         expectProblem(unlink(0), NOT_FOUND);
+        // Daily work of the agents, whose record is the history
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE actor_id = ?").param(agentId).query(Long.class).single())
+                .isZero();
     }
 
     /** While someone has the lower ticket, the main one with its higher number stays free: or two requests deadlock. */
@@ -301,6 +304,26 @@ class LinkedTicketTest extends ApiTest {
         }
     }
 
+    /** Rows as they were before the numbering: with the real ids of two tickets mixed, and nobody's link among them. */
+    @Test
+    void olderHistoryIsNumberedForItsOwnTicket() {
+        var number = create(requester);
+        var second = create(requester);
+        jdbc.sql("""
+                        INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, old_value, new_value)
+                        SELECT CASE n % 2 WHEN 0 THEN :number ELSE :second END, :agentId, 'Agent A', 'PRIORITY', n, n + 2
+                        FROM generate_series(1, 20) AS n ORDER BY n
+                        """)
+                .param("number", number).param("second", second).param("agentId", agentId).update();
+
+        for (var token : List.of(agent, requester)) {
+            assertThat(historyIds(number, token)).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
+            assertThat(history(number, token)).startsWith("CREATED null NEW", "PRIORITY 2 4", "PRIORITY 4 6")
+                    .endsWith("PRIORITY 20 22");
+            assertThat(history(second, token)).endsWith("PRIORITY 17 19", "PRIORITY 19 21");
+        }
+    }
+
     @Test
     void messageKeepsWhatItsAuthorWasWhenTheyWroteIt() {
         var number = create(requester);
@@ -349,8 +372,11 @@ class LinkedTicketTest extends ApiTest {
                 ORDER BY n
                 """).update();
 
+        var history = old.sql("SELECT * FROM ticket_history ORDER BY id").query().listOfRows();
+
         Flyway.configure().dataSource(database).target("13").load().migrate();
 
+        assertThat(old.sql("SELECT * FROM ticket_history ORDER BY id").query().listOfRows()).isEqualTo(history).isNotEmpty();
         assertThat(old.sql("SELECT id || ' ' || body FROM ticket_message WHERE from_staff::text <> body")
                 .query(String.class).list()).isEmpty();
         assertThat(old.sql("SELECT count(*) FROM ticket_message").query(Long.class).single()).isEqualTo(8);
