@@ -164,7 +164,6 @@ class DueDateTest extends ApiTest {
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_due_dates"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());
         var old = JdbcClient.create(database);
-        // The question mark accepts that no migration has this number.
         Flyway.configure().dataSource(database).target("3").load().migrate();
         old.sql("""
                 INSERT INTO app_user (id, name, role) VALUES (gen_random_uuid(), 'Amina', 'REQUESTER');
