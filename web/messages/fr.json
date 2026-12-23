@@ -59,7 +59,7 @@
     "signIn": "Se connecter",
     "failed": "La connexion n’a pas abouti. Réessayez ; si le problème persiste, contactez le pôle de digitalisation.",
     "who": "Pour qui",
-    "whoText": "Le personnel des facultés, des écoles et des services de la présidence.",
+    "whoText": "Le personnel des établissements et des services centraux.",
     "account": "Quel compte utiliser",
     "accountText": "Votre compte universitaire habituel. Il n’y a pas d’inscription à faire ici.",
     "first": "Première connexion",
@@ -129,7 +129,7 @@
     "title": "Accueil",
     "greeting": "Bonjour, {name}",
     "noEntityTitle": "Votre compte n’est pas encore rattaché à une entité",
-    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre faculté, école ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
+    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre établissement ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
   },
   "roles": {
     "REQUESTER": {
@@ -287,7 +287,7 @@
   },
   "entities": {
     "title": "Entités",
-    "intro": "Facultés, écoles et services qui peuvent ouvrir des tickets.",
+    "intro": "Établissements et services qui peuvent ouvrir des tickets.",
     "none": "Aucune entité. Ajoutez la première pour pouvoir y rattacher des utilisateurs.",
     "new": "Ajouter une entité",
     "nameFr": "Nom en français",
@@ -703,7 +703,7 @@
       "done": "Fait",
       "entity": {
         "title": "Ajouter les entités",
-        "text": "Les facultés, écoles et services qui enverront des demandes.",
+        "text": "Les établissements et services qui enverront des demandes.",
         "action": "Ajouter une entité"
       },
       "person": {
