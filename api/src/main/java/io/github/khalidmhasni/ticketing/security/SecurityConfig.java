@@ -2,6 +2,7 @@ package io.github.khalidmhasni.ticketing.security;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -58,6 +59,10 @@ class SecurityConfig {
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
                         .requestMatchers("/api/audit").hasRole(ADMIN)
+                        // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
+                        .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/announcements", "/api/articles")
+                        .hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/settings/**").hasAnyRole(AGENT, ADMIN)
@@ -88,6 +93,12 @@ class SecurityConfig {
     OAuth2TokenValidator<Jwt> subjectIsUuid() {
         return new JwtClaimValidator<String>("sub", subject ->
                 subject != null && subject.matches("\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}"));
+    }
+
+    /** By default a token without an end would be valid forever. */
+    @Bean
+    OAuth2TokenValidator<Jwt> expiryIsRequired() {
+        return new JwtClaimValidator<>("exp", Objects::nonNull);
     }
 
     private static JwtAuthenticationConverter authenticationConverter() {

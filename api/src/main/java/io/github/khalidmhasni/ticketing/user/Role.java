@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.user;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -13,8 +14,8 @@ public enum Role {
     REQUESTER, AGENT, ADMIN;
 
     public static Optional<Role> of(Jwt token) {
-        var realmAccess = token.getClaimAsMap("realm_access");
-        if (realmAccess == null || !(realmAccess.get("roles") instanceof Collection<?> names)) {
+        if (!(token.getClaim("realm_access") instanceof Map<?, ?> realmAccess)
+                || !(realmAccess.get("roles") instanceof Collection<?> names)) {
             return Optional.empty();
         }
         return Stream.of(values())

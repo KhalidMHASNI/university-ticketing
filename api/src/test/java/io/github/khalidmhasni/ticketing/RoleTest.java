@@ -74,6 +74,11 @@ class RoleTest extends ApiTest {
     }
 
     @Test
+    void headIsAllowedWhereGetIs() {
+        call(HttpMethod.HEAD, "/api/entities", requester(), null).expectStatus().isOk();
+    }
+
+    @Test
     void highestRoleWins() {
         get("/api/me", KEYCLOAK.token(UUID.randomUUID(), "All Roles", "agent", "admin", "requester"))
                 .expectBody().jsonPath("$.role").isEqualTo("ADMIN");

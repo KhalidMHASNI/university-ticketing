@@ -31,7 +31,7 @@ class ProfileFilter extends OncePerRequestFilter {
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication) {
             var token = authentication.getToken();
             Role.of(token).ifPresent(role -> users.save(
-                    UUID.fromString(token.getSubject()), displayName(token), token.getClaimAsString("email"), role));
+                    UUID.fromString(token.getSubject()), displayName(token), text(token, "email"), role));
         }
         chain.doFilter(request, response);
     }
@@ -39,9 +39,15 @@ class ProfileFilter extends OncePerRequestFilter {
     /** Keycloak leaves out the name of a user who has neither first nor last name. */
     private static String displayName(Jwt token) {
         return Stream.of("name", "preferred_username")
-                .map(token::getClaimAsString)
+                .map(claim -> text(token, claim))
                 .filter(name -> name != null && !name.isBlank())
                 .findFirst()
                 .orElseGet(token::getSubject);
+    }
+
+    /** PostgreSQL cannot store the character 0. */
+    private static String text(Jwt token, String claim) {
+        var value = token.getClaimAsString(claim);
+        return value == null ? null : value.replace("\0", "");
     }
 }
