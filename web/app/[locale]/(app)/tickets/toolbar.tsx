@@ -24,7 +24,7 @@ interface ToolbarProps {
   user: User;
   entities: Entity[];
   agents: Person[];
-  /** On the board the columns are the status, and their order is set */
+  /** On the board the columns are the status */
   path?: "/tickets" | "/board";
 }
 
@@ -57,7 +57,8 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
     overdue: () => ({ label: t("ticketList.overdue") }),
   };
 
-  const { q: _, page: __, ...kept } = query;
+  // The rest of the address, which a search keeps
+  const kept = { ...query, q: undefined, page: undefined };
   return (
     <div className="mb-4 grid gap-3">
       <Tabs
@@ -79,7 +80,6 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
             labelHidden
             placeholder={t("ticketList.searchHint")}
             maxLength={100}
-            dir="auto"
             defaultValue={query.q}
             className="grow"
           />
@@ -104,25 +104,12 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
             aria-current={query.overdue ? "true" : undefined}
             className="button-quiet px-2.5 aria-[current]:bg-accent-soft aria-[current]:text-ink"
           >
-            {t("ticketList.overdue")}
+            {t("ticketList.overdueOnly")}
             {query.overdue && <Icon name="check" className="size-4" />}
             <LinkPending />
           </Link>
         </div>
 
-        {!isBoard && (
-          <div className="sm:ms-auto">
-            <MenuOfLinks
-              icon="sort"
-              label={t("ticketList.sortedBy", { name: t(`ticketList.sorts.${query.sort ?? "UPDATED"}`) })}
-              items={sortValues.map((sort) => ({
-                href: href({ sort: sort === "UPDATED" ? undefined : sort }),
-                label: t(`ticketList.sorts.${sort}`),
-                current: sort === (query.sort ?? "UPDATED"),
-              }))}
-            />
-          </div>
-        )}
       </div>
 
       {active.length > 0 && (
@@ -160,6 +147,22 @@ export function Toolbar({ query, user, entities, agents, path = "/tickets" }: To
         </ul>
       )}
     </div>
+  );
+}
+
+export function SortMenu({ query }: { query: TicketQuery }) {
+  const t = useTranslations("ticketList");
+  const { sort: current = "UPDATED" } = query;
+  return (
+    <MenuOfLinks
+      icon="sort"
+      label={t("sortedBy", { name: t(`sorts.${current}`) })}
+      items={sortValues.map((sort) => ({
+        href: ticketsHref({ ...query, page: 1, sort: sort === "UPDATED" ? undefined : sort }),
+        label: t(`sorts.${sort}`),
+        current: sort === current,
+      }))}
+    />
   );
 }
 

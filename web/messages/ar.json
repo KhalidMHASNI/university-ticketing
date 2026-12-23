@@ -271,6 +271,8 @@
     }
   },
   "ticketList": {
+    "statusAndPriority": "الحالة والأولوية",
+    "number": "رقم {number}",
     "viewsLabel": "طرق العرض",
     "views": {
       "all": "الكل",
@@ -295,6 +297,7 @@
     "me": "أنا",
     "unknown": "غير معروف",
     "overdue": "المتأخرة",
+    "overdueOnly": "المتأخرة فقط",
     "active": "عوامل التصفية المفعلة",
     "chip": "{name}:",
     "remove": "إزالة عامل التصفية هذا",

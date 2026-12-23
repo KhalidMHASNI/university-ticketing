@@ -21,7 +21,7 @@ import { api, type Entity, getMe, type Person, type TicketPage } from "@/lib/api
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
 import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
-import { Toolbar } from "./toolbar";
+import { SortMenu, Toolbar } from "./toolbar";
 
 /** What the API puts in one file */
 const EXPORT_ROWS = 10_000;
@@ -96,45 +96,47 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
         agents={agents?.ok ? agents.data : []}
       />
 
-      {/* One element in every case, so that a screen reader says what a filter found */}
-      <p role="status" className="mb-2 text-sm text-muted">
-        {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
-        {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
-      </p>
+      <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
+        {/* One element in every case, so that a screen reader says what a filter found */}
+        <p role="status" className="text-sm text-muted">
+          {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
+          {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
+        </p>
+        {totalItems > 1 && <SortMenu query={query} />}
+      </div>
       <Panel flush>
         {items.length > 0 ? (
           <Table
             columns={[
-              { label: t("tickets.number"), className: "w-20" },
+              // The subject comes first, so the others are few and share a cell
               { label: t("tickets.subject") },
-              { label: t("tickets.status"), className: "w-58" },
-              { label: t("tickets.priority"), className: "w-28" },
-              { label: t("ticketList.due"), className: "w-40" },
-              { label: t("tickets.assignee"), className: "w-44" },
+              { label: t("ticketList.statusAndPriority"), className: "w-56 @4xl:w-60 @6xl:w-88" },
+              { label: t("ticketList.due"), className: "w-40 @6xl:w-52" },
+              { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
             ]}
           >
             {items.map((ticket) => (
               <Row key={ticket.number}>
-                <Cell label={t("tickets.number")} className="text-muted">
-                  {ticket.number}
-                </Cell>
                 <Cell wide>
-                  <Link href={`/tickets/${ticket.number}`} className="font-semibold hover:text-accent hover:underline">
+                  {/* Prefetching would ask the API for every ticket in the list */}
+                  <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold hover:text-accent hover:underline">
                     <bdi>{ticket.subject}</bdi>
                     <LinkPending />
                   </Link>
-                  <span className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
-                    <span>{isRequester ? t(`categories.${ticket.category}`) : <bdi>{entityName(ticket.entity, locale)}</bdi>}</span>
+                  {/* Inline, so that a long name breaks instead of widening the cell */}
+                  <p className="mt-0.5 text-sm text-muted">
+                    <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
+                    <span className="me-3">{isRequester ? t(`categories.${ticket.category}`) : <bdi>{entityName(ticket.entity, locale)}</bdi>}</span>{" "}
                     <span>
                       {t("ticketList.updated")} <Time value={ticket.updatedAt} />
                     </span>
+                  </p>
+                </Cell>
+                <Cell>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <StatusBadge status={ticket.status} />
+                    <PriorityBadge priority={ticket.priority} />
                   </span>
-                </Cell>
-                <Cell>
-                  <StatusBadge status={ticket.status} />
-                </Cell>
-                <Cell>
-                  <PriorityBadge priority={ticket.priority} />
                 </Cell>
                 <Cell>
                   <Due ticket={ticket} />
