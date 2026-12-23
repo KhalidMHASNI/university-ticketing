@@ -59,6 +59,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     number: 7,
     version: 0,
     entity,
+    service: null,
     category: "OTHER",
     priority: "LOW",
     status,
