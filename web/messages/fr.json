@@ -775,7 +775,7 @@
     "flow": {
       "title": "Ouverts et résolus",
       "daily": "Jour par jour : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle.",
-      "weekly": "Une colonne par semaine, la dernière finissant aujourd’hui : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La première compte un jour de plus.",
+      "weekly": "Une colonne par semaine : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La dernière finit avec la période, la première compte un jour de plus.",
       "empty": "Aucun ticket ouvert ni résolu pendant la période.",
       "whole": "Toute la période",
       "created": "Ouverts",
@@ -809,7 +809,17 @@
     "byStatus": "Tickets non résolus par statut",
     "byPriority": "Tickets non résolus par priorité",
     "noneOpen": "Aucun ticket à résoudre.",
-    "report": "Rapport à imprimer"
+    "report": "Rapport à imprimer",
+    "month": "Un mois",
+    "choose": "Afficher",
+    "until": "{month}, jusqu’à aujourd’hui",
+    "before": "{period} : {value}.",
+    "beforeDays": "{count, plural, one {Le jour précédent} other {Les {n} jours précédents}}",
+    "beforeCount": "avant : {n}",
+    "byService": "Par service demandé",
+    "byServiceText": "Tickets ouverts et résolus pendant la période.",
+    "noService": "Sans service",
+    "previous": "Avant"
   },
   "serviceChoice": {
     "service": "Service",
@@ -865,7 +875,11 @@
     "count": "Tickets",
     "share": "Part",
     "byWeek": "Par semaine",
-    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine compte quelques jours de plus."
+    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine compte quelques jours de plus.",
+    "current": "Période",
+    "highlights": "Faits marquants",
+    "highlightsHint": "Facultatif : ce que les chiffres ne disent pas. Imprimé en haut du rapport, enregistré nulle part.",
+    "figure": "Indicateur"
   },
   "calendar": {
     "title": "Calendrier de travail",

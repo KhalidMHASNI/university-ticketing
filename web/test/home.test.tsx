@@ -33,6 +33,7 @@ function stats(open: number): Stats {
   return {
     open, unassigned: 0, waiting: 0, overdue: 0, created: 0, resolved: 0, averageResolutionHours: null, resolvedInTimePercent: null,
     averageRating: null, byStatus: statusValues.map((key) => ({ key, count: key === "NEW" ? open : 0 })), byPriority: [], byCategory: [],
+    previous: { from: "2026-11-23", to: "2026-12-22", created: 0, resolved: 0, averageResolutionHours: null, resolvedInTimePercent: null, averageRating: null }, byService: [],
     byEntity: [], perDay: [{ date: "2026-12-23", created: 0, resolved: 0 }],
   };
 }

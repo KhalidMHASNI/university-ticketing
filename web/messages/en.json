@@ -775,7 +775,7 @@
     "flow": {
       "title": "Opened and resolved",
       "daily": "Day by day: opened above the line, resolved below it, on the same scale.",
-      "weekly": "One column per week, the last one ending today: opened above the line, resolved below it, on the same scale. The first has one day more.",
+      "weekly": "One column per week: opened above the line, resolved below it, on the same scale. The last one ends with the period, the first has one day more.",
       "empty": "No ticket was opened or resolved in this period.",
       "whole": "Whole period",
       "created": "Opened",
@@ -809,7 +809,17 @@
     "byStatus": "Open tickets by status",
     "byPriority": "Open tickets by priority",
     "noneOpen": "No ticket is open.",
-    "report": "Report to print"
+    "report": "Report to print",
+    "month": "One month",
+    "choose": "Show",
+    "until": "{month}, until today",
+    "before": "{period}: {value}.",
+    "beforeDays": "{count, plural, one {The day before} other {The {n} days before}}",
+    "beforeCount": "before: {n}",
+    "byService": "By service asked for",
+    "byServiceText": "Tickets opened and resolved in the period.",
+    "noService": "No service",
+    "previous": "Before"
   },
   "serviceChoice": {
     "service": "Service",
@@ -865,7 +875,11 @@
     "count": "Tickets",
     "share": "Share",
     "byWeek": "By week",
-    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week has a few days more."
+    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week has a few days more.",
+    "current": "Period",
+    "highlights": "Highlights",
+    "highlightsHint": "Optional: what the figures do not say. Printed at the top of the report, stored nowhere.",
+    "figure": "Figure"
   },
   "calendar": {
     "title": "Working calendar",

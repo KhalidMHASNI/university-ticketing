@@ -29,8 +29,8 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | Classification | Agents correct the category and the priority; the history shows it |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
-| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity |
-| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF |
+| Statistics | Open, overdue, resolved in time, per day, service and entity, for a calendar month or the last days, each figure beside the period before; requesters see only their own entity |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |

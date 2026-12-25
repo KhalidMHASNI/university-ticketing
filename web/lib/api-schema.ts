@@ -467,7 +467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Figures over the last days. A requester gets those of their entity, with byEntity empty. */
+        /** Figures of a calendar month or of the last days, and of the period before. A requester gets those of their entity, with byEntity empty. */
         get: operations["getStats"];
         put?: never;
         post?: never;
@@ -977,18 +977,45 @@ export interface components {
             /** @description Share resolved before dueAt. */
             resolvedInTimePercent: number | null;
             averageRating: number | null;
+            /** @description The whole month before a month, or as many days before the last ones. */
+            previous: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                created: number;
+                resolved: number;
+                averageResolutionHours: number | null;
+                resolvedInTimePercent: number | null;
+                averageRating: number | null;
+            };
             /** @description Now. */
             byStatus: components["schemas"]["Count"][];
             /** @description Open tickets now. */
             byPriority: components["schemas"]["Count"][];
-            /** @description Created in the period. */
-            byCategory: components["schemas"]["Count"][];
+            /** @description Created in the period and in the one before. */
+            byCategory: {
+                /** @description Every category is present, also with 0. */
+                key: string;
+                count: number;
+                previous: number;
+            }[];
+            /** @description Those with tickets in the period or the one before, the most created first. */
+            byService: {
+                /** @description Null for tickets opened without one. */
+                service: components["schemas"]["ServiceSummary"] | null;
+                created: number;
+                previousCreated: number;
+                resolved: number;
+                resolvedInTimePercent: number | null;
+            }[];
             /** @description Created in the period, highest first, at most 10. */
             byEntity: {
                 entity: components["schemas"]["Entity"];
                 count: number;
+                previous: number;
             }[];
-            /** @description One entry per day in Africa/Casablanca, oldest first, today included. */
+            /** @description One entry per day of the period in Africa/Casablanca, oldest first, today at most. */
             perDay: {
                 /** Format: date */
                 date: string;
@@ -2007,7 +2034,10 @@ export interface operations {
     getStats: {
         parameters: {
             query?: {
+                /** @description Including today. Ignored with a month. */
                 days?: number;
+                /** @description Such as 2026-11, in Africa/Casablanca. Until today when it is the current one; a later one is refused. */
+                month?: string;
             };
             header?: never;
             path?: never;
