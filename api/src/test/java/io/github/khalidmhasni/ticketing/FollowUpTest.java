@@ -60,6 +60,7 @@ class FollowUpTest extends ApiTest {
         move("WAITING");
         begin("waiting_since", 100);
         job.run();
+        move("IN_PROGRESS");
         move("RESOLVED");
         begin("resolved_at", 100);
         job.run();
