@@ -15,13 +15,15 @@ import SlaPage from "@/app/[locale]/(app)/admin/sla/page";
 import TemplatePage from "@/app/[locale]/(app)/admin/templates/[id]/page";
 import TemplatesPage from "@/app/[locale]/(app)/admin/templates/page";
 import UsersPage from "@/app/[locale]/(app)/admin/users/page";
+import HandOverPage from "@/app/[locale]/(app)/admin/workload/[person]/page";
+import WorkloadPage from "@/app/[locale]/(app)/admin/workload/page";
 import HelpArticlePage from "@/app/[locale]/(app)/help/[id]/page";
 import HelpPage from "@/app/[locale]/(app)/help/page";
 import type { Article, Role } from "@/lib/api";
 import messages from "@/messages/en.json";
 
 const { api, user } = vi.hoisted(() => ({
-  api: vi.fn<(path: string) => Promise<unknown>>(),
+  api: vi.fn<(path: string, init?: unknown) => Promise<unknown>>(),
   user: { role: "ADMIN" as Role },
 }));
 vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }) }));
@@ -49,6 +51,8 @@ afterEach(() => vi.resetAllMocks());
 const pages = {
   entities: () => EntitiesPage(),
   users: () => UsersPage(),
+  workload: () => WorkloadPage(),
+  handOver: () => HandOverPage(props({ person: "none" })),
   templates: () => TemplatesPage(props({})),
   template: () => TemplatePage(props({ id: "new" })),
   announcements: () => AnnouncementsPage(props({})),
@@ -108,6 +112,63 @@ test("only a requester is sent on to a new ticket, in the category of the articl
   expect(show(await HelpArticlePage(props({ id })))).toContain("/tickets/new?category=NETWORK");
   user.role = "AGENT";
   expect(show(await HelpArticlePage(props({ id })))).not.toContain("/tickets/new");
+});
+
+test("the tickets of somebody can go to the other agents or to nobody, not to who is no longer an agent", async () => {
+  user.role = "ADMIN";
+  const load = (person: object | null, agent: boolean, open: number) => ({ person, agent, open, waiting: 0, late: 0 });
+  const loads = [load(null, false, 2), load({ id, name: "Karim" }, true, 1), load({ id: "b", name: "Sara" }, true, 0), load({ id: "c", name: "Left" }, false, 4)];
+  const ticket = { number: 12, subject: "Printer", status: "NEW", priority: "LOW", createdAt: "2026-12-20T10:00:00Z", dueAt: "2026-12-30T10:00:00Z", overdue: false, resolvedAt: null };
+  api.mockImplementation(async (path) => ({ ok: true, data: path === "/api/workload" ? loads : [ticket] }));
+
+  const list = show(await WorkloadPage());
+  expect(list).toContain(`/admin/workload/${id}`);
+  expect(list).toContain("/admin/workload/none");
+  expect(list).not.toContain("/admin/workload/b");
+  expect(list.match(/No longer an agent/g)).toHaveLength(1);
+
+  const page = show(await HandOverPage(props({ person: id })));
+  expect(page).toMatch(/<input type="checkbox"[^>]*name="ticket-12"[^>]*checked=""/);
+  expect([...page.matchAll(/<option value="([^"]*)"/g)].map(([, value]) => value)).toEqual(["", "b", "none"]);
+  expect(api).toHaveBeenCalledWith(`/api/workload/tickets?assignee=${id}`);
+  expect([...show(await HandOverPage(props({ person: "none" }))).matchAll(/<option value="([^"]*)"/g)].map(([, value]) => value)).toEqual(["", id, "b"]);
+  await expect(HandOverPage(props({ person: "x" }))).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+});
+
+test("a search that finds nothing is counted, once and for all categories only", async () => {
+  user.role = "REQUESTER";
+  api.mockResolvedValue({ ok: true, data: [article] });
+  const missed = () => api.mock.calls.filter(([path]) => path === "/api/missed-searches").map(([, init]) => init);
+  await HelpPage(props({}, { q: "wi-fi" }));
+  await HelpPage(props({}, { q: "scanner", category: "NETWORK" }));
+  expect(missed()).toEqual([]);
+  await HelpPage(props({}, { q: "scanner" }));
+  expect(missed()).toEqual([{ method: "POST", body: { words: "scanner" } }]);
+});
+
+test("administrators see what is proposed, what does not help and what is missing", async () => {
+  user.role = "ADMIN";
+  const at = "2026-12-23T10:00:00Z";
+  const proposal = { id: id.replace("1", "3"), ticketNumber: 12, category: "HARDWARE", language: "ar", title: "الطابعة", body: "نص", proposedBy: { id: "a", name: "Karim" }, at };
+  const answers: Record<string, unknown> = {
+    "/api/articles": [article, draft],
+    "/api/article-proposals": [proposal],
+    "/api/article-feedback": [{ articleId: id, helpful: 1, notHelpful: 4 }],
+    "/api/missed-searches": [{ id, words: "projector", times: 3, lastAt: at }],
+  };
+  api.mockImplementation(async (path) => ({ ok: true, data: answers[path] }));
+  const list = show(await ArticlesPage(props({})));
+  expect(list).toContain(`/admin/articles/new?proposal=${proposal.id}`);
+  expect(list).toContain("Yes: 1, no: 4");
+  expect(list.match(/Needs work/g)).toHaveLength(1);
+  expect(list).toContain("projector");
+  expect(list).toContain("3 times");
+
+  const page = show(await ArticlePage(props({ id: "new" }, { proposal: proposal.id })));
+  expect(page).toMatch(/name="titleAr"[^>]*value="الطابعة"/);
+  expect(page).toMatch(/<option value="HARDWARE" selected="">/);
+  expect(page).toContain('href="/en/tickets/12"');
+  await expect(ArticlePage(props({ id: "new" }, { proposal: "gone" }))).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
 });
 
 test("the audit log names what still exists and keeps the request as it was", async () => {

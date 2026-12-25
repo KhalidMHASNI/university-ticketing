@@ -25,6 +25,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.Message;
+import io.github.khalidmhasni.ticketing.ticket.WorkloadController.Load;
 import io.github.khalidmhasni.ticketing.user.Person;
 
 @Repository
@@ -407,6 +408,61 @@ class TicketRepository {
                 .param("number", number)
                 .param("day", day)
                 .update();
+    }
+
+    /** Every agent, whoever else still has tickets to deal with, and nobody, who comes first. */
+    List<Load> findWorkload() {
+        return jdbc.sql("""
+                        SELECT u.id AS person_id, u.name AS person_name, coalesce(u.role IN ('AGENT', 'ADMIN'), false) AS agent,
+                               count(*) FILTER (WHERE t.status IN ('NEW', 'IN_PROGRESS')) AS open,
+                               count(*) FILTER (WHERE t.status = 'WAITING') AS waiting,
+                               count(*) FILTER (WHERE %s) AS late
+                        FROM (SELECT * FROM ticket WHERE status IN ('NEW', 'IN_PROGRESS', 'WAITING')) t
+                        FULL JOIN (SELECT id, name, role FROM app_user) u ON u.id = t.assignee_id
+                        WHERE t.number IS NOT NULL OR u.role IN ('AGENT', 'ADMIN')
+                        GROUP BY u.id, u.name, u.role
+                        ORDER BY u.id IS NOT NULL, u.name, u.id
+                        """.formatted(TicketFilter.OVERDUE))
+                .query((row, rowNumber) -> new Load(toPerson(row, "person"), row.getBoolean("agent"),
+                        row.getInt("open"), row.getInt("waiting"), row.getInt("late")))
+                .list();
+    }
+
+    /** The assignee may be null: those of nobody. */
+    List<Ticket> findUnresolved(UUID assigneeId, int limit) {
+        return jdbc.sql(SELECT_TICKET + """
+                        WHERE t.status IN ('NEW', 'IN_PROGRESS', 'WAITING') AND t.assignee_id IS NOT DISTINCT FROM :assigneeId::uuid
+                        ORDER BY t.due_at NULLS LAST, t.number LIMIT :limit
+                        """)
+                .param("assigneeId", assigneeId)
+                .param("limit", limit)
+                .query(TicketRepository::toTicket)
+                .list();
+    }
+
+    /** With its history. Returns those that moved: not the ones that are resolved or that somebody else has by now. */
+    List<Long> move(UUID from, UUID to, UUID actorId, Long... numbers) {
+        return jdbc.sql("""
+                        WITH moved AS (
+                            UPDATE ticket SET assignee_id = :to::uuid, updated_at = clock_timestamp()
+                            WHERE number = ANY (:numbers) AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+                              AND assignee_id IS NOT DISTINCT FROM :from::uuid
+                            RETURNING number
+                        ), history AS (
+                            INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, old_value, new_value)
+                            SELECT moved.number, u.id, u.name, 'ASSIGNEE',
+                                   (SELECT name FROM app_user WHERE id = :from::uuid),
+                                   (SELECT name FROM app_user WHERE id = :to::uuid)
+                            FROM moved, app_user u WHERE u.id = :actorId
+                        )
+                        SELECT number FROM moved ORDER BY number
+                        """)
+                .param("from", from)
+                .param("to", to)
+                .param("actorId", actorId)
+                .param("numbers", numbers)
+                .query(Long.class)
+                .list();
     }
 
     void setAssignee(long number, UUID assigneeId) {

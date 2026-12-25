@@ -6,6 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { categoryValues, newAnnouncementLevelValues, priorityValues, serviceIconValues } from "@/lib/api-schema";
 import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/lib/form";
+import { formatNumber } from "@/lib/format";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
 
@@ -60,7 +61,8 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   return state.failure === "conflict" ? { ...state, failure: undefined, errors: { mainNumber: { text: t("invalidMain") } } } : state;
 }
 
-export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+/** `proposal` is what a new article is made from. */
+export async function saveArticle(id: string | null, proposal: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, {
     category: categoryValues,
     titleFr: 150,
@@ -74,7 +76,10 @@ export async function saveArticle(id: string | null, previous: FormState, form: 
   // The button that was used
   const published = form.get("published");
   if (published !== "true" && published !== "false") return rejected(previous);
-  return save("articles", id, previous, values, { ...values, published: published === "true" });
+  const body = { ...values, published: published === "true" };
+  if (proposal === null) return save("articles", id, previous, values, body);
+  if (!isUuid(proposal)) return rejected(previous);
+  return leave("articles", "created", previous, values, await api(`/api/articles?proposal=${proposal}`, { method: "POST", body }));
 }
 
 export async function saveService(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -125,6 +130,36 @@ export async function deleteAnnouncement(id: string, previous: FormState): Promi
 
 export async function deleteArticle(id: string, previous: FormState): Promise<FormState> {
   return remove("articles", id, previous);
+}
+
+export async function refuseProposal(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/article-proposals/${id}`, { method: "DELETE" });
+}
+
+export async function settleSearch(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/missed-searches/${id}`, { method: "DELETE" });
+}
+
+/** Null stands for nobody, in the list as "none". The tickets are the fields "ticket-12" that are ticked. */
+export async function moveTickets(from: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const attempt = previous.attempt + 1;
+  const values = Object.fromEntries([...form].map(([name, value]) => [name, String(value)]));
+  const numbers = Object.keys(values).flatMap((name) => (/^ticket-[1-9]\d{0,14}$/.test(name) ? [Number(name.slice(7))] : []));
+  const to = values.to ?? "";
+  if ((from !== null && !isUuid(from)) || (to !== "" && to !== "none" && !isUuid(to))) return rejected(previous);
+  if (to === "") return { attempt, errors: { to: { key: "required" } }, values };
+  const t = await getTranslations("workload");
+  if (numbers.length === 0) return { attempt, failure: "invalid", message: t("noneTicked"), errors: {}, values };
+
+  const result = await api<{ count: number }>("/api/workload/moves", { method: "POST", body: { from, to: to === "none" ? null : to, numbers } });
+  if (!result.ok) return { attempt, failure: result.failure, errors: {}, values };
+  refresh();
+  const { count } = result.data;
+  if (count === numbers.length) return { attempt, done: true, errors: {}, values: {} };
+  const n = formatNumber(numbers.length - count, await getLocale());
+  return { attempt, failure: "conflict", message: t("someLeft", { count: numbers.length - count, n }), errors: {}, values };
 }
 
 const MAX_HOURS = 2000;

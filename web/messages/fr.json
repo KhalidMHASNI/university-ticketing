@@ -108,7 +108,8 @@
       "board": "Tableau"
     },
     "calendar": "Calendrier",
-    "services": "Services"
+    "services": "Services",
+    "workload": "Charge des agents"
   },
   "ui": {
     "trail": "Fil d’Ariane",
@@ -460,7 +461,19 @@
     "created": "Article ajouté.",
     "deleted": "Article supprimé.",
     "deleteTitle": "Supprimer cet article ?",
-    "deleteText": "Il disparaît du centre d’aide dans les trois langues. Pour le retirer sans le perdre, repassez-le en brouillon."
+    "deleteText": "Il disparaît du centre d’aide dans les trois langues. Pour le retirer sans le perdre, repassez-le en brouillon.",
+    "proposals": "Articles proposés",
+    "proposalsText": "Des réponses que les agents jugent utiles à tous. Ouvrez-en une pour la relire, la traduire et la publier.",
+    "refuse": "Écarter",
+    "fromProposal": "Proposé par {name}. Vérifiez que le texte ne désigne personne, puis complétez les autres langues.",
+    "opinions": "A aidé (90 jours)",
+    "noOpinion": "Aucun avis",
+    "counted": "Oui : {yes}, non : {no}",
+    "improve": "À améliorer",
+    "missed": "Recherches sans résultat",
+    "missedText": "Ce que l’on a cherché dans le centre d’aide sans rien trouver, sans dire qui. Une recherche oubliée depuis 90 jours disparaît.",
+    "times": "{count, plural, one {{n} fois} other {{n} fois}}",
+    "settle": "Traité"
   },
   "sla": {
     "title": "Délais",
@@ -506,7 +519,10 @@
       "daysOffChanged": "{actor} a modifié les jours chômés.",
       "serviceAdded": "{actor} a ajouté un service au catalogue.",
       "serviceChanged": "{actor} a modifié un service du catalogue.",
-      "entityDeleted": "{actor} a supprimé une entité."
+      "entityDeleted": "{actor} a supprimé une entité.",
+      "proposalRefused": "{actor} a écarté une proposition d’article.",
+      "missedSettled": "{actor} a retiré une recherche sans résultat de la liste.",
+      "ticketsMoved": "{actor} a confié des tickets à une autre personne."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
@@ -533,7 +549,11 @@
     "stillStuck": "Le problème persiste ?",
     "stillStuckText": "Ouvrez un ticket : la catégorie sera déjà choisie.",
     "openTicket": "Ouvrir un ticket",
-    "related": "Dans la même catégorie"
+    "related": "Dans la même catégorie",
+    "judge": "Cet article vous a-t-il aidé ?",
+    "yes": "Oui",
+    "no": "Non",
+    "judged": "Merci, votre avis est enregistré."
   },
   "form": {
     "required": "Ce champ est obligatoire.",
@@ -902,7 +922,9 @@
     "resolved": "Résolue le",
     "description": "Début de la description",
     "signature": "Signature et cachet",
-    "printed": "Imprimé le {when}, heure du Maroc"
+    "printed": "Imprimé le {when}, heure du Maroc",
+    "code": "Code QR qui mène au ticket",
+    "scan": "Le code en haut de la page mène à cette demande, après connexion."
   },
   "linked": {
     "title": "Même panne, plusieurs tickets",
@@ -1129,5 +1151,42 @@
     "closing": "Fermeture automatique après le {when}",
     "closingText": "Tout fonctionne ? Vous n’avez rien à faire. Sinon, rouvrez le ticket ou écrivez-nous avant cette date.",
     "closingStaff": "Le demandeur est prévenu. S’il écrit ou rouvre le ticket, la fermeture est annulée."
+  },
+  "proposal": {
+    "link": "Proposer un article d’aide",
+    "intro": "Une réponse utile à une personne peut l’être à toutes. Un administrateur relira le texte, le traduira et le publiera.",
+    "check": "Le nom, l’adresse et les numéros du demandeur sont remplacés par « … ». Relisez le texte : il doit se comprendre sans le ticket et ne désigner personne.",
+    "language": "Langue du texte",
+    "title": "Titre",
+    "body": "Texte de l’article",
+    "submit": "Proposer l’article",
+    "sent": "Article proposé aux administrateurs.",
+    "waiting": "Un article a été proposé à partir de ce ticket. Un administrateur doit l’examiner.",
+    "personal": "Le texte contient encore le nom, l’adresse ou un numéro du demandeur, ou le numéro du ticket. Retirez-les, puis proposez de nouveau.",
+    "others": "Autres réponses envoyées",
+    "use": "Partir de cette réponse"
+  },
+  "workload": {
+    "title": "Charge des agents",
+    "intro": "Les tickets que chacun doit encore traiter. Avant un congé ou un départ, ouvrez une ligne pour confier ses tickets à un collègue.",
+    "person": "Agent",
+    "open": "À traiter",
+    "waiting": "En attente du demandeur",
+    "late": "Dont en retard",
+    "nobody": "Personne",
+    "former": "N’est plus agent",
+    "handOver": "Confier des tickets",
+    "of": "Tickets de {name}",
+    "ofNobody": "Tickets sans agent",
+    "count": "{count, plural, =0 {Aucun ticket à traiter} one {{n} ticket à traiter ou en attente} other {{n} tickets à traiter ou en attente}}",
+    "to": "Confier les tickets cochés à",
+    "choose": "Choisissez une personne",
+    "move": "Confier les tickets",
+    "hint": "Tous les tickets sont cochés : décochez ceux qui ne changent pas de mains. La personne choisie est prévenue et l’historique de chaque ticket garde le changement.",
+    "first": "{count, plural, one {Seul {n} ticket est affiché, celui dont l’échéance est la plus proche.} other {Seuls les {n} tickets dont l’échéance est la plus proche sont affichés.}}",
+    "picks": "Tickets à confier",
+    "moved": "Tickets confiés.",
+    "noneTicked": "Cochez au moins un ticket.",
+    "someLeft": "{count, plural, one {{n} ticket n’a pas changé de mains : il a été résolu ou confié à quelqu’un d’autre entre-temps. Les autres sont confiés.} other {{n} tickets n’ont pas changé de mains : ils ont été résolus ou confiés à quelqu’un d’autre entre-temps. Les autres sont confiés.}}"
   }
 }

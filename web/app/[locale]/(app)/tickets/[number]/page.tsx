@@ -109,6 +109,12 @@ export default async function TicketPage(props: Props) {
               {t("receipt.link")}
               <LinkPending />
             </ButtonLink>
+            {!isRequester && question && (isClosed || ticket.status === "RESOLVED") && (
+              <ButtonLink href={`/tickets/${ticket.number}/article`} variant="quiet" icon="book">
+                {t("proposal.link")}
+                <LinkPending />
+              </ButtonLink>
+            )}
             {!isClosed && (
               <a href="#reply" className="button-secondary">
                 <Icon name="reply" />

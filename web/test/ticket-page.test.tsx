@@ -316,3 +316,12 @@ test("a linked ticket shows its main ticket and takes no others", async () => {
   expect(html).not.toContain('name="numbers"');
   expect(await renderPage(agent, "CLOSED", [], { widerProblem: true, mainTicket: linked(40, "Main one") })).not.toContain("Unlink");
 });
+
+test("an answer can become a help article once the ticket is resolved, and only the unit is asked", async () => {
+  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "Restart it", internal: false, createdAt: "2026-08-22T10:00:00Z" }];
+  const link = 'href="/en/tickets/7/article"';
+  expect(await renderPage(agent, "RESOLVED", [], { messages })).toContain(link);
+  expect(await renderPage(agent, "IN_PROGRESS", [], { messages })).not.toContain(link);
+  expect(await renderPage(agent, "RESOLVED", [], { messages: [{ ...messages[0]!, internal: true }] })).not.toContain(link);
+  expect(await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "RESOLVED", [], { messages })).not.toContain(link);
+});

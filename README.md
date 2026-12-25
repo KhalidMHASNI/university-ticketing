@@ -32,13 +32,15 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Reminders and automatic closing | Off at first. After the working days set by an administrator, a requester who has not answered is reminded once, and a resolved ticket closes, never without a notice two working days before |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
+| Workload | Admins see the open, waiting and late tickets of each agent and of nobody, and hand several over at once before leave or a departure |
+| From answer to article | An agent proposes a public answer of a resolved ticket as a help article, without the names and numbers of who asked; an admin reviews, translates and publishes it. Readers say whether an article helped, and admins see which ones do not and which searches found nothing, without who searched |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |
 | Classification | Agents correct the category and the priority; the history shows it |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
 | Statistics | Open, overdue, resolved in time, per day, service and entity, for a calendar month or the last days, each figure beside the period before; requesters see only their own entity |
-| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, with a QR code that leads to the ticket after sign-in, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |
