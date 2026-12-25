@@ -283,7 +283,7 @@ export default async function TicketPage(props: Props) {
             requesterId={ticket.requester.id}
           />
 
-          {isClosed && <Notice className="mt-6">{t("ticket.closed")}</Notice>}
+          {isClosed && <Notice className="mt-6">{t(isRequester ? "ticket.closedForRequester" : "ticket.closed")}</Notice>}
           {me.data.id === ticket.requester.id && (
             <ActionForm
               action={rateTicket.bind(null, ticket.number)}

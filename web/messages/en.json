@@ -7,12 +7,12 @@
   "skip": "Skip to content",
   "notifications": {
     "title": "Notifications",
-    "intro": "What happened on the tickets you follow, the latest 50.",
+    "intro": "The latest 50 updates on tickets that concern you.",
     "all": "See all",
     "close": "Close",
     "loading": "Loading your notifications",
     "none": "No notifications",
-    "noneText": "Replies and changes on the tickets you follow will show here.",
+    "noneText": "Replies and changes on tickets that concern you will show here.",
     "failed": "The notifications could not be loaded. Try again in a few minutes.",
     "unread": "Unread",
     "unreadCount": "{count, plural, one {{n} unread notification} other {{n} unread notifications}}",
@@ -30,7 +30,7 @@
     }
   },
   "palette": {
-    "open": "Search or go to",
+    "open": "Find a ticket or a page",
     "label": "Ticket number, words, or page",
     "results": "Suggestions",
     "close": "Close",
@@ -89,12 +89,13 @@
     "templates": "Ready-made replies",
     "announcements": "Announcements",
     "articles": "Help articles",
-    "sla": "Due dates",
+    "sla": "Time limits",
     "audit": "Audit log",
     "signOut": "Sign out",
     "short": {
       "newTicket": "New",
-      "help": "Help"
+      "help": "Help",
+      "board": "Board"
     },
     "calendar": "Calendar",
     "services": "Services"
@@ -121,7 +122,7 @@
       "onTime": "Due {when}",
       "soon": "Due {when}",
       "overdue": "Overdue, was due {when}",
-      "paused": "Clock paused",
+      "paused": "Time limit paused",
       "met": "Resolved in time",
       "missed": "Resolved after the due date"
     }
@@ -130,7 +131,7 @@
     "title": "Home",
     "greeting": "Hello, {name}",
     "noEntityTitle": "Your account is not attached to an entity yet",
-    "noEntityText": "An administrator of the digitalisation unit has to attach it to your institution or service. You can then open tickets and see those of your entity."
+    "noEntityText": "An administrator of the digitalisation unit has to attach it to your institution or service. You can then open tickets and see those of your entity. There is nothing for you to do. If nothing has changed by the next working day, contact the unit."
   },
   "roles": {
     "REQUESTER": {
@@ -174,7 +175,7 @@
     },
     "unavailable": {
       "title": "The service is temporarily unavailable",
-      "text": "Your data is not lost. Try again in a few minutes."
+      "text": "What was already saved is safe. Try again in a few minutes."
     },
     "unexpected": {
       "title": "Something went wrong",
@@ -239,6 +240,7 @@
     "saveNote": "Save the internal note",
     "noteSaved": "Internal note saved.",
     "closed": "This ticket is closed and takes no more messages.",
+    "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
     "move": "Change the status",
     "moved": "Status changed.",
     "reopen": "Reopen the ticket",
@@ -246,7 +248,7 @@
     "closeWarning": "A closed ticket cannot be reopened and takes no more messages.",
     "assign": "Assign the ticket",
     "assignSubmit": "Assign",
-    "take": "Assign it to me",
+    "take": "I’ll take it",
     "assigned": "Assignment saved.",
     "history": "History"
   },
@@ -304,7 +306,7 @@
   },
   "users": {
     "title": "Users",
-    "intro": "People appear here after they first sign in. Their role is managed in Keycloak.",
+    "intro": "People appear here after they first sign in. Their role (requester, agent or administrator) is changed in Keycloak, the tool that manages accounts.",
     "name": "Name",
     "email": "Email",
     "role": "Role",
@@ -419,15 +421,15 @@
     "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft."
   },
   "sla": {
-    "title": "Due dates",
+    "title": "Time limits",
     "intro": "Working hours allowed to resolve a ticket, by priority. Time spent waiting for the requester does not count.",
-    "scope": "A change applies to tickets opened, reopened or reclassified afterwards.",
+    "scope": "A change applies to tickets opened or reopened afterwards, or whose priority changes.",
     "inHours": "in working hours",
     "days": "{count, plural, one {{n} working day} other {{n} working days}}",
     "hours": "{count, plural, one {{n} hour} other {{n} hours}}",
     "range": "Give a whole number of hours, from 1 to {n}.",
-    "save": "Save the due dates",
-    "saved": "Due dates saved.",
+    "save": "Save the time limits",
+    "saved": "Time limits saved.",
     "week": "A normal week has {hours} over {days}.",
     "calendar": "See the working calendar"
   },
@@ -454,7 +456,7 @@
       "articleAdded": "{actor} added a help article.",
       "articleChanged": "{actor} changed a help article.",
       "articleDeleted": "{actor} deleted a help article.",
-      "slaChanged": "{actor} changed the due dates.",
+      "slaChanged": "{actor} changed the time limits.",
       "unknown": "{actor} made another change.",
       "scheduleChanged": "{actor} changed the hours of the normal week.",
       "periodsChanged": "{actor} changed the special periods of the calendar.",
@@ -584,7 +586,7 @@
     "ticket": "No. {number}",
     "moved": "Ticket no. {number}: {to}.",
     "closeTitle": "Close ticket no. {number}?",
-    "cancel": "Keep it open",
+    "cancel": "Do not close it",
     "failures": {
       "conflict": "Ticket no. {number} was changed by somebody else in the meantime, so it was not moved. The board now shows where it stands.",
       "notFound": "Ticket no. {number} was not moved: it no longer exists.",
@@ -684,7 +686,7 @@
         "none": "Every new ticket has an agent."
       },
       "assignedToMe": {
-        "label": "In progress, mine",
+        "label": "My tickets in progress",
         "text": "Assigned to you.",
         "none": "You have nothing in progress."
       },
@@ -730,7 +732,7 @@
       "waitingText": "The unit needs something from you. Your reply sets the work going again.",
       "open": "Your open tickets",
       "openText": "The unit has them; there is nothing for you to do.",
-      "none": "None of your tickets is with the unit",
+      "none": "No request in progress",
       "noneText": "Is something not working, or do you need something? Open a ticket.",
       "past": "See all my tickets",
       "all": "See them all"
@@ -762,7 +764,7 @@
     },
     "time": {
       "label": "Average time to resolve",
-      "text": "From opening to resolution, waiting included.",
+      "text": "From opening to resolution, including nights, days off and waiting.",
       "none": "Nothing was resolved in this period."
     },
     "rating": {
@@ -773,7 +775,7 @@
     "flow": {
       "title": "Opened and resolved",
       "daily": "Day by day: opened above the line, resolved below it, on the same scale.",
-      "weekly": "In weeks counted back from today: opened above the line, resolved below it, on the same scale. The first column takes the extra day.",
+      "weekly": "One column per week, the last one ending today: opened above the line, resolved below it, on the same scale. The first has one day more.",
       "empty": "No ticket was opened or resolved in this period.",
       "whole": "Whole period",
       "created": "Opened",
@@ -820,7 +822,7 @@
   },
   "receipt": {
     "link": "Receipt",
-    "title": "Receipt of request no. {number}",
+    "title": "Receipt of the request (ticket no. {number})",
     "unit": "Digitalisation unit",
     "back": "Back to the ticket",
     "print": "Print",
@@ -832,7 +834,7 @@
     "printed": "Printed on {when}, Moroccan time"
   },
   "linked": {
-    "title": "Wide problem",
+    "title": "Same fault, several tickets",
     "intro": "Several tickets for the same outage? Link them to the main ticket: they will be resolved with it.",
     "linkedTo": "Linked to main ticket",
     "followsMain": "This ticket will be resolved together with the main ticket.",
@@ -863,7 +865,7 @@
     "count": "Tickets",
     "share": "Share",
     "byWeek": "By week",
-    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week also takes the days left over."
+    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week has a few days more."
   },
   "calendar": {
     "title": "Working calendar",

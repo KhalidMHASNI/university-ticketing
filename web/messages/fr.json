@@ -7,12 +7,12 @@
   "skip": "Aller au contenu",
   "notifications": {
     "title": "Notifications",
-    "intro": "Ce qui s’est passé sur les tickets que vous suivez, les 50 dernières.",
+    "intro": "Les 50 dernières nouvelles des tickets qui vous concernent.",
     "all": "Tout voir",
     "close": "Fermer",
     "loading": "Chargement de vos notifications",
     "none": "Aucune notification",
-    "noneText": "Les réponses et les changements sur les tickets que vous suivez s’afficheront ici.",
+    "noneText": "Les réponses et les changements sur les tickets qui vous concernent s’afficheront ici.",
     "failed": "Les notifications n’ont pas pu être chargées. Réessayez dans quelques minutes.",
     "unread": "Non lue",
     "unreadCount": "{count, plural, one {{n} notification non lue} other {{n} notifications non lues}}",
@@ -30,7 +30,7 @@
     }
   },
   "palette": {
-    "open": "Rechercher ou aller à",
+    "open": "Trouver un ticket ou une page",
     "label": "Numéro de ticket, mots ou page",
     "results": "Suggestions",
     "close": "Fermer",
@@ -82,7 +82,7 @@
     "shortcuts": "Raccourcis",
     "menu": "Menu",
     "administration": "Administration",
-    "board": "Tableau",
+    "board": "Tableau de suivi",
     "stats": "Statistiques",
     "help": "Centre d’aide",
     "notifications": "Notifications",
@@ -94,7 +94,8 @@
     "signOut": "Se déconnecter",
     "short": {
       "newTicket": "Nouveau",
-      "help": "Aide"
+      "help": "Aide",
+      "board": "Tableau"
     },
     "calendar": "Calendrier",
     "services": "Services"
@@ -120,7 +121,7 @@
     "due": {
       "onTime": "Échéance {when}",
       "soon": "Échéance {when}",
-      "overdue": "En retard, échéance {when}",
+      "overdue": "Échéance dépassée {when}",
       "paused": "Délai suspendu",
       "met": "Résolu dans les délais",
       "missed": "Résolu après l’échéance"
@@ -130,7 +131,7 @@
     "title": "Accueil",
     "greeting": "Bonjour, {name}",
     "noEntityTitle": "Votre compte n’est pas encore rattaché à une entité",
-    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre établissement ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
+    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre établissement ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité. Vous n’avez rien à faire. Si rien n’a changé le prochain jour ouvré, contactez le pôle."
   },
   "roles": {
     "REQUESTER": {
@@ -174,7 +175,7 @@
     },
     "unavailable": {
       "title": "Le service est momentanément indisponible",
-      "text": "Vos données ne sont pas perdues. Réessayez dans quelques minutes."
+      "text": "Ce qui était déjà enregistré est conservé. Réessayez dans quelques minutes."
     },
     "unexpected": {
       "title": "Une erreur est survenue",
@@ -239,6 +240,7 @@
     "saveNote": "Enregistrer la note interne",
     "noteSaved": "Note interne enregistrée.",
     "closed": "Ce ticket est clos : il n’accepte plus de message.",
+    "closedForRequester": "Ce ticket est clos et n’accepte plus de message. Si le problème revient, ouvrez un nouveau ticket en rappelant ce numéro.",
     "move": "Changer le statut",
     "moved": "Statut modifié.",
     "reopen": "Rouvrir le ticket",
@@ -246,7 +248,7 @@
     "closeWarning": "Un ticket clos ne peut pas être rouvert et n’accepte plus de message.",
     "assign": "Assigner le ticket",
     "assignSubmit": "Assigner",
-    "take": "Me l’assigner",
+    "take": "Je m’en charge",
     "assigned": "Assignation enregistrée.",
     "history": "Historique"
   },
@@ -304,7 +306,7 @@
   },
   "users": {
     "title": "Utilisateurs",
-    "intro": "Une personne apparaît ici après sa première connexion. Son rôle se gère dans Keycloak.",
+    "intro": "Une personne apparaît ici après sa première connexion. Son rôle (demandeur, agent ou administrateur) se change dans Keycloak, l’outil de gestion des comptes.",
     "name": "Nom",
     "email": "Adresse électronique",
     "role": "Rôle",
@@ -421,7 +423,7 @@
   "sla": {
     "title": "Délais",
     "intro": "Heures de travail accordées pour résoudre un ticket, selon sa priorité. L’attente d’une réponse du demandeur n’est pas comptée.",
-    "scope": "Un changement vaut pour les tickets ouverts, rouverts ou reclassés ensuite.",
+    "scope": "Un changement vaut pour les tickets ouverts ou rouverts ensuite, ou dont la priorité change.",
     "inHours": "en heures de travail",
     "days": "{count, plural, one {{n} jour de travail} other {{n} jours de travail}}",
     "hours": "{count, plural, one {{n} heure} other {{n} heures}}",
@@ -584,7 +586,7 @@
     "ticket": "N° {number}",
     "moved": "Ticket n° {number} : {to}.",
     "closeTitle": "Clore le ticket n° {number} ?",
-    "cancel": "Le laisser ouvert",
+    "cancel": "Ne pas le clore",
     "failures": {
       "conflict": "Le ticket n° {number} a été modifié entre-temps par quelqu’un d’autre et n’a donc pas été déplacé. Le tableau montre maintenant où il en est.",
       "notFound": "Le ticket n° {number} n’a pas été déplacé : il n’existe plus.",
@@ -649,15 +651,15 @@
   },
   "rating": {
     "title": "Évaluation du demandeur",
-    "ask": "Êtes-vous satisfait du traitement de votre demande ?",
+    "ask": "Comment jugez-vous le traitement de votre demande ?",
     "yours": "Votre évaluation",
     "score": "Votre note, de 1 à 5",
     "scores": {
-      "1": "Très insatisfait",
-      "2": "Insatisfait",
-      "3": "Neutre",
-      "4": "Satisfait",
-      "5": "Très satisfait"
+      "1": "Très insatisfaisant",
+      "2": "Insatisfaisant",
+      "3": "Moyen",
+      "4": "Satisfaisant",
+      "5": "Très satisfaisant"
     },
     "comment": "Commentaire (facultatif)",
     "submit": "Envoyer l’évaluation",
@@ -679,13 +681,13 @@
         "none": "Aucun retard."
       },
       "unassigned": {
-        "label": "Nouveaux, non attribués",
+        "label": "Nouveaux, non assignés",
         "text": "Personne ne les a encore pris.",
         "none": "Chaque nouveau ticket a son agent."
       },
       "assignedToMe": {
-        "label": "En cours, à moi",
-        "text": "Ils vous sont attribués.",
+        "label": "Mes tickets en cours",
+        "text": "Ils vous sont assignés.",
         "none": "Vous n’avez rien en cours."
       },
       "waiting": {
@@ -730,7 +732,7 @@
       "waitingText": "Le pôle a besoin d’une précision. Votre réponse relance le traitement.",
       "open": "Vos tickets ouverts",
       "openText": "Le pôle s’en occupe, vous n’avez rien à faire.",
-      "none": "Aucun de vos tickets n’est chez le pôle",
+      "none": "Aucune demande en cours de traitement",
       "noneText": "Quelque chose ne marche pas, ou il vous manque quelque chose ? Ouvrez un ticket.",
       "past": "Voir tous mes tickets",
       "all": "Tout voir"
@@ -756,13 +758,13 @@
       "text": "Quelle que soit leur date d’ouverture. Les tickets rouverts ne comptent pas."
     },
     "inTime": {
-      "label": "Résolus à temps",
+      "label": "Résolus dans les délais",
       "text": "Part des tickets résolus avant leur échéance.",
       "none": "Rien n’a été résolu pendant la période."
     },
     "time": {
       "label": "Délai moyen de résolution",
-      "text": "De l’ouverture à la résolution, attente comprise.",
+      "text": "De l’ouverture à la résolution, nuits, jours chômés et attente compris.",
       "none": "Rien n’a été résolu pendant la période."
     },
     "rating": {
@@ -773,7 +775,7 @@
     "flow": {
       "title": "Ouverts et résolus",
       "daily": "Jour par jour : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle.",
-      "weekly": "Par semaines comptées à rebours depuis aujourd’hui : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La première colonne prend le jour restant.",
+      "weekly": "Une colonne par semaine, la dernière finissant aujourd’hui : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La première compte un jour de plus.",
       "empty": "Aucun ticket ouvert ni résolu pendant la période.",
       "whole": "Toute la période",
       "created": "Ouverts",
@@ -797,7 +799,7 @@
       "text": "Nouveaux, en cours ou en attente du demandeur."
     },
     "unassigned": {
-      "label": "Non attribués",
+      "label": "Non assignés",
       "text": "Parmi les non résolus, ceux que personne n’a pris."
     },
     "overdue": {
@@ -820,7 +822,7 @@
   },
   "receipt": {
     "link": "Récépissé",
-    "title": "Récépissé de la demande n° {number}",
+    "title": "Récépissé de la demande (ticket n° {number})",
     "unit": "Pôle de digitalisation",
     "back": "Retour au ticket",
     "print": "Imprimer",
@@ -832,7 +834,7 @@
     "printed": "Imprimé le {when}, heure du Maroc"
   },
   "linked": {
-    "title": "Problème étendu",
+    "title": "Même panne, plusieurs tickets",
     "intro": "Plusieurs tickets pour la même panne ? Rattachez-les au ticket principal : ils seront résolus avec lui.",
     "linkedTo": "Rattaché au ticket principal",
     "followsMain": "Ce ticket sera résolu en même temps que le ticket principal.",
@@ -853,7 +855,7 @@
       "HAS_LINKED_TICKETS": "A déjà ses propres tickets rattachés : {numbers}."
     },
     "widerTitle": "Un problème plus large",
-    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu.",
+    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Une notification vous l’annoncera ici dès qu’il sera résolu.",
     "resolvesToo": "{count, plural, =1 {Le résoudre résout aussi 1 ticket rattaché.} other {Le résoudre résout aussi {n} tickets rattachés.}}"
   },
   "report": {
@@ -863,7 +865,7 @@
     "count": "Tickets",
     "share": "Part",
     "byWeek": "Par semaine",
-    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine prend aussi les jours restants."
+    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine compte quelques jours de plus."
   },
   "calendar": {
     "title": "Calendrier de travail",

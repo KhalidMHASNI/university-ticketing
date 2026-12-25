@@ -145,6 +145,11 @@ test("closing for good is folded away, with a warning", async () => {
   expect(folded).toContain(messages.ticket.closeWarning);
 });
 
+test("whoever meets a closed ticket learns what they can do", async () => {
+  expect(await renderPage(agent, "CLOSED", [])).toContain(messages.ticket.closed);
+  expect(await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "CLOSED", [])).toContain(messages.ticket.closedForRequester);
+});
+
 test("every form that changes the state of the ticket sends the version it shows", async () => {
   const forms = await render(agent, "RESOLVED", ["CLOSED"], { version: 12 });
   const changing = forms.filter(({ html }) => /name="(status|assigneeId|priority)"/.test(html));

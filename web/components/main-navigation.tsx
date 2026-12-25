@@ -84,7 +84,7 @@ export function BottomNavigation({ links, children }: { links: NavigationLink[];
           <li key={href}>
             <Link href={href} aria-current={href === current ? "page" : undefined} className="bottom-link">
               <Icon name={navigationIcons[item]} className="size-5" />
-              <span className="w-full truncate text-center">{t(item === "newTicket" || item === "help" ? `short.${item}` : item)}</span>
+              <span className="w-full truncate text-center">{t(item === "newTicket" || item === "help" || item === "board" ? `short.${item}` : item)}</span>
               <LinkPending />
             </Link>
           </li>
