@@ -513,6 +513,7 @@
     }
   },
   "ticketList": {
+    "skip": "Skip to the tickets",
     "statusAndPriority": "Status and priority",
     "number": "No. {number}",
     "viewsLabel": "Views",

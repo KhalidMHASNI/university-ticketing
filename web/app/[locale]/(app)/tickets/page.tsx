@@ -65,6 +65,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const { view } = ticketViews(query, isRequester).find(({ current }) => current)!;
   return (
     <>
+      <a href="#results" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2">
+        {t("ticketList.skip")}
+      </a>
       <PageHeader
         title={t("tickets.title")}
         actions={
@@ -100,7 +103,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
 
       <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
         {/* One element in every case, so that a screen reader says what a filter found */}
-        <p role="status" className="text-sm text-muted">
+        <p id="results" tabIndex={-1} role="status" className="scroll-mt-20 rounded-sm text-sm text-muted">
           {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
           {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
         </p>

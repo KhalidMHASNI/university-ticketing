@@ -513,6 +513,7 @@
     }
   },
   "ticketList": {
+    "skip": "الانتقال إلى التذاكر",
     "statusAndPriority": "الحالة والأولوية",
     "number": "رقم {number}",
     "viewsLabel": "طرق العرض",

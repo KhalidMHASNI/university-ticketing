@@ -5,6 +5,7 @@ import { BottomNavigation, MainNavigation } from "@/components/main-navigation";
 import { Announcements } from "@/components/shell/announcements";
 import { Brand } from "@/components/shell/brand";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { KeepFocus } from "@/components/shell/keep-focus";
 import { NotificationBell } from "@/components/shell/notification-bell";
 import { SidebarToggle } from "@/components/shell/preferences";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -62,6 +63,7 @@ function Shell({ user, role, theme, children }: { user?: User; role?: Role; them
           </div>
         </header>
 
+        <KeepFocus />
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[100rem] grow px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
           {children}
           <div className="loading-page">
