@@ -43,6 +43,7 @@ const ticket: TicketDetail = {
   mainTicket: null,
   linkedTickets: [],
     servicePoints: [],
+    closesOn: null,
   allowedStatuses: [],
   messages: [{ id: 1, author: agent, fromStaff: true, body: "note secret", points: [], internal: true, createdAt: at }],
   history: [{ id: 1, type: "ASSIGNEE", actor: agent, from: null, to: "to secret", at }],

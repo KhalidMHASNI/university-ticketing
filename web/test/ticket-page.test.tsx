@@ -83,6 +83,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     mainTicket: null,
     linkedTickets: [],
     servicePoints: [],
+    closesOn: null,
     ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
@@ -188,6 +189,12 @@ test("an agent asks for the points of the service, and the ticket waits", async 
   await ask!.action(emptyForm, data);
   expect(api.mock.lastCall).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "", status: "WAITING", points: ["La salle"], version: 3 } }]);
   for (const status of ["RESOLVED", "CLOSED"] as const) expect(await renderPage(agent, status, [], { servicePoints: [point] })).not.toContain('name="points"');
+});
+
+test("an automatic closing is announced with its last day", async () => {
+  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "RESOLVED", [], { closesOn: "2027-01-05" });
+  expect(html).toContain("Closes automatically after Tuesday, 5 January 2027");
+  expect(html).toContain(messages.followUp.closingText);
 });
 
 test("a question is read in the language of the page", async () => {

@@ -141,6 +141,12 @@ export default async function TicketPage(props: Props) {
         </Notice>
       )}
 
+      {ticket.closesOn && (
+        <Notice className="mb-6" title={t("followUp.closing", { when: formatDay(ticket.closesOn, locale) })}>
+          {t(isRequester ? "followUp.closingText" : "followUp.closingStaff")}
+        </Notice>
+      )}
+
       <JourneyLine ticket={ticket} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)] lg:grid-rows-[auto_1fr] xl:gap-8">

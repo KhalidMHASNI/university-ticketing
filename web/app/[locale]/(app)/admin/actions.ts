@@ -138,6 +138,25 @@ export async function saveSla(previous: FormState, form: FormData): Promise<Form
   return submit(previous, values, "/api/settings/sla", { method: "PUT", body: hours });
 }
 
+const followUpDays = { remindAfterDays: [1, 30], closeAfterDays: [3, 60] } as const;
+
+/** An empty field switches it off. */
+export async function saveFollowUp(previous: FormState, form: FormData): Promise<FormState> {
+  const values: FormState["values"] = {};
+  const errors: FormState["errors"] = {};
+  const days: Record<string, number | null> = {};
+  const t = await getTranslations("followUp");
+  for (const [name, [min, max]] of Object.entries(followUpDays)) {
+    const value = (values[name] = String(form.get(name) ?? "").trim());
+    days[name] = value === "" ? null : Number(value);
+    if (value !== "" && (!/^\d{1,2}$/.test(value) || Number(value) < min || Number(value) > max)) {
+      errors[name] = { text: t("range", { from: String(min), to: String(max) }) };
+    }
+  }
+  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  return submit(previous, values, "/api/settings/follow-up", { method: "PUT", body: days });
+}
+
 type Kind = "templates" | "announcements" | "articles" | "services";
 
 /** Something new ends on the list, a change stays on its page. */

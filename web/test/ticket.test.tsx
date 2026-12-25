@@ -35,6 +35,8 @@ test("history entries are sentences", () => {
         { ...entry, id: 2, type: "ASSIGNEE", from: null, to: "Karim" },
         { ...entry, id: 3, type: "ASSIGNEE", from: "Karim", to: null },
         { ...entry, id: 4, type: "PRIORITY", from: "LOW", to: "URGENT" },
+        { ...entry, id: 5, type: "CLOSING", actor: null, from: null, to: "2027-01-05" },
+        { ...entry, id: 6, type: "STATUS", actor: null, from: "RESOLVED", to: "CLOSED" },
       ]}
     />,
   ).replace(/[\u2068\u2069]/g, "");
@@ -42,6 +44,8 @@ test("history entries are sentences", () => {
   expect(html).toContain("Imane assigned the ticket to Karim.");
   expect(html).toContain("Imane unassigned Karim.");
   expect(html).toContain("Imane changed the priority from “Low” to “Urgent”.");
+  expect(html).toContain("Automatic closing announced, after Tuesday, 5 January 2027.");
+  expect(html).toContain("The status changed automatically from “Resolved” to “Closed”.");
 });
 
 test("the API says who writes for the unit, and a colleague of the requester gets no label", () => {

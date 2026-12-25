@@ -15,6 +15,7 @@ export type Template = Schemas["Template"];
 export type Article = Schemas["Article"];
 export type Category = Schemas["Category"];
 export type Sla = Schemas["Sla"];
+export type FollowUp = Schemas["FollowUp"];
 export type Service = Schemas["Service"];
 export type Calendar = Schemas["Calendar"];
 export type CalendarPeriod = Schemas["CalendarPeriod"];

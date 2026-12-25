@@ -27,7 +27,9 @@
       "REPLY": "{actor} a répondu au ticket n° {number}",
       "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
       "STATUS": "{actor} a changé le statut du ticket n° {number}",
-      "OVERDUE": "Le ticket n° {number} est en retard"
+      "OVERDUE": "Le ticket n° {number} est en retard",
+      "REMINDER": "Le ticket n° {number} attend votre réponse",
+      "CLOSING_SOON": "Le ticket n° {number} va bientôt se fermer automatiquement"
     }
   },
   "palette": {
@@ -299,7 +301,10 @@
     "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}.",
     "NEEDED_ON": "{actor} a changé la date demandée du {from} au {to}.",
     "NEEDED_ON_SET": "{actor} a indiqué que le ticket est nécessaire le {to}.",
-    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}."
+    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}.",
+    "STATUS_BY_ITSELF": "Le statut est passé automatiquement de « {from} » à « {to} ».",
+    "REMINDED": "Le demandeur a été relancé automatiquement.",
+    "CLOSING": "Fermeture automatique annoncée, après le {to}."
   },
   "entities": {
     "title": "Entités",
@@ -472,6 +477,7 @@
       "articleChanged": "{actor} a modifié un article d’aide.",
       "articleDeleted": "{actor} a supprimé un article d’aide.",
       "slaChanged": "{actor} a modifié les délais.",
+      "followUpChanged": "{actor} a modifié les relances et la fermeture automatique.",
       "unknown": "{actor} a fait une autre modification.",
       "scheduleChanged": "{actor} a modifié les horaires de la semaine normale.",
       "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
@@ -1060,5 +1066,19 @@
     "closure": "{name}, {when} : fermé.",
     "download": "Ajouter à mon agenda (.ics)",
     "event": "Ticket n° {number} : {name}"
+  },
+  "followUp": {
+    "title": "Relances et fermeture automatique",
+    "intro": "En jours de travail, selon le calendrier. Laissez un champ vide pour ne rien faire automatiquement.",
+    "remindAfterDays": "Relancer le demandeur après (jours)",
+    "remindAfterDaysHint": "De 1 à 30. Une seule relance chaque fois qu’un ticket attend une réponse. Un ticket en attente n’est jamais fermé automatiquement.",
+    "closeAfterDays": "Fermer un ticket résolu après (jours)",
+    "closeAfterDaysHint": "De 3 à 60. Le demandeur est prévenu deux jours de travail avant. S’il écrit ou rouvre le ticket, la fermeture est annulée.",
+    "range": "Indiquez un nombre entier de jours, de {from} à {to}, ou laissez vide.",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés. Ils valent aussi pour les tickets déjà en attente ou résolus.",
+    "closing": "Fermeture automatique après le {when}",
+    "closingText": "Tout fonctionne ? Vous n’avez rien à faire. Sinon, rouvrez le ticket ou écrivez-nous avant cette date.",
+    "closingStaff": "Le demandeur est prévenu. S’il écrit ou rouvre le ticket, la fermeture est annulée."
   }
 }

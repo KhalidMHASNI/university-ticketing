@@ -27,7 +27,9 @@
       "REPLY": "{actor} replied on ticket no. {number}",
       "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
       "STATUS": "{actor} changed the status of ticket no. {number}",
-      "OVERDUE": "Ticket no. {number} is overdue"
+      "OVERDUE": "Ticket no. {number} is overdue",
+      "REMINDER": "Ticket no. {number} is waiting for your answer",
+      "CLOSING_SOON": "Ticket no. {number} will soon close automatically"
     }
   },
   "palette": {
@@ -299,7 +301,10 @@
     "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
     "NEEDED_ON": "{actor} changed the day it is needed from {from} to {to}.",
     "NEEDED_ON_SET": "{actor} noted that the ticket is needed on {to}.",
-    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}."
+    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}.",
+    "STATUS_BY_ITSELF": "The status changed automatically from “{from}” to “{to}”.",
+    "REMINDED": "The requester was reminded automatically.",
+    "CLOSING": "Automatic closing announced, after {to}."
   },
   "entities": {
     "title": "Entities",
@@ -472,6 +477,7 @@
       "articleChanged": "{actor} changed a help article.",
       "articleDeleted": "{actor} deleted a help article.",
       "slaChanged": "{actor} changed the due dates.",
+      "followUpChanged": "{actor} changed the reminders and automatic closing.",
       "unknown": "{actor} made another change.",
       "scheduleChanged": "{actor} changed the hours of the normal week.",
       "periodsChanged": "{actor} changed the special periods of the calendar.",
@@ -1060,5 +1066,19 @@
     "closure": "{name}, {when}: closed.",
     "download": "Add to my calendar (.ics)",
     "event": "Ticket no. {number}: {name}"
+  },
+  "followUp": {
+    "title": "Reminders and automatic closing",
+    "intro": "In working days, by the calendar. Leave a field empty to do nothing automatically.",
+    "remindAfterDays": "Remind the requester after (days)",
+    "remindAfterDaysHint": "From 1 to 30. One reminder each time a ticket waits for an answer. A waiting ticket is never closed automatically.",
+    "closeAfterDays": "Close a resolved ticket after (days)",
+    "closeAfterDaysHint": "From 3 to 60. The requester is told two working days before. If they write or reopen the ticket, it is not closed.",
+    "range": "Give a whole number of days from {from} to {to}, or leave it empty.",
+    "save": "Save",
+    "saved": "Settings saved. They also apply to tickets that are waiting or resolved already.",
+    "closing": "Closes automatically after {when}",
+    "closingText": "Is everything working? Then there is nothing to do. If not, reopen the ticket or write to us before then.",
+    "closingStaff": "The requester has been told. If they write or reopen the ticket, it is not closed."
   }
 }

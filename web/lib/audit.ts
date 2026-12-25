@@ -22,6 +22,7 @@ const routes = {
   "PUT /api/calendar/periods": "periodsChanged",
   "PUT /api/calendar/days-off": "daysOffChanged",
   "PUT /api/settings/sla": "slaChanged",
+  "PUT /api/settings/follow-up": "followUpChanged",
 } as const;
 
 /** What an entry of the log says, and the id of what it is about. Null for a route this version does not know. */

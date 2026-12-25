@@ -474,6 +474,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happens by itself after so many working days. Agent and admin. */
+        get: operations["getFollowUp"];
+        /** Admin only. Also counts for tickets that are waiting or resolved already. */
+        put: operations["setFollowUp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar": {
         parameters: {
             query?: never;
@@ -950,6 +968,11 @@ export interface components {
             linkedTickets: components["schemas"]["LinkedTicket"][];
             /** @description What the service wants to know, for asking what is missing. Empty for requesters, and without a service. */
             servicePoints: components["schemas"]["Point"][];
+            /**
+             * Format: date
+             * @description Announced to the requester: the last day in Morocco to reopen it, after which it is closed by itself. Null again if it is reopened or the requester writes.
+             */
+            closesOn: string | null;
         };
         LinkedTicket: {
             /** Format: int64 */
@@ -995,12 +1018,13 @@ export interface components {
              * @description Counts from 1 within this answer.
              */
             id: number;
-            actor: components["schemas"]["Person"];
+            /** @description Null for what happened by itself: REMINDED, CLOSING, and the STATUS of an automatic closing. */
+            actor: components["schemas"]["Person"] | null;
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON";
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON" | "REMINDED" | "CLOSING";
             /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON. */
             from: string | null;
-            /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON. */
+            /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON, or the last day to reopen the ticket for CLOSING. */
             to: string | null;
             /** Format: date-time */
             at: string;
@@ -1042,6 +1066,12 @@ export interface components {
             HIGH: number;
             NORMAL: number;
             LOW: number;
+        };
+        FollowUp: {
+            /** @description The requester of a WAITING ticket gets a REMINDER, once for each wait. Null, as at first: never. */
+            remindAfterDays: number | null;
+            /** @description A RESOLVED ticket is closed, never without CLOSING_SOON two working days before, and not while a message of the requester is the last word. Null, as at first: never. */
+            closeAfterDays: number | null;
         };
         Calendar: {
             /** @description Goes up with every change of any part. */
@@ -1160,14 +1190,14 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between; REMINDER and CLOSING_SOON to the requester, see /api/settings/follow-up.
              * @enum {string}
              */
-            type: "NEW_TICKET" | "OPENED_FOR_YOU" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
+            type: "NEW_TICKET" | "OPENED_FOR_YOU" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE" | "REMINDER" | "CLOSING_SOON";
             /** Format: int64 */
             ticketNumber: number;
             subject: string;
-            /** @description Null for OVERDUE. */
+            /** @description Null for OVERDUE, REMINDER and CLOSING_SOON. */
             actor: components["schemas"]["Person"] | null;
             /** Format: date-time */
             at: string;
@@ -2204,6 +2234,53 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    getFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    setFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUp"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
     getCalendar: {
         parameters: {
             query?: never;
@@ -2851,9 +2928,9 @@ export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["sche
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
 export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON", "REMINDED", "CLOSING"];
 export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
-export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
+export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE", "REMINDER", "CLOSING_SOON"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];

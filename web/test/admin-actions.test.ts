@@ -94,6 +94,14 @@ test("hours are whole numbers within the limits of the API", async () => {
   expect(api).toHaveBeenCalledTimes(1);
 });
 
+test("reminders and closing are off when left empty", async () => {
+  await actions.saveFollowUp(emptyForm, form({ remindAfterDays: "3", closeAfterDays: "" }));
+  expect(sent()).toEqual([["PUT", "/api/settings/follow-up", { remindAfterDays: 3, closeAfterDays: null }]]);
+  const { errors } = await actions.saveFollowUp(emptyForm, form({ remindAfterDays: "0", closeAfterDays: "2" }));
+  expect(Object.keys(errors)).toEqual(["remindAfterDays", "closeAfterDays"]);
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
 test("adding and deleting end on the list, a problem stays where it is", async () => {
   const add = () => actions.saveTemplate(null, emptyForm, form({ title: "a", body: "b" }));
   const remove = () => actions.deleteTemplate(id, emptyForm);
