@@ -17,6 +17,8 @@ const routes = {
   "POST /api/articles": "articleAdded",
   "PUT /api/articles/{id}": "articleChanged",
   "DELETE /api/articles/{id}": "articleDeleted",
+  "DELETE /api/article-proposals/{id}": "proposalRefused",
+  "DELETE /api/missed-searches/{id}": "missedSettled",
   "POST /api/services": "serviceAdded",
   "PUT /api/services/{id}": "serviceChanged",
   "PUT /api/calendar/schedule": "scheduleChanged",

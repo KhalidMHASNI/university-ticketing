@@ -34,6 +34,10 @@ export default async function HelpPage({ searchParams }: PageProps<"/[locale]/he
   const t = await getTranslations();
   const locale = await getLocale();
   const found = searchArticles(result.data, query.q);
+  // Administrators see which words led nowhere. The page does not depend on whether they were counted.
+  if (query.q && !query.category && found.length === 0) {
+    await api("/api/missed-searches", { method: "POST", body: { words: query.q } });
+  }
   const articles = query.category ? found.filter(({ category }) => category === query.category) : found;
   const filtered = Boolean(query.q || query.category);
   const groups = categoryValues

@@ -25,6 +25,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 |---|---|
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
 | Help articles | Searchable in French, Arabic and English, with a question as people type it; drafts are visible to admins only |
+| From answer to article | An agent proposes a public answer of a resolved ticket as a help article, without the names and numbers of who asked; an admin reviews, translates and publishes it. Readers say whether an article helped, and admins see which ones do not and which searches found nothing, without who searched |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | Classification | Agents correct the category and the priority; the history shows it |

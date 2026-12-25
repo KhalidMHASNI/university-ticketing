@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api, type Refusal, type Status, type TicketDetail } from "@/lib/api";
-import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
+import { categoryValues, languageValues, priorityValues, statusValues } from "@/lib/api-schema";
 import { type FormState, isTicketNumber, isUuid, readForm, rejected, ticketNumbers } from "@/lib/form";
 import { submit } from "@/lib/submit";
 
@@ -50,6 +50,15 @@ async function addMessage(number: number, internal: boolean, previous: FormState
   const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH });
   if (!valid) return { attempt: previous.attempt + 1, errors, values };
   return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, internal } });
+}
+
+export async function proposeArticle(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { language: languageValues, title: 150, body: 10_000 });
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  const state = await submit(previous, values, `/api/tickets/${number}/article-proposal`, { method: "POST", body: values });
+  // The rest was checked above
+  if (state.failure !== "invalid") return state;
+  return { ...state, message: (await getTranslations("proposal"))("personal") };
 }
 
 export async function moveTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {

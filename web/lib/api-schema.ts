@@ -277,6 +277,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{number}/article-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        /** The subject and the public answers of the unit, latest first, without the names, addresses and long numbers of those who asked. Not for requesters. */
+        get: operations["getArticleDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/article-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Proposes a help article to the admins. 400 when the text still has a name or a number of those who asked, 409 when the ticket is not resolved or has a proposal already. Not for requesters. */
+        post: operations["proposeArticle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{number}/linked": {
         parameters: {
             query?: never;
@@ -669,7 +707,7 @@ export interface paths {
         /** Help articles, ordered by French title. Only published ones, except for an admin. */
         get: operations["listArticles"];
         put?: never;
-        /** Admin only. */
+        /** Admin only. The proposal it was made from, if any, is deleted; 409 when that is gone already. */
         post: operations["createArticle"];
         delete?: never;
         options?: never;
@@ -692,6 +730,115 @@ export interface paths {
         post?: never;
         /** Admin only. */
         delete: operations["deleteArticle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/articles/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Whether a published article helped the caller. A new opinion replaces the old one. */
+        put: operations["judgeArticle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opinions of the last 90 days, counted per article; articles without any are left out. Admin only. */
+        get: operations["listArticleFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Articles proposed from an answer, oldest first. Admin only. */
+        get: operations["listArticleProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-proposals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin only. */
+        delete: operations["refuseArticleProposal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missed-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 20 searches of the help centre that found nothing most often. Admin only. */
+        get: operations["listMissedSearches"];
+        put?: never;
+        /** Counts a search that found nothing. Who searched is not stored, nor long numbers and addresses. */
+        post: operations["addMissedSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missed-searches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin only. */
+        delete: operations["settleMissedSearch"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1223,6 +1370,63 @@ export interface components {
             /** @description Not blank. */
             bodyEn: string;
             published: boolean;
+        };
+        /** @enum {string} */
+        Language: "fr" | "ar" | "en";
+        NewArticleProposal: {
+            language: components["schemas"]["Language"];
+            /** @description Not blank. */
+            title: string;
+            /** @description Not blank. */
+            body: string;
+        };
+        ArticleProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            ticketNumber: number;
+            category: components["schemas"]["Category"];
+            language: components["schemas"]["Language"];
+            title: string;
+            body: string;
+            proposedBy: components["schemas"]["Person"];
+            /** Format: date-time */
+            at: string;
+        };
+        ArticleDraft: {
+            title: string;
+            /** @description Whether an article was proposed from this ticket and still waits. */
+            proposed: boolean;
+            answers: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        Opinion: {
+            helpful: boolean;
+        };
+        ArticleFeedback: {
+            /** Format: uuid */
+            articleId: string;
+            /** Format: int64 */
+            helpful: number;
+            /** Format: int64 */
+            notHelpful: number;
+        };
+        NewMissedSearch: {
+            /** @description Not blank. */
+            words: string;
+        };
+        MissedSearch: {
+            /** Format: uuid */
+            id: string;
+            words: string;
+            times: number;
+            /** Format: date-time */
+            lastAt: string;
         };
         AuditEntry: {
             /** Format: int64 */
@@ -1769,6 +1973,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TicketDetail"];
                 };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getArticleDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDraft"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    proposeArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArticleProposal"];
+            };
+        };
+        responses: {
+            /** @description Proposed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
@@ -2501,7 +2757,9 @@ export interface operations {
     };
     createArticle: {
         parameters: {
-            query?: never;
+            query?: {
+                proposal?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2523,6 +2781,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     updateArticle: {
@@ -2566,6 +2825,162 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    judgeArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Opinion"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listArticleFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleFeedback"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listArticleProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleProposal"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    refuseArticleProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refused */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMissedSearches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedSearch"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    addMissedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMissedSearch"];
+            };
+        };
+        responses: {
+            /** @description Counted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+        };
+    };
+    settleMissedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settled */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -2620,4 +3035,5 @@ export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];
+export const languageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Language"]> = ["fr", "ar", "en"];
 export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "PRIORITY"];

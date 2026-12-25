@@ -7,12 +7,15 @@ import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { adminApi } from "@/lib/admin";
-import type { Article } from "@/lib/api";
+import type { Article, ArticleProposal } from "@/lib/api";
 import { categoryValues } from "@/lib/api-schema";
+import { isolate } from "@/lib/format";
 import { suffixes } from "@/lib/languages";
 import { deleteArticle, saveArticle } from "../../actions";
 
@@ -23,12 +26,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t((await params).id === "new" ? "new" : "edit") };
 }
 
-export default async function ArticlePage({ params }: Props) {
+export default async function ArticlePage({ params, searchParams }: Props) {
   const { id } = await params;
   const articles = await adminApi<Article[]>("/api/articles");
   if (!articles.ok) return <FailureMessage failure={articles.failure} />;
   const article = articles.data.find((article) => article.id === id);
   if (!article && id !== "new") notFound();
+
+  const { proposal: wanted } = await searchParams;
+  const proposals = !article && wanted ? await adminApi<ArticleProposal[]>("/api/article-proposals") : null;
+  if (proposals && !proposals.ok) return <FailureMessage failure={proposals.failure} />;
+  // Dealt with by somebody else in the meantime
+  const proposal = proposals ? (proposals.data.find(({ id }) => id === wanted) ?? notFound()) : undefined;
+  const suffix = proposal && suffixes[proposal.language];
+  const start: Partial<Article> | undefined =
+    article ?? (proposal && { category: proposal.category, [`title${suffix}`]: proposal.title, [`body${suffix}`]: proposal.body });
 
   const t = await getTranslations();
   return (
@@ -60,14 +72,22 @@ export default async function ArticlePage({ params }: Props) {
           )
         }
       />
-      <ActionForm action={saveArticle.bind(null, article?.id ?? null)} done={t("articles.saved")} className="grid gap-6">
+      {proposal && (
+        <Notice className="mb-6">
+          {t("articles.fromProposal", { name: isolate(proposal.proposedBy.name) })}{" "}
+          <Link href={`/tickets/${proposal.ticketNumber}`} className="link">
+            {t("ticket.title", { number: String(proposal.ticketNumber) })}
+          </Link>
+        </Notice>
+      )}
+      <ActionForm action={saveArticle.bind(null, article?.id ?? null, proposal?.id ?? null)} done={t("articles.saved")} className="grid gap-6">
         <Panel>
           <div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-2">
             <SelectField
               name="category"
               label={t("articles.category")}
               required
-              value={article?.category}
+              value={start?.category}
               options={[
                 { value: "", label: t("articles.chooseCategory") },
                 ...categoryValues.map((value) => ({ value, label: t(`categories.${value}`) })),
@@ -84,10 +104,10 @@ export default async function ArticlePage({ params }: Props) {
             <Panel key={locale} title={t(`admin.languages.${locale}`)}>
               <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
                 <div className="grid content-start gap-4">
-                  <TextField {...language} name={title} label={t(`articles.${title}`)} value={article?.[title]} />
-                  <TextField {...language} name={body} label={t(`articles.${body}`)} rows={14} value={article?.[body]} />
+                  <TextField {...language} name={title} label={t(`articles.${title}`)} value={start?.[title]} />
+                  <TextField {...language} name={body} label={t(`articles.${body}`)} rows={14} value={start?.[body]} />
                 </div>
-                <ArticlePreview locale={locale} title={article?.[title]} body={article?.[body]} />
+                <ArticlePreview locale={locale} title={start?.[title]} body={start?.[body]} />
               </div>
             </Panel>
           );

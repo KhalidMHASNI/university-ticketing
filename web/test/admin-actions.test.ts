@@ -49,11 +49,18 @@ test("dates that make no sense are explained and stay in the form", async () => 
 });
 
 test("the button decides whether an article is published", async () => {
-  await actions.saveArticle(id, emptyForm, form({ ...article, published: "true" }));
-  await actions.saveArticle(id, emptyForm, form({ ...article, published: "false" }));
+  await actions.saveArticle(id, null, emptyForm, form({ ...article, published: "true" }));
+  await actions.saveArticle(id, null, emptyForm, form({ ...article, published: "false" }));
   expect(sent().map(([, , body]) => body)).toEqual([{ ...article, published: true }, { ...article, published: false }]);
-  expect(await actions.saveArticle(id, emptyForm, form(article))).toMatchObject({ failure: "invalid" });
+  expect(await actions.saveArticle(id, null, emptyForm, form(article))).toMatchObject({ failure: "invalid" });
   expect(api).toHaveBeenCalledTimes(2);
+});
+
+test("an article made from a proposal says so", async () => {
+  await expect(actions.saveArticle(null, id, emptyForm, form({ ...article, published: "false" }))).rejects.toMatchObject({
+    digest: expect.stringContaining("/admin/articles?done=created;"),
+  });
+  expect(sent()).toEqual([["POST", `/api/articles?proposal=${id}`, { ...article, published: false }]]);
 });
 
 test("a service is sent whole, whether it is saved or switched off", async () => {
@@ -98,7 +105,10 @@ test("ids that are not ids never reach the API", async () => {
   for (const answer of [
     await actions.saveTemplate("../users", emptyForm, form({ title: "a", body: "b" })),
     await actions.saveAnnouncement("x", emptyForm, form(announcement)),
-    await actions.saveArticle("x", emptyForm, form({ ...article, published: "true" })),
+    await actions.saveArticle("x", null, emptyForm, form({ ...article, published: "true" })),
+    await actions.saveArticle(null, "x&published=true", emptyForm, form({ ...article, published: "true" })),
+    await actions.refuseProposal("../articles", emptyForm),
+    await actions.settleSearch("x", emptyForm),
     await actions.deleteTemplate("x", emptyForm),
     await actions.deleteAnnouncement("x", emptyForm),
     await actions.deleteArticle("../entities", emptyForm),

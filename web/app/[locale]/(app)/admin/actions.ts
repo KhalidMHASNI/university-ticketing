@@ -56,7 +56,8 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   return save("announcements", id, previous, values, { ...values, startsAt, endsAt });
 }
 
-export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+/** `proposal` is what a new article is made from. */
+export async function saveArticle(id: string | null, proposal: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, {
     category: categoryValues,
     titleFr: 150,
@@ -70,7 +71,10 @@ export async function saveArticle(id: string | null, previous: FormState, form: 
   // The button that was used
   const published = form.get("published");
   if (published !== "true" && published !== "false") return rejected(previous);
-  return save("articles", id, previous, values, { ...values, published: published === "true" });
+  const body = { ...values, published: published === "true" };
+  if (proposal === null) return save("articles", id, previous, values, body);
+  if (!isUuid(proposal)) return rejected(previous);
+  return leave("articles", "created", previous, values, await api(`/api/articles?proposal=${proposal}`, { method: "POST", body }));
 }
 
 export async function saveService(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -113,6 +117,16 @@ export async function deleteAnnouncement(id: string, previous: FormState): Promi
 
 export async function deleteArticle(id: string, previous: FormState): Promise<FormState> {
   return remove("articles", id, previous);
+}
+
+export async function refuseProposal(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/article-proposals/${id}`, { method: "DELETE" });
+}
+
+export async function settleSearch(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/missed-searches/${id}`, { method: "DELETE" });
 }
 
 const MAX_HOURS = 2000;

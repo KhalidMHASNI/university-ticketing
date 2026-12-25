@@ -438,7 +438,19 @@
     "created": "Article added.",
     "deleted": "Article deleted.",
     "deleteTitle": "Delete this article?",
-    "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft."
+    "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft.",
+    "proposals": "Proposed articles",
+    "proposalsText": "Answers that agents find useful for everybody. Open one to review, translate and publish it.",
+    "refuse": "Dismiss",
+    "fromProposal": "Proposed by {name}. Check that the text points to nobody, then fill in the other languages.",
+    "opinions": "Helped (90 days)",
+    "noOpinion": "No answers",
+    "counted": "Yes: {yes}, no: {no}",
+    "improve": "Needs work",
+    "missed": "Searches that found nothing",
+    "missedText": "What people looked for in the help centre and did not find, without saying who. A search nobody has made for 90 days disappears.",
+    "times": "{count, plural, one {{n} time} other {{n} times}}",
+    "settle": "Done"
   },
   "sla": {
     "title": "Time limits",
@@ -483,7 +495,9 @@
       "daysOffChanged": "{actor} changed the days off.",
       "serviceAdded": "{actor} added a service to the catalogue.",
       "serviceChanged": "{actor} changed a service of the catalogue.",
-      "entityDeleted": "{actor} deleted an entity."
+      "entityDeleted": "{actor} deleted an entity.",
+      "proposalRefused": "{actor} dismissed a proposed article.",
+      "missedSettled": "{actor} removed a search that found nothing from the list."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -510,7 +524,11 @@
     "stillStuck": "Still stuck?",
     "stillStuckText": "Open a ticket: the category will already be chosen.",
     "openTicket": "Open a ticket",
-    "related": "In the same category"
+    "related": "In the same category",
+    "judge": "Did this help?",
+    "yes": "Yes",
+    "no": "No",
+    "judged": "Thank you, your answer is saved."
   },
   "form": {
     "required": "This field is required.",
@@ -1031,5 +1049,19 @@
     "switchOn": "Save and offer",
     "saved": "Service saved.",
     "created": "Service added."
+  },
+  "proposal": {
+    "link": "Propose a help article",
+    "intro": "An answer that helped one person may help everybody. An administrator will review, translate and publish it.",
+    "check": "The requester’s name, address and numbers are replaced with “…”. Read the text again: it must make sense without the ticket and point to nobody.",
+    "language": "Language of the text",
+    "title": "Title",
+    "body": "Text of the article",
+    "submit": "Propose the article",
+    "sent": "Article proposed to the administrators.",
+    "waiting": "An article was proposed from this ticket. It is waiting for an administrator.",
+    "personal": "The text still has the requester’s name, address or one of their numbers, or the ticket number. Remove them, then propose it again.",
+    "others": "Other answers sent",
+    "use": "Start from this answer"
   }
 }
