@@ -536,7 +536,7 @@ paths:
       summary: Those shown now, most serious first. An admin may add all=true to get every one.
       parameters: [{ name: all, in: query, description: Ignored unless admin., schema: { type: boolean, default: false } }]
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } }
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ShownAnnouncement" } } } } }
         "401": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createAnnouncement
@@ -546,6 +546,7 @@ paths:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Announcement" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/announcements/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     put:
@@ -557,6 +558,7 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteAnnouncement
       summary: Admin only.
@@ -564,6 +566,28 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/announcements/{id}/tickets:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: reportSameProblem
+      summary: |
+        Requesters only. "I have the same problem": opens a ticket with the text of the announcement, linked to its main
+        ticket, or answers with the one that the caller has about it already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language: { type: string, enum: [FR, AR, EN], description: That of the text of the ticket. }
+      responses:
+        "200": { description: The ticket of the caller, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/services:
     get:
       operationId: listServices
@@ -982,9 +1006,10 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
+        mainNumber: { type: [integer, "null"], format: int64, description: "The ticket it is about. Open and not linked to another (409), unless it was there before. Null or left out: none." }
     Announcement:
       type: object
-      required: [id, level, textFr, textAr, textEn, startsAt, endsAt]
+      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, mainNumber]
       properties:
         id: { type: string, format: uuid }
         level: { type: string, enum: [INFO, WARNING, OUTAGE] }
@@ -993,6 +1018,15 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
+        mainNumber: { type: [integer, "null"], format: int64, description: The ticket it is about. Always null for requesters. }
+    ShownAnnouncement:
+      allOf:
+        - $ref: "#/components/schemas/Announcement"
+        - type: object
+          required: [canReport, ticketNumber]
+          properties:
+            canReport: { type: boolean, description: Whether the caller may say that they have the same problem. }
+            ticketNumber: { type: [integer, "null"], format: int64, description: The ticket that the caller has about it already. Null for agents. }
     ServiceIcon: { type: string, enum: [ACCOUNT, NETWORK, LEARNING, RECORDS, EXAM, VIDEO, EQUIPMENT, SOFTWARE, WEBSITE, PRINTING, OTHER] }
     ServiceSummary:
       type: object

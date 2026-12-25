@@ -84,6 +84,34 @@ public class TicketService {
         return created;
     }
 
+    /**
+     * The ticket that the caller has about the announced problem already, or a new one, linked to the main ticket.
+     * Agents get no notification: the main ticket shows how many there are.
+     */
+    @Transactional
+    public TicketDetail report(Caller caller, UUID announcementId, long mainNumber, String text) {
+        // Also makes two clicks wait for each other
+        tickets.keepLinks(mainNumber);
+        var existing = tickets.findReported(caller, announcementId, mainNumber);
+        if (existing.isPresent()) {
+            return get(caller, existing.get());
+        }
+        tickets.keepCalendar();
+        tickets.lock(mainNumber);
+        // In words that say nothing about the main ticket
+        if (!tickets.findRefusals(mainNumber, mainNumber).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The announced problem is solved");
+        }
+        var main = tickets.find(mainNumber).orElseThrow();
+        var service = main.service() == null || !services.isActive(main.service().id()) ? null : main.service().id();
+        var subject = text.lines().findFirst().orElseThrow();
+        var number = add(caller, caller.id(), new NewTicket(service, main.category(), Priority.NORMAL,
+                subject.length() <= 150 ? subject : subject.substring(0, 149) + "…", text, null));
+        tickets.setAnnouncement(number, announcementId);
+        tickets.link(mainNumber, caller.id(), number);
+        return get(caller, number);
+    }
+
     private Requester findRequester(UUID id) {
         return users.findRequester(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown requester, or without an entity"));
@@ -94,13 +122,18 @@ public class TicketService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
         rejectImpossibleDay(ticket.neededOn());
+        var number = add(caller, requesterId, ticket);
+        notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
+        return get(caller, number);
+    }
+
+    private long add(Caller caller, UUID requesterId, NewTicket ticket) {
         tickets.keepCalendar();
         var number = tickets.create(requesterId, ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet"));
         tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
-        notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
-        return get(caller, number);
+        return number;
     }
 
     @Transactional

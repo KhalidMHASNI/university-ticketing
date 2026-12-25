@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -245,6 +246,28 @@ class TicketRepository {
                 .param("mainNumber", mainNumber)
                 .param("actorId", actorId)
                 .param("numbers", numbers)
+                .update();
+    }
+
+    /** The first ticket of the caller about an announced problem, also once it is closed. */
+    Optional<Long> findReported(Caller caller, UUID announcementId, long mainNumber) {
+        return jdbc.sql("""
+                        SELECT number FROM ticket WHERE requester_id = :callerId AND entity_id = :entityId
+                            AND (announcement_id = :announcementId OR main_number = :mainNumber OR number = :mainNumber)
+                        ORDER BY number LIMIT 1
+                        """)
+                .param("callerId", caller.id())
+                .param("entityId", caller.entityId(), Types.OTHER)
+                .param("announcementId", announcementId)
+                .param("mainNumber", mainNumber)
+                .query(Long.class)
+                .optional();
+    }
+
+    void setAnnouncement(long number, UUID announcementId) {
+        jdbc.sql("UPDATE ticket SET announcement_id = :announcementId WHERE number = :number")
+                .param("number", number)
+                .param("announcementId", announcementId)
                 .update();
     }
 
