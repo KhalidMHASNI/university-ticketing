@@ -42,9 +42,9 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
     const message = result.failure === "unavailable" ? (await getTranslations("newTicket"))("sendAgain") : undefined;
     return { attempt, failure: result.failure, message, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
   }
-  const { number, subject, description } = result.data;
-  if (subject !== values.subject || description !== values.description) {
-    // An earlier attempt got through after all, and the text was changed since. With a new id it can still be sent.
+  const { number, subject, description, neededOn } = result.data;
+  if (subject !== values.subject || description !== values.description || (neededOn ?? "") !== values.neededOn) {
+    // An earlier attempt got through after all, and the text or the day was changed since. With a new id it can still be sent.
     const t = await getTranslations("newTicket");
     const message = t("alreadyOpened", { number: String(number) });
     return { attempt, failure: "conflict", message, errors: {}, values: { ...values, requestId: crypto.randomUUID() } };

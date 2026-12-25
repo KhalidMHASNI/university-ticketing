@@ -98,6 +98,7 @@ test("every attempt at a new ticket carries the same id, until its text was chan
   expect(changed.created).toBeUndefined();
   expect(isUuid(changed.values.requestId!)).toBe(true);
   expect(changed.values.requestId).not.toBe(id);
+  expect(await openTicket(emptyForm, form({ ...fields, neededOn: "2027-02-01" }))).toMatchObject({ message: "alreadyOpened", values: { neededOn: "2027-02-01" } });
 });
 
 test("a ticket for a caller goes to that person, and only to a real id", async () => {
