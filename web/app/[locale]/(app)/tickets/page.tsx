@@ -17,7 +17,7 @@ import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
-import { api, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
+import { api, type Entity, getMe, getRole, type Person, type Service, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
 import { extraFilters, forRequester, parseTicketQuery, ticketHref, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
@@ -40,12 +40,20 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const params = await searchParams;
   const parsed = parseTicketQuery(params);
   if (!parsed) notFound();
-  const me = await getMe();
+  const isRequester = (await getRole()) === "REQUESTER";
+  const query = forRequester(parsed, isRequester);
+  const [me, tickets, services, entities, agents] = await Promise.all([
+    getMe(),
+    api<TicketPage>(ticketsApiPath(query)),
+    api<Service[]>("/api/services"),
+    // Requesters have nothing to choose: they only see their own entity
+    isRequester ? null : api<Entity[]>("/api/entities"),
+    isRequester ? null : api<Person[]>("/api/agents"),
+  ]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
 
   const t = await getTranslations();
   const locale = await getLocale();
-  const isRequester = me.data.role === "REQUESTER";
   // They keep the tickets they opened before they left their entity
   if (isRequester && !me.data.entity && !(await hasTickets())) {
     return (
@@ -56,14 +64,6 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
     );
   }
 
-  const query = forRequester(parsed, isRequester);
-  const [tickets, services, entities, agents] = await Promise.all([
-    api<TicketPage>(ticketsApiPath(query)),
-    api<Service[]>("/api/services"),
-    // Requesters have nothing to choose: they only see their own entity
-    isRequester ? null : api<Entity[]>("/api/entities"),
-    isRequester ? null : api<Person[]>("/api/agents"),
-  ]);
   if (!tickets.ok) return <FailureMessage failure={tickets.failure} />;
 
   const { items, totalItems, totalPages } = tickets.data;
@@ -71,6 +71,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const { view } = ticketViews(query, isRequester).find(({ current }) => current)!;
   return (
     <>
+      <a href="#results" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2">
+        {t("ticketList.skip")}
+      </a>
       <PageHeader
         title={t("tickets.title")}
         actions={
@@ -111,7 +114,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
 
       <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
         {/* One element in every case, so that a screen reader says what a filter found */}
-        <p role="status" className="text-sm text-muted">
+        <p id="results" tabIndex={-1} role="status" className="scroll-mt-20 rounded-sm text-sm text-muted">
           {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
           {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
         </p>

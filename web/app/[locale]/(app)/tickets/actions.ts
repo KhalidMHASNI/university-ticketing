@@ -23,8 +23,8 @@ export async function createTicket(previous: FormState, form: FormData): Promise
 export async function openTicket(previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(
     form,
-    { serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH, neededOn: DATE_LENGTH },
-    ["serviceId", "neededOn"],
+    { requestId: 36, serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH, neededOn: DATE_LENGTH },
+    ["requestId", "serviceId", "neededOn"],
   );
   const attempt = previous.attempt + 1;
   const isPossible = values.neededOn === "" || canBeNeeded(values.neededOn);
@@ -34,14 +34,22 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
   const requesterId = form.get("requesterId");
   if (requesterId !== null && !isUuid(String(requesterId))) return rejected(previous);
   const path = requesterId === null ? "/api/tickets" : `/api/requesters/${String(requesterId)}/tickets`;
-  const result = await api<TicketDetail>(path, { method: "POST", body: { ...values, serviceId: values.serviceId || null, neededOn: values.neededOn || null } });
+  const result = await api<TicketDetail>(path, { method: "POST", body: { ...values, requestId: values.requestId || null, serviceId: values.serviceId || null, neededOn: values.neededOn || null } });
   if (!result.ok) {
     // The rest was checked above, so it is the service that is no longer offered
     const gone = result.failure === "invalid" && values.serviceId !== "";
     const t = await getTranslations("serviceChoice");
-    return { attempt, failure: result.failure, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
+    const message = result.failure === "unavailable" ? (await getTranslations("newTicket"))("sendAgain") : undefined;
+    return { attempt, failure: result.failure, message, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
   }
-  return { attempt, created: result.data.number, errors: {}, values };
+  const { number, subject, description } = result.data;
+  if (subject !== values.subject || description !== values.description) {
+    // An earlier attempt got through after all, and the text was changed since. With a new id it can still be sent.
+    const t = await getTranslations("newTicket");
+    const message = t("alreadyOpened", { number: String(number) });
+    return { attempt, failure: "conflict", message, errors: {}, values: { ...values, requestId: crypto.randomUUID() } };
+  }
+  return { attempt, created: number, errors: {}, values };
 }
 
 // A reply and a note are two actions, not one with a switch that could be in the wrong position
@@ -57,10 +65,26 @@ export async function addNote(number: number, previous: FormState, form: FormDat
   return addMessage(number, true, previous, form);
 }
 
-async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move = {}): Promise<FormState> {
-  const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH });
-  if (!valid) return { attempt: previous.attempt + 1, errors, values };
-  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, internal, ...move } });
+async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move: { status?: Status; version?: number } = {}): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { requestId: 36, body: TEXT_LENGTH }, ["requestId"]);
+  const attempt = previous.attempt + 1;
+  if (!valid) return { attempt, errors, values };
+  if (!isTicketNumber(String(number))) return rejected(previous);
+  const result = await api<TicketDetail>(`/api/tickets/${number}/messages`, {
+    method: "POST",
+    body: { requestId: values.requestId || null, body: values.body, internal, ...move },
+  });
+  if (result.ok || result.failure === "conflict") refresh();
+  const t = await getTranslations("ticket");
+  if (!result.ok) {
+    return { attempt, failure: result.failure, message: result.failure === "unavailable" ? t("sendAgain") : undefined, errors: {}, values };
+  }
+  // Two ways to see that an earlier attempt got through after all, and that something was changed since
+  const ticket = result.data;
+  const again = (message: string, body: string): FormState => ({ attempt, failure: "conflict", message, errors: {}, values: { body, requestId: crypto.randomUUID() } });
+  if (!ticket.messages.some((message) => message.internal === internal && message.body === values.body)) return again(t("alreadySent"), values.body);
+  if (move.status && ticket.status !== move.status) return again(t("alreadySentOnly"), "");
+  return { attempt, done: true, errors: {}, values: {} };
 }
 
 export async function moveTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
@@ -147,7 +171,7 @@ function seenVersion(form: FormData): number | undefined {
 
 function update(
   number: number,
-  part: "messages" | "status" | "assignee" | "classification" | "needed-on" | "rating" | `attachments/${string}`,
+  part: "status" | "assignee" | "classification" | "needed-on" | "rating" | `attachments/${string}`,
   previous: FormState,
   values: FormState["values"],
   init: Parameters<typeof submit>[3],

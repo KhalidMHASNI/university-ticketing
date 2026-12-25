@@ -60,7 +60,7 @@ export default async function ArticlePage({ params }: Props) {
           )
         }
       />
-      <ActionForm action={saveArticle.bind(null, article?.id ?? null)} done={t("articles.saved")} className="grid gap-6">
+      <ActionForm action={saveArticle.bind(null, article?.id ?? null)} done={t("articles.saved")} draft="article" className="grid gap-6">
         {article && <VersionField version={article.version} />}
         <Panel>
           <div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-2">

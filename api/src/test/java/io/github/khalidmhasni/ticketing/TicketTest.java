@@ -362,6 +362,44 @@ class TicketTest extends ApiTest {
     }
 
     @RepeatedTest(10)
+    void requestSentAgainReturnsTheFirstTicket() throws Exception {
+        var request = "{\"requestId\": \"%s\", ".formatted(UUID.randomUUID()) + PRINTER.substring(1);
+
+        assertThat(simultaneously(() -> post("/api/tickets", requester, request))).containsOnly(201);
+
+        var again = json(post("/api/tickets", requester, request.replace("Imprimante", "Souris")));
+        assertThat(again.get("subject").asString()).isEqualTo("Imprimante en panne");
+        assertThat(history(again)).hasSize(1);
+        assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isEqualTo(1);
+        // The id is the requester's own: with somebody else's, one opens one's own ticket
+        var other = json(post("/api/tickets", attachedRequester(entity), request));
+        assertThat(other.get("number")).isNotEqualTo(again.get("number"));
+        assertThat(create()).isNotEqualTo(create());
+    }
+
+    @RepeatedTest(10)
+    void messageSentAgainIsWrittenAndMovesTheTicketOnce() throws Exception {
+        var number = create();
+        var request = "{\"requestId\": \"%s\", \"body\": \"Voici\", \"status\": \"RESOLVED\", \"version\": %d}"
+                .formatted(UUID.randomUUID(), json(get(path(number), agent)).get("version").asInt());
+
+        assertThat(simultaneously(() -> post(path(number) + "/messages", agent, request))).containsOnly(200);
+
+        var ticket = json(get(path(number), agent));
+        assertThat(ticket.get("messages")).hasSize(1);
+        assertThat(history(ticket)).filteredOn(entry -> entry.contains("STATUS")).hasSize(1);
+        // Later, with another button, after the requester reopened it: it stays reopened
+        move(number, requester, "IN_PROGRESS").expectStatus().isOk();
+        var again = json(post(path(number) + "/messages", agent, request.replace("RESOLVED", "WAITING")));
+        assertThat(again.get("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(again.get("messages")).hasSize(1);
+        // The id is the author's own, and for one ticket
+        var plain = request.replaceFirst(", \"status.*", "}");
+        assertThat(json(post(path(number) + "/messages", requester, plain)).get("messages")).hasSize(2);
+        assertThat(json(post(path(create()) + "/messages", agent, plain)).get("messages")).hasSize(1);
+    }
+
+    @RepeatedTest(10)
     void simultaneousMovesSucceedOnce() throws Exception {
         var number = create();
 

@@ -59,6 +59,7 @@
     "intro": "Open a ticket, talk to the agent handling it and follow it until it is resolved.",
     "signIn": "Sign in",
     "failed": "Sign-in did not complete. Try again; if it keeps failing, contact the digitalisation unit.",
+    "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for.",
     "who": "Who it is for",
     "whoText": "Staff of the institutions and central services.",
     "account": "Which account to use",
@@ -229,6 +230,8 @@
     "description": "Description",
     "descriptionHint": "What happens, since when, and on which device or service. Never give a password.",
     "submit": "Open the ticket",
+    "alreadyOpened": "An earlier version of this text already opened ticket no. {number}. To add to it, reply in that ticket. To open a second ticket anyway, send again.",
+    "sendAgain": "The service did not answer. Send again: if the ticket was already saved, it will not be opened twice.",
     "priority": "{name}: {meaning}",
     "priorities": {
       "LOW": "an improvement, or a nuisance without consequences",
@@ -250,6 +253,9 @@
     "sendToRequester": "Send to the requester",
     "sendToUnit": "Send to the unit",
     "replySent": "Reply sent.",
+    "newMessages": "{count, plural, one {One new message.} other {{n} new messages.}}",
+    "changed": "This ticket has just changed.",
+    "showNews": "Show",
     "addNote": "Write an internal note",
     "noteText": "Internal note",
     "noteHint": "Only the digitalisation unit will see it. The requester is not told about it.",
@@ -272,7 +278,10 @@
     "backToList": "Back to the list",
     "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
     "question": "{name} is waiting for your answer",
-    "answer": "Answer now"
+    "answer": "Answer now",
+    "sendAgain": "The service did not answer. Send again: the same text will not be saved twice.",
+    "alreadySent": "An earlier version of this text was already saved: it is in the conversation above. To send this one too, send again.",
+    "alreadySentOnly": "Your reply had already been sent, but the status of the ticket was not changed. Change it separately."
   },
   "moves": {
     "NEW": "Move back to new",
@@ -543,6 +552,9 @@
     "related": "In the same category"
   },
   "form": {
+    "restored": "The text that you had not sent yet is back.",
+    "discard": "Discard it",
+    "signIn": "Sign in in a new tab",
     "required": "This field is required.",
     "incomplete": "Complete or correct this value.",
     "tooLong": "This text is over {max, plural, one {{n} character} other {{n} characters}}. Shorten it.",
@@ -557,6 +569,7 @@
     }
   },
   "ticketList": {
+    "skip": "Skip to the tickets",
     "statusAndPriority": "Status and priority",
     "number": "No. {number}",
     "viewsLabel": "Views",

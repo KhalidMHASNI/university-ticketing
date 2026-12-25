@@ -1,10 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { createContext, Fragment, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { useDraftKey } from "@/components/drafts";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
+import { usePathname } from "@/i18n/navigation";
+import { eraseDraft, keepDraft, keepingDraft, pageTexts, readDraft } from "@/lib/draft";
 import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
 
 /** The browser sends a date without its time as an empty one, so this stops before the end of a period gets lost. */
@@ -16,6 +19,9 @@ function stopAtHalfFilledField(event: SubmitEvent<HTMLFormElement>, message: str
   field.reportValidity();
   field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
 }
+
+/** The attempt that fields see while they show a draft */
+const RESTORED = -1;
 
 const FormContext = createContext<FormState>(emptyForm);
 
@@ -37,18 +43,27 @@ interface ActionFormProps {
   done?: string;
   /** An inactive form is hidden, unless it still holds something that was typed and not sent */
   active?: boolean;
+  /** Keeps what was typed until it is sent, under this name on this page */
+  draft?: string;
   className?: string;
   children: ReactNode;
 }
 
 /** A form for a server action. It tells the outcome, and after a problem keeps what was typed. */
-export function ActionForm({ action, done, active = true, className, children }: ActionFormProps) {
+export function ActionForm({ action, done, active = true, draft, className, children }: ActionFormProps) {
   const t = useTranslations("form");
+  const locale = useLocale();
+  const pathname = usePathname();
   // On the server the action itself, which is what makes the form work without JavaScript
-  const [state, dispatch, pending] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
+  const key = useDraftKey(draft);
+  const [state, dispatch, pending] = useActionState(typeof window === "undefined" ? action : keepingDraft(key, keepingText(action)), emptyForm);
   const outcome = useRef<HTMLDivElement>(null);
   // The attempt during which something was typed: a new attempt means that it was sent
   const [typedIn, setTypedIn] = useState<number>();
+  const page = useRef<Record<string, string>>({});
+  const [restored, setRestored] = useState<Record<string, string>>();
+  const [version, setVersion] = useState(0);
+  const isRestored = restored !== undefined && state.attempt === 0;
 
   const setSending = useContext(HoldContext)?.setSending;
   useEffect(() => {
@@ -59,16 +74,48 @@ export function ActionForm({ action, done, active = true, className, children }:
 
   useEffect(() => {
     if (state.attempt === 0) return;
+    // What the page came with is no longer what is saved
+    if (state.done) page.current = {};
     const invalidField = outcome.current?.closest("form")?.querySelector<HTMLElement>('[aria-invalid="true"]');
     (invalidField ?? outcome.current)?.focus();
   }, [state]);
 
-  if (!active && !state.failure && typedIn !== state.attempt) return null;
+  useEffect(() => {
+    if (!key) return;
+    const form = outcome.current?.closest("form");
+    if (form) page.current = pageTexts(form);
+    // Not before: the server knows no draft, and the first picture has to be the same as its page
+    const draft = readDraft(key, form);
+    setRestored(draft);
+    if (draft) setVersion((version) => version + 1);
+  }, [key]);
+
+  useEffect(() => {
+    // The previews in the administration listen to the document
+    if (restored) document.dispatchEvent(new Event("input"));
+  }, [restored]);
+
+  function typing(form: HTMLFormElement) {
+    setTypedIn(state.attempt);
+    if (key) keepDraft(key, form, page.current);
+  }
+
+  function discard() {
+    eraseDraft(key!);
+    setRestored(undefined);
+    setTypedIn(undefined);
+    setVersion(version + 1);
+    outcome.current?.focus();
+  }
+
+  if (!active && !state.failure && !isRestored && typedIn !== state.attempt) return null;
   return (
     // noValidate: the browser's own messages are in its language, not in the page's
     <form
       action={dispatch}
-      onInput={() => setTypedIn(state.attempt)}
+      onInput={(event) => typing(event.currentTarget)}
+      // Later than the above: a choice can have filled other fields
+      onChange={(event) => typing(event.currentTarget)}
       onSubmit={(event) => stopAtHalfFilledField(event, t("incomplete"))}
       noValidate
       className={className}
@@ -77,6 +124,11 @@ export function ActionForm({ action, done, active = true, className, children }:
         {state.failure && (
           <Notice tone="danger" className="mb-3">
             {state.message ?? t(`failures.${state.failure}`)}
+            {state.failure === "unauthorized" && (
+              <a href={`/${locale}?${new URLSearchParams({ next: pathname })}`} target="_blank" className="block w-fit font-semibold underline">
+                {t("signIn")}
+              </a>
+            )}
           </Notice>
         )}
         {state.done && done && (
@@ -84,17 +136,28 @@ export function ActionForm({ action, done, active = true, className, children }:
             {done}
           </Notice>
         )}
+        {isRestored && (
+          <Notice className="mb-3">
+            {t("restored")}{" "}
+            <button type="button" onClick={discard} className="font-semibold underline">
+              {t("discard")}
+            </button>
+          </Notice>
+        )}
       </div>
-      <FormContext value={state}>{children}</FormContext>
+      <FormContext value={isRestored ? { attempt: RESTORED, errors: {}, values: restored } : state}>
+        {/* key: a field only takes over another first value when it is new */}
+        <Fragment key={version}>{children}</Fragment>
+      </FormContext>
     </form>
   );
 }
 
-/** Folded away at first, and open once there is an outcome: without JavaScript an error in it would stay hidden. */
+/** Folded away at first, and open once there is an outcome or a draft: without JavaScript an error in it would stay hidden. */
 export function FormDetails({ summary, className = "", children }: { summary: string; className?: string; children: ReactNode }) {
   const { attempt } = useContext(FormContext);
   return (
-    <details open={attempt > 0} className="group">
+    <details open={attempt !== 0} className="group">
       <summary className={`flex w-fit list-none items-center gap-1.5 rounded-sm py-1 text-sm font-semibold ${className}`}>
         {/* Two icons: a turned one would turn the wrong way in Arabic */}
         <Icon name="next" className="size-4 group-open:hidden" />
@@ -104,6 +167,20 @@ export function FormDetails({ summary, className = "", children }: { summary: st
       {children}
     </details>
   );
+}
+
+/**
+ * Stays the same until the form is accepted, so that the API does the work once however often it is sent.
+ * Made by the server with the page, for browsers without JavaScript.
+ */
+export function RequestId({ value }: { value: string }) {
+  const { attempt, values } = useContext(FormContext);
+  const [own, setOwn] = useState(value);
+  // Going back shows the page as it came, with an id that was used. Browsers only have this function over https.
+  // Not before this effect: the first picture has to be the same as the page of the server
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setOwn(crypto.randomUUID?.() ?? value), [attempt, value]);
+  return <input type="hidden" name="requestId" value={values.requestId || own} />;
 }
 
 /** For fields that have to know what became of the form */

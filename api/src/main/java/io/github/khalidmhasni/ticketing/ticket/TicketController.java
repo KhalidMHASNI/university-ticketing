@@ -127,8 +127,9 @@ class TicketController {
         return Caller.of(token, users);
     }
 
-    /** The service and the day may be null. */
+    /** The request, the service and the day may be null. */
     record NewTicket(
+            UUID requestId,
             UUID serviceId,
             @NotNull Category category,
             @NotNull Priority priority,
@@ -137,8 +138,9 @@ class TicketController {
             LocalDate neededOn) {
     }
 
-    /** The status and the version may be null. */
-    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal, Status status, Integer version) {
+    /** The request, the status and the version may be null. */
+    record NewMessage(UUID requestId, @NotBlank @Size(max = 5000) String body, Boolean internal, Status status,
+            Integer version) {
 
         NewMessage {
             internal = internal != null && internal;

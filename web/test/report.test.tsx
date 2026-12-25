@@ -6,7 +6,7 @@ import type { Stats } from "@/lib/stats";
 import en from "@/messages/en.json";
 
 const { api, me } = vi.hoisted(() => ({ api: vi.fn(), me: { role: "AGENT" } }));
-vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: me }) }));
+vi.mock("@/lib/api", () => ({ api, getRole: async () => me.role }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<object>()),
   notFound: () => {

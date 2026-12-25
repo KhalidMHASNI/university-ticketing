@@ -132,23 +132,36 @@ class TicketRepository {
                 .list();
     }
 
-    /** Opens the ticket for the requester's entity; empty if they have none. To be followed by updateDueDate. */
+    /**
+     * Opens the ticket for the requester's entity; empty if they have none, or if this request already opened one.
+     * The same request at the same moment waits here for the first one to end. To be followed by updateDueDate.
+     */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            needed_on, due_at, due_hours)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, :neededOn, now(),
+                        INSERT INTO ticket (entity_id, requester_id, request_id, service_id, category, priority, subject,
+                                            description, needed_on, due_at, due_hours)
+                        SELECT entity_id, id, :requestId, :serviceId, :category, :priority, :subject, :description, :neededOn, now(),
                                (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
+                        ON CONFLICT (requester_id, request_id) DO NOTHING
                         RETURNING number
                         """)
                 .param("requesterId", requesterId)
+                .param("requestId", ticket.requestId())
                 .param("serviceId", ticket.serviceId())
                 .param("category", ticket.category().name())
                 .param("priority", ticket.priority().name())
                 .param("subject", ticket.subject())
                 .param("description", ticket.description())
                 .param("neededOn", ticket.neededOn())
+                .query(Long.class)
+                .optional();
+    }
+
+    Optional<Long> findOpened(UUID requesterId, UUID requestId) {
+        return jdbc.sql("SELECT number FROM ticket WHERE requester_id = :requesterId AND request_id = :requestId")
+                .param("requesterId", requesterId)
+                .param("requestId", requestId)
                 .query(Long.class)
                 .optional();
     }
@@ -385,13 +398,27 @@ class TicketRepository {
                 .update();
     }
 
+    /** To be asked while the ticket is locked: the same request at the same moment waits there. Never for null. */
+    boolean isWritten(long number, UUID authorId, UUID requestId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT FROM ticket_message
+                            WHERE ticket_number = :number AND author_id = :authorId AND request_id = :requestId::uuid)
+                        """)
+                .param("number", number)
+                .param("authorId", authorId)
+                .param("requestId", requestId)
+                .query(Boolean.class)
+                .single();
+    }
+
     void addMessage(long number, Caller author, NewMessage message) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, internal)
-                        VALUES (:number, :authorId, :fromStaff, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, request_id, from_staff, body, internal)
+                        VALUES (:number, :authorId, :requestId, :fromStaff, :body, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
+                .param("requestId", message.requestId())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
                 .param("internal", message.internal())

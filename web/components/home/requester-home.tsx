@@ -14,7 +14,7 @@ import { TicketList } from "./ticket-list";
 const SHOWN = 6;
 const titles = { fr: "titleFr", ar: "titleAr", en: "titleEn" } as const;
 
-export function RequesterHome({ tickets, articles }: RequesterData) {
+export function RequesterHome({ hasEntity, tickets, articles }: RequesterData & { hasEntity: boolean }) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
   const more = (count: number, href: string) =>
@@ -26,9 +26,9 @@ export function RequesterHome({ tickets, articles }: RequesterData) {
     );
   return (
     <>
-      {!tickets && <NoEntityNotice />}
+      {!hasEntity && <NoEntityNotice />}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {tickets && (
+        {hasEntity && (
           <div className="grid gap-6">
             <Part result={tickets.waiting}>
               {({ items, totalItems }) =>
@@ -76,7 +76,7 @@ export function RequesterHome({ tickets, articles }: RequesterData) {
                 <ul className="border-t border-line">
                   {list.slice(0, 4).map((article) => (
                     <li key={article.id} className="border-b border-line last:border-0">
-                      <Link href={`/help/${article.id}`} className="flex min-h-11 items-center gap-3 px-5 py-2.5 transition-colors hover:bg-hover hover:text-accent focus-visible:-outline-offset-2">
+                      <Link href={`/help/${article.id}`} prefetch={false} className="flex min-h-11 items-center gap-3 px-5 py-2.5 transition-colors hover:bg-hover hover:text-accent focus-visible:-outline-offset-2">
                         <Icon name="book" className="size-4.5 text-muted" />
                         <bdi className="min-w-0 wrap-break-word">{article[titles[locale]]}</bdi>
                         <LinkPending />

@@ -59,6 +59,7 @@
     "intro": "Ouvrez un ticket, échangez avec l’agent qui le traite et suivez‑le jusqu’à sa résolution.",
     "signIn": "Se connecter",
     "failed": "La connexion n’a pas abouti. Réessayez ; si le problème persiste, contactez le pôle de digitalisation.",
+    "signInFirst": "Connectez-vous pour continuer. Si vous étiez déjà connecté, votre session a pris fin. Vous arriverez ensuite sur la page demandée.",
     "who": "Pour qui",
     "whoText": "Le personnel des établissements et des services centraux.",
     "account": "Quel compte utiliser",
@@ -229,6 +230,8 @@
     "description": "Description",
     "descriptionHint": "Ce qui se passe, depuis quand, et sur quel équipement ou service. N’indiquez jamais de mot de passe.",
     "submit": "Ouvrir le ticket",
+    "alreadyOpened": "Une première version de ce texte a déjà ouvert le ticket n° {number}. Pour la compléter, répondez dans ce ticket. Pour ouvrir quand même un second ticket, envoyez à nouveau.",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : si le ticket a déjà été enregistré, il ne sera pas ouvert deux fois.",
     "priority": "{name} : {meaning}",
     "priorities": {
       "LOW": "une amélioration, ou une gêne sans conséquence",
@@ -250,6 +253,9 @@
     "sendToRequester": "Envoyer au demandeur",
     "sendToUnit": "Envoyer au pôle",
     "replySent": "Réponse envoyée.",
+    "newMessages": "{count, plural, one {Un nouveau message.} other {{n} nouveaux messages.}}",
+    "changed": "Ce ticket vient de changer.",
+    "showNews": "Afficher",
     "addNote": "Écrire une note interne",
     "noteText": "Note interne",
     "noteHint": "Seul le pôle de digitalisation la verra. Le demandeur n’en est pas informé.",
@@ -272,7 +278,10 @@
     "backToList": "Retour à la liste",
     "closedForRequester": "Ce ticket est clos et n’accepte plus de message. Si le problème revient, ouvrez un nouveau ticket en rappelant ce numéro.",
     "question": "{name} attend votre réponse",
-    "answer": "Répondre maintenant"
+    "answer": "Répondre maintenant",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : le même texte ne sera pas enregistré deux fois.",
+    "alreadySent": "Une première version de ce texte a déjà été enregistrée : elle est dans les échanges ci-dessus. Pour envoyer aussi celle-ci, envoyez à nouveau.",
+    "alreadySentOnly": "Votre réponse avait déjà été envoyée, mais le statut du ticket n’a pas été changé. Changez-le à part."
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",
@@ -543,6 +552,9 @@
     "related": "Dans la même catégorie"
   },
   "form": {
+    "restored": "Le texte que vous n’aviez pas encore envoyé est de retour.",
+    "discard": "L’effacer",
+    "signIn": "Se connecter dans un nouvel onglet",
     "required": "Ce champ est obligatoire.",
     "incomplete": "Complétez ou corrigez cette valeur.",
     "tooLong": "Ce texte dépasse {max, plural, one {{n} caractère} other {{n} caractères}}. Raccourcissez-le.",
@@ -557,6 +569,7 @@
     }
   },
   "ticketList": {
+    "skip": "Aller aux tickets",
     "statusAndPriority": "Statut et priorité",
     "number": "N° {number}",
     "viewsLabel": "Vues",

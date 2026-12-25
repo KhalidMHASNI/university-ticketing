@@ -991,6 +991,11 @@ export interface components {
             totalItems: number;
         };
         NewTicket: {
+            /**
+             * Format: uuid
+             * @description Optional. A random id for this request. Sent again for the same requester, it opens nothing and returns the first ticket as it is now, whatever the rest says.
+             */
+            requestId?: string | null;
             category: components["schemas"]["Category"];
             priority: components["schemas"]["Priority"];
             /**
@@ -1965,6 +1970,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says.
+                     */
+                    requestId?: string | null;
                     /** @description Not blank. */
                     body: string;
                     /** @default false */

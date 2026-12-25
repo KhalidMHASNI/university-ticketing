@@ -41,7 +41,7 @@ export default async function TemplatePage({ params }: Props) {
         }
       />
       <Panel className="max-w-3xl">
-        <ActionForm action={saveTemplate.bind(null, template?.id ?? null)} done={t("templates.saved")}>
+        <ActionForm action={saveTemplate.bind(null, template?.id ?? null)} done={t("templates.saved")} draft="template">
           {template && <VersionField version={template.version} />}
           <div className="mb-5 grid gap-5">
             <TextField name="title" label={t("templates.name")} hint={t("templates.nameHint")} value={template?.title} />

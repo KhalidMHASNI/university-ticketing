@@ -24,7 +24,7 @@ const { api, user } = vi.hoisted(() => ({
   api: vi.fn<(path: string) => Promise<unknown>>(),
   user: { role: "ADMIN" as Role },
 }));
-vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }) }));
+vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }), getRole: async () => user.role }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",

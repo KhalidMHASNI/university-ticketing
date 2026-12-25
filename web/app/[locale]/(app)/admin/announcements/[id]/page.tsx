@@ -50,6 +50,7 @@ export default async function AnnouncementPage({ params }: Props) {
       <ActionForm
         action={saveAnnouncement.bind(null, announcement?.id ?? null)}
         done={t("announcements.saved")}
+        draft="announcement"
         className="grid max-w-6xl gap-6"
       >
         {announcement && <VersionField version={announcement.version} />}

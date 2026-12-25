@@ -12,14 +12,8 @@ import { Link } from "@/i18n/navigation";
 import type { Notification } from "@/lib/api";
 import type { FormState } from "@/lib/form";
 import { formatNumber } from "@/lib/format";
-import { poll } from "@/lib/polling";
+import { getJson, poll } from "@/lib/polling";
 import { NotificationList } from "./notification-list";
-
-async function ask<T>(path: string): Promise<T> {
-  const response = await fetch(path, { signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error(String(response.status), { cause: response.status });
-  return response.json();
-}
 
 /** A link to all notifications. With JavaScript it opens the latest ones instead. */
 export function Bell({ count }: { count: Promise<number> }) {
@@ -38,24 +32,17 @@ export function Bell({ count }: { count: Promise<number> }) {
   useEffect(() => {
     let known: number | Promise<number> = count;
     return poll(async () => {
-      try {
-        const now = (await ask<{ count: number }>(`/${locale}/notifications/count`)).count;
-        // Said aloud only when it went up
-        setNews(now > (await known) ? t("unreadCount", { count: now, n: formatNumber(now, locale) }) : "");
-        known = now;
-        setPolled({ after: count, count: now });
-        return true;
-      } catch (error) {
-        // Signed out: nothing more to ask for
-        if ((error as Error).cause === 401) return false;
-        throw error;
-      }
+      const now = (await getJson<{ count: number }>(`/${locale}/notifications/count`)).count;
+      // Said aloud only when it went up
+      setNews(now > (await known) ? t("unreadCount", { count: now, n: formatNumber(now, locale) }) : "");
+      known = now;
+      setPolled({ after: count, count: now });
     });
   }, [count, locale, t]);
 
   async function load() {
     try {
-      setLatest(await ask<Notification[]>(`/${locale}/notifications/latest`));
+      setLatest(await getJson<Notification[]>(`/${locale}/notifications/latest`));
       setFailed(false);
     } catch {
       setFailed(true);

@@ -3,8 +3,9 @@ import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
-import type { components } from "./api-schema";
+import { type components, roleValues } from "./api-schema";
 import { env } from "./env";
+import { ASKED, askedPage } from "./return";
 import { readTokens } from "./tokens";
 
 type Schemas = components["schemas"];
@@ -64,11 +65,13 @@ export interface Write {
 
 /** Calls the API as the signed-in user. Without a session, a page sends the user to the sign-in page. */
 export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
-  const tokens = await readTokens(await headers());
+  const received = await headers();
+  const tokens = await readTokens(received);
   if (!tokens) {
     // A redirect would throw away what the user typed
     if (init) return { ok: false, failure: "unauthorized" };
-    return redirect({ href: "/", locale: await getLocale() });
+    const next = askedPage(received.get(ASKED));
+    return redirect({ href: { pathname: "/", query: next && { next } }, locale: await getLocale() });
   }
 
   // Without the query, which holds what the user searched for
@@ -105,6 +108,21 @@ function refusals(problem: string): { refused?: Refusal[] } {
   } catch {
     // A proxy in between answers with a page
     return {};
+  }
+}
+
+/**
+ * From the token, as the API does it, so that a page can ask at once for what its reader may see, together with getMe.
+ * It only decides what is asked for: the API checks the token itself.
+ */
+export async function getRole(): Promise<Role | undefined> {
+  const tokens = await readTokens(await headers());
+  try {
+    const { realm_access } = JSON.parse(Buffer.from(tokens!.accessToken.split(".")[1]!, "base64url").toString());
+    return roleValues.findLast((role) => realm_access.roles.includes(role.toLowerCase()));
+  } catch {
+    // Nobody is signed in, or somebody without a role: getMe says which
+    return undefined;
   }
 }
 

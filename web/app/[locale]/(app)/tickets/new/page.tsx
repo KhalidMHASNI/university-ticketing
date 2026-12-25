@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewTicketPage({ searchParams }: PageProps<"/[locale]/tickets/new">) {
-  const me = await getMe();
+  const [me, catalogue] = await Promise.all([getMe(), api<Service[]>("/api/services")]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
 
   const t = await getTranslations();
@@ -101,8 +101,7 @@ export default async function NewTicketPage({ searchParams }: PageProps<"/[local
       <TicketList tickets={caller.openTickets} />
     </Panel>
   );
-  const answer = await api<Service[]>("/api/services");
-  const services = answer.ok ? answer.data.map((service) => localService(service, locale)) : [];
+  const services = catalogue.ok ? catalogue.data.map((service) => localService(service, locale)) : [];
   const isChosen = asked ? asked === NO_SERVICE || services.some(({ id }) => id === asked) : category !== undefined;
   // Without a catalogue there is nothing to choose, and the form does without
   if (!isChosen && services.length > 0) {
@@ -119,8 +118,7 @@ export default async function NewTicketPage({ searchParams }: PageProps<"/[local
       {header}
       {openTickets}
       <Panel className="max-w-5xl">
-        <NewTicketForm>
-          {caller && <input type="hidden" name="requesterId" value={caller.id} />}
+        <NewTicketForm requestId={crypto.randomUUID()} requesterId={caller?.id}>
           <ServiceFields services={services} serviceId={services.find(({ id }) => id === asked)?.id} category={category}>
             <Suggestions>
               <TextField name="subject" label={t("tickets.subject")} hint={t("newTicket.subjectHint")} />

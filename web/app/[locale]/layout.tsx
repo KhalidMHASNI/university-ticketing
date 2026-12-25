@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { Mona_Sans, Readex_Pro, Reem_Kufi } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
+import { everywhere, pick } from "@/lib/client-messages";
 import { readPreference } from "@/lib/preferences";
 import "../globals.css";
 
@@ -39,7 +40,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       className={`${latin.variable} ${arabic.variable} ${kufic.variable}`}
     >
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={pick(await getMessages(), everywhere)}>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

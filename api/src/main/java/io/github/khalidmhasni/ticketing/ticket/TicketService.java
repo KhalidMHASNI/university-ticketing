@@ -79,9 +79,7 @@ public class TicketService {
     @Transactional
     TicketDetail createFor(Caller caller, UUID requesterId, NewTicket ticket) {
         findRequester(requesterId);
-        var created = create(caller, requesterId, ticket);
-        notifications.add(Notification.Type.OPENED_FOR_YOU, created.ticket().number(), caller.id());
-        return created;
+        return create(caller, requesterId, ticket);
     }
 
     private Requester findRequester(UUID id) {
@@ -95,11 +93,18 @@ public class TicketService {
         }
         rejectImpossibleDay(ticket.neededOn());
         tickets.keepCalendar();
-        var number = tickets.create(requesterId, ticket).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet"));
+        var opened = tickets.create(requesterId, ticket);
+        if (opened.isEmpty()) {
+            return get(caller, tickets.findOpened(requesterId, ticket.requestId()).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet")));
+        }
+        var number = opened.get();
         tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
         notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
+        if (!requesterId.equals(caller.id())) {
+            notifications.add(Notification.Type.OPENED_FOR_YOU, number, caller.id());
+        }
         return get(caller, number);
     }
 
@@ -117,6 +122,10 @@ public class TicketService {
         }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
+        // Before the other checks: the first one raised the version, and may have resolved the ticket.
+        if (tickets.isWritten(number, caller.id(), message.requestId())) {
+            return get(caller, number);
+        }
         rejectIfOutdated(ticket, message.version());
         rejectIfClosed(ticket);
         if (message.status() != null && ticket.status() == Status.RESOLVED) {

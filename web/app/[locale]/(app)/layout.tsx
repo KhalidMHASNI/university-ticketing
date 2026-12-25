@@ -1,9 +1,11 @@
 import { useTranslations } from "next-intl";
 import { cookies } from "next/headers";
+import { Drafts } from "@/components/drafts";
 import { BottomNavigation, MainNavigation } from "@/components/main-navigation";
 import { Announcements } from "@/components/shell/announcements";
 import { Brand } from "@/components/shell/brand";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { KeepFocus } from "@/components/shell/keep-focus";
 import { NotificationBell } from "@/components/shell/notification-bell";
 import { SidebarToggle } from "@/components/shell/preferences";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -11,24 +13,24 @@ import { Icon } from "@/components/ui/icon";
 import { Popover } from "@/components/ui/menu";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
-import { type Announcement, api, getMe, type User } from "@/lib/api";
+import { type Announcement, api, getMe, getRole, type Role, type User } from "@/lib/api";
 import { navigation } from "@/lib/navigation";
 import { readPreference, type Theme } from "@/lib/preferences";
 
 export default async function AppLayout({ children }: LayoutProps<"/[locale]">) {
-  const [me, announcements, jar] = await Promise.all([getMe(), api<Announcement[]>("/api/announcements"), cookies()]);
+  const [me, role, announcements, jar] = await Promise.all([getMe(), getRole(), api<Announcement[]>("/api/announcements"), cookies()]);
   return (
-    <Shell user={me.ok ? me.data : undefined} theme={readPreference("theme", jar.get("theme")?.value)}>
+    <Shell user={me.ok ? me.data : undefined} role={role} theme={readPreference("theme", jar.get("theme")?.value)}>
       {/* An extra: when it cannot be had, the page does without */}
       {announcements.ok && <Announcements announcements={announcements.data} />}
-      {children}
+      <Drafts person={me.ok ? me.data.id : undefined}>{children}</Drafts>
     </Shell>
   );
 }
 
-function Shell({ user, theme, children }: { user?: User; theme: Theme; children: React.ReactNode }) {
+function Shell({ user, role, theme, children }: { user?: User; role?: Role; theme: Theme; children: React.ReactNode }) {
   const t = useTranslations();
-  const links = user ? navigation(user.role) : [];
+  const links = navigation(role);
   return (
     <div className="lg:flex">
       <a href="#content" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2">
@@ -61,6 +63,7 @@ function Shell({ user, theme, children }: { user?: User; theme: Theme; children:
           </div>
         </header>
 
+        <KeepFocus />
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[100rem] grow px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
           {children}
           <div className="loading-page">

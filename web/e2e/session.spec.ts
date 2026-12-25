@@ -2,7 +2,7 @@ import { en, expect, signIn, test } from "./people";
 
 test("signing in and out", async ({ page, context }) => {
   await page.goto("/en/tickets");
-  await expect(page, "without a session").toHaveURL(/\/en$/);
+  await expect(page, "without a session").toHaveURL(/\/en\?next=%2Ftickets$/);
 
   await signIn(page, "requester2");
   const session = (await context.cookies()).filter(({ name }) => name.includes("session-token"));
@@ -17,8 +17,8 @@ test("signing in and out", async ({ page, context }) => {
   await expect(page.locator("main form button")).toHaveText(en.landing.signIn);
   expect((await context.cookies()).filter(({ name }) => name.includes("session-token"))).toEqual([]);
   await page.goBack();
-  await page.goto("/en/tickets");
-  await expect(page).toHaveURL(/\/en$/);
+  await page.goto("/en/tickets?status=NEW");
+  await expect(page.locator("main")).toContainText(en.landing.signInFirst);
   expect((await page.request.get("/en/notifications/count")).status()).toBe(401);
 
   // Keycloak forgot them too: it asks for the password again
