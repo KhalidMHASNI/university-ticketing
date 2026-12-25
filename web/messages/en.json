@@ -1047,5 +1047,18 @@
     "send": "Ask and wait for the answer",
     "sent": "Question sent. The ticket waits for the answer.",
     "asked": "To go on, we still need:"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "list": "List",
+    "layout": "Layout",
+    "count": "{count, plural, =0 {Nothing is needed in the next six weeks} one {{n} ticket needed in the next six weeks} other {{n} tickets needed in the next six weeks}}",
+    "limit": "The first {n} are shown, use a filter to see the others.",
+    "nothing": "Nothing is needed.",
+    "off": "Day off: {name}",
+    "otherHours": "{name}, {when}: other hours.",
+    "closure": "{name}, {when}: closed.",
+    "download": "Add to my calendar (.ics)",
+    "event": "Ticket no. {number}: {name}"
   }
 }

@@ -28,6 +28,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
 | Ask once | An agent ticks what is missing from what the service wants to know; the requester reads the question in their own language, and the ticket waits for the answer |
 | I have the same problem | One click on an announcement opens a ticket that is already linked to the main ticket of that problem, only one for each person |
+| Agenda | The list of tickets by the day they are needed, for six weeks, with days off and special periods; the day of one ticket as an `.ics` file for one's own calendar |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
 | Ready-made replies | Agents answer common requests faster |

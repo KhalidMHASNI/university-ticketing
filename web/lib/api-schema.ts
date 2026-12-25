@@ -1399,6 +1399,8 @@ export interface components {
         overdue: boolean;
         /** @description Only tickets whose neededBeforeDue is true. */
         neededBeforeDue: boolean;
+        /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+        neededWithin: number;
         /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
         sort: "UPDATED" | "CREATED" | "DUE" | "NEEDED" | "PRIORITY";
     };
@@ -1683,6 +1685,8 @@ export interface operations {
                 overdue?: components["parameters"]["overdue"];
                 /** @description Only tickets whose neededBeforeDue is true. */
                 neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+                neededWithin?: components["parameters"]["neededWithin"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
                 /** @description Starts at 0. */
@@ -1885,6 +1889,8 @@ export interface operations {
                 overdue?: components["parameters"]["overdue"];
                 /** @description Only tickets whose neededBeforeDue is true. */
                 neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+                neededWithin?: components["parameters"]["neededWithin"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
             };

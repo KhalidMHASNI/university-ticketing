@@ -1047,5 +1047,18 @@
     "send": "Demander et attendre la réponse",
     "sent": "Demande envoyée. Le ticket attend la réponse.",
     "asked": "Pour continuer, il nous manque :"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "list": "Liste",
+    "layout": "Présentation",
+    "count": "{count, plural, =0 {Rien de demandé pour les six prochaines semaines} one {{n} ticket demandé pour les six prochaines semaines} other {{n} tickets demandés pour les six prochaines semaines}}",
+    "limit": "Les {n} premiers sont affichés, filtrez pour voir les autres.",
+    "nothing": "Rien de demandé.",
+    "off": "Jour chômé : {name}",
+    "otherHours": "{name}, {when} : autres horaires.",
+    "closure": "{name}, {when} : fermé.",
+    "download": "Ajouter à mon agenda (.ics)",
+    "event": "Ticket n° {number} : {name}"
   }
 }

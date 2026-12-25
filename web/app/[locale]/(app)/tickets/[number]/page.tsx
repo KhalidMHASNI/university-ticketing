@@ -215,7 +215,16 @@ export default async function TicketPage(props: Props) {
               {ticket.neededOn && (
                 <div className="col-span-2">
                   <dt>{t("needed.on")}</dt>
-                  <dd>{formatDay(ticket.neededOn, locale)}</dd>
+                  <dd>
+                    {formatDay(ticket.neededOn, locale)}
+                    {isOpen && (
+                      // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
+                      <a href={`/${locale}/tickets/${ticket.number}/calendar`} className="mt-1 flex w-fit items-center gap-1.5 text-sm font-semibold text-accent hover:underline print:hidden">
+                        <Icon name="calendar" className="size-4" />
+                        {t("agenda.download")}
+                      </a>
+                    )}
+                  </dd>
                 </div>
               )}
               <div>
