@@ -16,6 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("board") };
 }
 
+/** Of the 20 that the API gives: each card costs time on a slow PC, and the list of the column has them all. */
+const CARDS = 15;
+
 /** Open tickets by due date. For the others it has passed, and what matters is what was done last. */
 const isDone = (status: Status) => status === "RESOLVED" || status === "CLOSED";
 
@@ -38,7 +41,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/[locale]/b
   const columns: Column[] = [];
   for (const [index, page] of pages.entries()) {
     if (!page.ok) return <FailureMessage failure={page.failure} />;
-    columns.push({ status: statusValues[index]!, cards: page.data.items, total: page.data.totalItems });
+    columns.push({ status: statusValues[index]!, cards: page.data.items.slice(0, CARDS), total: page.data.totalItems });
   }
 
   const t = await getTranslations();
