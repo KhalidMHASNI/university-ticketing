@@ -17,8 +17,9 @@ public class NotificationRepository {
     /** The recipient's entity and role may have changed since the notification was written. */
     private static final String VISIBLE = """
              AND (:staff OR n.type <> 'INTERNAL_NOTE' AND EXISTS (
-                 SELECT FROM ticket JOIN app_user USING (entity_id)
-                 WHERE ticket.number = n.ticket_number AND app_user.id = n.recipient_id))
+                 SELECT FROM ticket JOIN app_user ON app_user.id = n.recipient_id
+                 WHERE ticket.number = n.ticket_number
+                   AND (ticket.entity_id = app_user.entity_id OR ticket.requester_id = app_user.id)))
             """;
 
     private final JdbcClient jdbc;
@@ -48,7 +49,7 @@ public class NotificationRepository {
                         SELECT DISTINCT ON (u.id) u.id, t.number, :type, :actorId::uuid
                         FROM ticket t JOIN app_user u ON %s
                         WHERE (t.number = :ticketNumber OR t.number = ANY (:alongWithIt)) AND u.id <> :actorId
-                          AND (u.role <> 'REQUESTER' OR u.entity_id = t.entity_id AND :type <> 'INTERNAL_NOTE')
+                          AND (u.role <> 'REQUESTER' OR (u.entity_id = t.entity_id OR u.id = t.requester_id) AND :type <> 'INTERNAL_NOTE')
                         ORDER BY u.id, t.number <> :ticketNumber, t.number
                         """.formatted(recipients))
                 .param("type", type.name())

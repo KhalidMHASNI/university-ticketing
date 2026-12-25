@@ -9,6 +9,7 @@ import { readTokens } from "./tokens";
 
 type Schemas = components["schemas"];
 export type User = Schemas["User"];
+export type ManagedUser = Schemas["ManagedUser"];
 export type Role = Schemas["Role"];
 export type Entity = Schemas["Entity"];
 export type Template = Schemas["Template"];

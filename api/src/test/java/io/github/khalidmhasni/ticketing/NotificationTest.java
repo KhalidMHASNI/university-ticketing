@@ -9,6 +9,8 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
@@ -18,6 +20,7 @@ import io.github.khalidmhasni.ticketing.notification.NotificationJob;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 
 /** Agents also hear about the tickets of other tests, so only the notifications of this test's ticket are read. */
 class NotificationTest extends ApiTest {
@@ -144,22 +147,43 @@ class NotificationTest extends ApiTest {
     }
 
     @Test
-    void requesterOutsideTheEntitySeesNothing() {
-        reply(agent, "Bonjour");
-        assertThat(unread(requester)).isEqualTo(1);
-
+    void whoeverChangesEntityStillHearsAboutTheTicketsTheyOpened() {
         for (var elsewhere : new UUID[] {newEntity(), null}) {
             attach(requesterId, elsewhere);
-            assertThat(json(get("/api/notifications", requester))).isEmpty();
-            assertThat(unread(requester)).isZero();
-            reply(agent, "Toujours là ?");
-            read(requester, "null").expectStatus().isNoContent();
+            reply(agent, "Quel étage ?");
         }
 
-        attach(requesterId, entity);
-        // Only the first: nothing was written for someone outside. It was not shown, so it is still unread.
-        assertThat(types(requester)).containsExactly("REPLY");
-        assertThat(unread(requester)).isEqualTo(1);
+        assertThat(types(requester)).containsExactly("REPLY", "REPLY");
+        assertThat(unread(requester)).isEqualTo(2);
+        read(requester, "null").expectStatus().isNoContent();
+        assertThat(unread(requester)).isZero();
+    }
+
+    /** By an administrator, by a token without a role, or by one with another role. */
+    @ParameterizedTest
+    @ValueSource(strings = {"closed", "no role", "requester"})
+    void overdueTicketOfAnAgentWhoLeavesIsAnnouncedToTheWholeUnit(String way) {
+        assign(admin, agentId);
+        due("now() - interval '1 hour'");
+        job.run();
+        clear();
+        job.run();
+        assertThat(types(admin)).isEmpty();
+
+        switch (way) {
+            case "closed" -> json(put("/api/users/%s/active".formatted(agentId), admin, "{\"active\": false}"));
+            case "no role" -> expectProblem(get("/api/me", KEYCLOAK.token(agentId, "Karim")), FORBIDDEN);
+            default -> json(get("/api/me", KEYCLOAK.token(agentId, "Karim", "requester")));
+        }
+        job.run();
+        job.run();
+        assertThat(types(admin)).containsExactly("OVERDUE");
+        assertThat(jdbc.sql("SELECT count(*) FROM notification WHERE ticket_number = ? AND recipient_id = ?")
+                .params(number, agentId).query(Long.class).single()).isZero();
+
+        clear();
+        reply(requester, "Toujours en panne");
+        assertThat(types(admin)).containsExactly("REPLY");
     }
 
     @Test

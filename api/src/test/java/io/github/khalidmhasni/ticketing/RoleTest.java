@@ -23,6 +23,8 @@ class RoleTest extends ApiTest {
             "PUT,  /api/entities/{id},          admin",
             "GET,  /api/users,                  admin",
             "PUT,  /api/users/{id}/entity,      admin",
+            "PUT,  /api/users/{id}/active,      admin",
+            "PUT,  /api/users/{id}/open-tickets, admin",
             "GET,  /api/agents,                 agent admin",
             "GET,  /api/tickets,                requester agent admin",
             "GET,  /api/tickets/export,         agent admin",

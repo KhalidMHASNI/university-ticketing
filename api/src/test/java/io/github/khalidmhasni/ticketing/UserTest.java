@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 class UserTest extends ApiTest {
@@ -135,6 +137,94 @@ class UserTest extends ApiTest {
                         .contains(agent.toString(), admin.toString())
                         .doesNotContain(user.toString()))
                 .jsonPath("$[0].email").doesNotExist();
+    }
+
+    @Test
+    void closedAccessTakesEffectAtOnceAndUntilItIsGivenBack() {
+        var agent = KEYCLOAK.token(user, "Karim", "agent");
+        get("/api/me", agent).expectStatus().isOk();
+
+        put(activePath(user), admin(), "{\"active\": false}").expectStatus().isOk().expectBody()
+                .jsonPath("$.active").isEqualTo(false)
+                .jsonPath("$.role").isEqualTo(null);
+        for (var path : List.of("/api/me", "/api/tickets", "/api/unknown")) {
+            expectProblem(get(path, agent), FORBIDDEN);
+        }
+        expectNoAgent();
+
+        put(activePath(user), admin(), "{\"active\": true}").expectStatus().isOk();
+        get("/api/me", agent).expectStatus().isOk().expectBody().jsonPath("$.role").isEqualTo("AGENT");
+    }
+
+    @Test
+    void whoeverHasNoRoleAnyMoreIsNoAgent() {
+        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk();
+
+        expectProblem(get("/api/me", KEYCLOAK.token(user, "Karim", "offline_access")), FORBIDDEN);
+        expectNoAgent();
+
+        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk()
+                .expectBody().jsonPath("$.role").isEqualTo("AGENT");
+    }
+
+    @Test
+    void strangerWithoutARoleGetsNoProfile() {
+        expectProblem(get("/api/me", KEYCLOAK.token(user, "Karim")), FORBIDDEN);
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE id = ?").param(user).query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void nobodyClosesTheirOwnAccess() {
+        var admin = KEYCLOAK.token(user, "Salma", "admin");
+        expectProblem(put(activePath(user), admin, "{\"active\": false}"), CONFLICT);
+        expectProblem(put(activePath(user), admin(), "{}"), BAD_REQUEST);
+        expectProblem(put(activePath(UUID.randomUUID()), admin(), "{\"active\": false}"), NOT_FOUND);
+        get("/api/me", admin).expectStatus().isOk();
+    }
+
+    @Test
+    void openTicketsOfAnAgentWhoLeavesArePassedOn() {
+        var successor = UUID.randomUUID();
+        var successorToken = KEYCLOAK.token(successor, "Nadia", "agent");
+        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk();
+        get("/api/me", successorToken).expectStatus().isOk();
+        var requester = UUID.randomUUID();
+        get("/api/me", KEYCLOAK.token(requester, "Amina", "requester")).expectStatus().isOk();
+        var numbers = jdbc.sql("""
+                INSERT INTO ticket (entity_id, requester_id, assignee_id, category, priority, status, subject, description, due_at)
+                SELECT :entity, :requester, :agent, 'OTHER', 'LOW', status, 's', 'd', now() + interval '1 day'
+                FROM unnest(ARRAY['NEW', 'IN_PROGRESS', 'WAITING', 'RESOLVED', 'CLOSED']) AS status RETURNING number""")
+                .param("entity", anyEntity()).param("requester", requester).param("agent", user)
+                .query(Long.class).list();
+        put(activePath(user), admin(), "{\"active\": false}").expectStatus().isOk()
+                .expectBody().jsonPath("$.openTickets").isEqualTo(3);
+
+        var path = "/api/users/%s/open-tickets".formatted(user);
+        for (var wrong : List.of("{}", "{\"assigneeId\": \"%s\"}".formatted(user), "{\"assigneeId\": \"%s\"}".formatted(requester))) {
+            expectProblem(put(path, admin(), wrong), BAD_REQUEST);
+        }
+        put(path, admin(), "{\"assigneeId\": \"%s\"}".formatted(successor)).expectStatus().isNoContent();
+
+        assertThat(jdbc.sql("SELECT status FROM ticket WHERE assignee_id = ? ORDER BY number").param(successor)
+                .query(String.class).list()).containsExactly("NEW", "IN_PROGRESS", "WAITING");
+        get("/api/tickets/" + numbers.getFirst(), successorToken).expectBody()
+                .jsonPath("$.assignee.name").isEqualTo("Nadia")
+                .jsonPath("$.history[0].type").isEqualTo("ASSIGNEE")
+                .jsonPath("$.history[0].from").isEqualTo("Karim")
+                .jsonPath("$.history[0].to").isEqualTo("Nadia");
+        get("/api/notifications", successorToken).expectBody()
+                .jsonPath("$[?(@.type == 'ASSIGNED')].ticketNumber").value(List.class, told -> assertThat(told).hasSize(3));
+    }
+
+    private void expectNoAgent() {
+        get("/api/agents", agent()).expectBody()
+                .jsonPath("$[*].id").value(List.class, ids -> assertThat(ids).doesNotContain(user.toString()));
+        get("/api/users", admin()).expectBody()
+                .jsonPath("$[?(@.id == '%s')].role".formatted(user)).value(List.class, roles -> assertThat(roles).containsOnlyNulls());
+    }
+
+    private static String activePath(UUID user) {
+        return "/api/users/%s/active".formatted(user);
     }
 
     private String profileName() {

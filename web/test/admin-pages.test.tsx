@@ -127,3 +127,18 @@ test("the audit log names what still exists and keeps the request as it was", as
   expect(text).toContain(`PUT ${path}`);
   expect(text).toContain("PATCH /api/later");
 });
+
+test("somebody without access is shown with the tickets they still have, and nobody can shut themselves out", async () => {
+  user.role = "ADMIN";
+  const person = { id, name: "Agent B", email: null, role: null, entity: null, active: false, openTickets: 3 };
+  api.mockImplementation(async (asked) => ({
+    ok: true,
+    data: asked === "/api/users" ? [person, { ...person, id: "u", name: "Imane", role: "ADMIN", active: true, openTickets: 0 }] : [],
+  }));
+  const text = show(await UsersPage());
+  expect(text).toContain("No access");
+  expect(text).toContain("3 open tickets assigned");
+  expect(text).toContain(`/tickets?assignee=${id}`);
+  expect(text).toContain("Give access back");
+  expect(text).not.toContain("Close access");
+});

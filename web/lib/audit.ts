@@ -7,6 +7,8 @@ const routes = {
   "POST /api/entities": "entityAdded",
   "PUT /api/entities/{id}": "entityChanged",
   "PUT /api/users/{id}/entity": "userAttached",
+  "PUT /api/users/{id}/active": "accessChanged",
+  "PUT /api/users/{id}/open-tickets": "ticketsHandedOver",
   "POST /api/templates": "templateAdded",
   "PUT /api/templates/{id}": "templateChanged",
   "DELETE /api/templates/{id}": "templateDeleted",

@@ -318,7 +318,20 @@
     "show": "Personnes affichées",
     "all": "Tous",
     "waiting": "{count, plural, one {{n} personne ne peut pas encore ouvrir de ticket. Choisissez son entité.} other {{n} personnes ne peuvent pas encore ouvrir de ticket. Choisissez leur entité.}}",
-    "count": "{count, plural, =0 {Personne ne correspond à cette recherche.} one {{n} personne} other {{n} personnes}}"
+    "count": "{count, plural, =0 {Personne ne correspond à cette recherche.} one {{n} personne} other {{n} personnes}}",
+    "access": "Accès",
+    "noAccess": "Sans accès",
+    "openTickets": "{count, plural, one {{n} ticket ouvert assigné} other {{n} tickets ouverts assignés}}",
+    "handOver": "Transmettre ces tickets",
+    "handOverTo": "Transmettre les tickets ouverts de {name} à",
+    "nobody": "Personne : à prendre en charge",
+    "handOverSubmit": "Transmettre",
+    "handedOver": "Tickets transmis.",
+    "closeAccess": "Fermer l’accès",
+    "giveAccess": "Rendre l’accès",
+    "accessOf": "de {name}",
+    "accessClosed": "Accès fermé. Ses tickets ouverts restent à transmettre.",
+    "accessGiven": "Accès rendu. Le rôle s’affichera à sa prochaine connexion."
   },
   "admin": {
     "languages": {
@@ -460,14 +473,18 @@
       "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
       "daysOffChanged": "{actor} a modifié les jours chômés.",
       "serviceAdded": "{actor} a ajouté un service au catalogue.",
-      "serviceChanged": "{actor} a modifié un service du catalogue."
+      "serviceChanged": "{actor} a modifié un service du catalogue.",
+      "accessChanged": "{actor} a fermé ou rendu un accès.",
+      "ticketsHandedOver": "{actor} a transmis les tickets ouverts d’un agent."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
       "userAttached": "{actor} a modifié le rattachement de {name}.",
       "templateChanged": "{actor} a modifié la réponse type « {name} ».",
       "articleChanged": "{actor} a modifié l’article d’aide « {name} ».",
-      "serviceChanged": "{actor} a modifié le service « {name} »."
+      "serviceChanged": "{actor} a modifié le service « {name} ».",
+      "accessChanged": "{actor} a fermé ou rendu l’accès de {name}.",
+      "ticketsHandedOver": "{actor} a transmis les tickets ouverts de {name}."
     }
   },
   "help": {

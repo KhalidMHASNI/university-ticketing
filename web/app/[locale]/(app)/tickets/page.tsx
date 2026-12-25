@@ -31,6 +31,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
+async function hasTickets(): Promise<boolean> {
+  const tickets = await api<TicketPage>("/api/tickets");
+  return tickets.ok && tickets.data.totalItems > 0;
+}
+
 export default async function TicketsPage({ searchParams }: PageProps<"/[locale]/tickets">) {
   const params = await searchParams;
   const parsed = parseTicketQuery(params);
@@ -41,7 +46,8 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const t = await getTranslations();
   const locale = await getLocale();
   const isRequester = me.data.role === "REQUESTER";
-  if (isRequester && !me.data.entity) {
+  // They keep the tickets they opened before they left their entity
+  if (isRequester && !me.data.entity && !(await hasTickets())) {
     return (
       <>
         <PageHeader title={t("tickets.title")} />

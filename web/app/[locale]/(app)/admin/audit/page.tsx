@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
 import { adminApi } from "@/lib/admin";
-import type { Article, AuditEntry, AuditPage as Page, Entity, Service, Template, User } from "@/lib/api";
+import type { Article, AuditEntry, AuditPage as Page, Entity, ManagedUser, Service, Template } from "@/lib/api";
 import { describeAudit } from "@/lib/audit";
 import { entityName } from "@/lib/entity-name";
 import { formatDay, isolate } from "@/lib/format";
@@ -107,7 +107,7 @@ function Raw({ name, value }: { name: string; value: string }) {
 async function loadNames(locale: Awaited<ReturnType<typeof getLocale>>): Promise<Map<string, string>> {
   const [entities, users, templates, articles, services] = await Promise.all([
     adminApi<Entity[]>("/api/entities"),
-    adminApi<User[]>("/api/users"),
+    adminApi<ManagedUser[]>("/api/users"),
     adminApi<Template[]>("/api/templates"),
     adminApi<Article[]>("/api/articles"),
     adminApi<Service[]>("/api/services?all=true"),

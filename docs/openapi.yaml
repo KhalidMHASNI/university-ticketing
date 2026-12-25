@@ -9,8 +9,11 @@ info:
     Roles come from the token's `realm_access.roles`: `requester`, `agent`, `admin`.
     The highest one wins; a token with none of them gets 403 everywhere.
 
-    A requester only sees tickets of their own entity. Anything else answers 404, not 403,
+    A requester only sees tickets of their own entity, and those they opened before they changed entity: they still have
+    to answer the questions about them, while the entity keeps the ticket. Anything else answers 404, not 403,
     so that ticket numbers of other entities are not revealed.
+
+    Someone whose access an administrator closed gets 403 everywhere, at once and whatever their token says.
 
     Any operation may answer 429 with `Retry-After` when a caller sends too many requests, and 503 with
     `Retry-After` when Keycloak or the database cannot be reached. Every response carries `X-Request-Id`.
@@ -61,7 +64,7 @@ paths:
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } }
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ManagedUser" } } } }
         "403": { $ref: "#/components/responses/Problem" }
   /api/users/{id}/entity:
     parameters: [{ $ref: "#/components/parameters/id" }]
@@ -77,14 +80,55 @@ paths:
               required: [entityId]
               properties: { entityId: { type: [string, "null"], format: uuid } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ManagedUser" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/users/{id}/active:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setUserActive
+      summary: Close somebody's access, or give it back. Admin only, and not for oneself (409).
+      description: |
+        For someone who leaves. Whatever happens in Keycloak, they are refused from the next request on. They can no longer be
+        assigned a ticket, and what becomes overdue or is answered on their open tickets is told to all agents and admins.
+        Their role is known again from their first request after the access was given back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties: { active: { type: boolean } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ManagedUser" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/users/{id}/open-tickets:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: handOverTickets
+      summary: Give all open tickets (NEW, IN_PROGRESS, WAITING) of an agent to another one, or with null to nobody. Admin only.
+      description: The new assignee must be in `/api/agents` and somebody else (400 otherwise). They get one notification per ticket.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigneeId]
+              properties: { assigneeId: { type: [string, "null"], format: uuid } }
+      responses:
+        "204": { description: Done. Also when there was no open ticket. }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
   /api/agents:
     get:
       operationId: listAgents
-      summary: Users who can be assigned a ticket (role agent or admin at last sign-in). Agent and admin only.
+      summary: Users who can be assigned a ticket (role agent or admin in their last token, and access not closed). Agent and admin only.
       responses:
         "200":
           description: OK
@@ -109,7 +153,7 @@ paths:
         - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
-          description: OK. A requester without an entity gets an empty page.
+          description: OK. A requester without an entity gets only the tickets they opened before.
           content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } }
         "400": { $ref: "#/components/responses/Problem" }
     post:
@@ -621,6 +665,17 @@ components:
         email: { type: [string, "null"] }
         role: { $ref: "#/components/schemas/Role" }
         entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
+    ManagedUser:
+      type: object
+      required: [id, name, email, role, entity, active, openTickets]
+      properties:
+        id: { type: string, format: uuid, description: The Keycloak subject. }
+        name: { type: string }
+        email: { type: [string, "null"] }
+        role: { oneOf: [{ $ref: "#/components/schemas/Role" }, { type: "null" }], description: "Null for someone who may not use the app: their last token had no role, or their access is closed." }
+        entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
+        active: { type: boolean, description: False after an administrator closed the access. }
+        openTickets: { type: integer, description: "Assigned to them and NEW, IN_PROGRESS or WAITING." }
     Ticket:
       type: object
       required: [number, version, entity, service, category, priority, status, subject, requester, assignee, createdAt, updatedAt, dueAt, overdue, resolvedAt, widerProblem, journey]

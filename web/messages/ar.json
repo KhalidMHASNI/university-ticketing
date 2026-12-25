@@ -318,7 +318,20 @@
     "show": "الأشخاص المعروضون",
     "all": "الكل",
     "waiting": "{count, plural, zero {لا أحد في انتظار الربط بجهة.} one {لا يمكن لشخص واحد فتح التذاكر بعد. اختاروا جهته.} two {لا يمكن لشخصين فتح التذاكر بعد. اختاروا جهة كل منهما.} few {لا يمكن لعدد {n} أشخاص فتح التذاكر بعد. اختاروا جهة كل منهم.} many {لا يمكن لعدد {n} شخصا فتح التذاكر بعد. اختاروا جهة كل منهم.} other {لا يمكن لعدد {n} شخص فتح التذاكر بعد. اختاروا جهة كل منهم.}}",
-    "count": "{count, plural, zero {لا يوجد شخص مطابق لهذا البحث.} one {شخص واحد} two {شخصان} few {{n} أشخاص} many {{n} شخصا} other {{n} شخص}}"
+    "count": "{count, plural, zero {لا يوجد شخص مطابق لهذا البحث.} one {شخص واحد} two {شخصان} few {{n} أشخاص} many {{n} شخصا} other {{n} شخص}}",
+    "access": "الولوج",
+    "noAccess": "بدون ولوج",
+    "openTickets": "{count, plural, zero {لا توجد تذاكر مفتوحة مسندة} one {تذكرة مفتوحة واحدة مسندة} two {تذكرتان مفتوحتان مسندتان} few {{n} تذاكر مفتوحة مسندة} many {{n} تذكرة مفتوحة مسندة} other {{n} تذكرة مفتوحة مسندة}}",
+    "handOver": "إحالة هذه التذاكر",
+    "handOverTo": "إحالة التذاكر المفتوحة المسندة إلى {name} على",
+    "nobody": "لا أحد: في انتظار من يتكفل بها",
+    "handOverSubmit": "إحالة",
+    "handedOver": "تمت إحالة التذاكر.",
+    "closeAccess": "إغلاق الولوج",
+    "giveAccess": "إعادة الولوج",
+    "accessOf": "الخاص بـ {name}",
+    "accessClosed": "تم إغلاق الولوج. يجب إحالة التذاكر المفتوحة إن وُجدت.",
+    "accessGiven": "تمت إعادة الولوج. سيظهر الدور بعد تسجيل الدخول المقبل."
   },
   "admin": {
     "languages": {
@@ -460,14 +473,18 @@
       "periodsChanged": "تعديل الفترات الخاصة في التقويم من طرف {actor}.",
       "daysOffChanged": "تعديل أيام العطل من طرف {actor}.",
       "serviceAdded": "إضافة خدمة إلى الدليل من طرف {actor}.",
-      "serviceChanged": "تعديل خدمة في الدليل من طرف {actor}."
+      "serviceChanged": "تعديل خدمة في الدليل من طرف {actor}.",
+      "accessChanged": "إغلاق ولوج أحد المستخدمين أو إعادته من طرف {actor}.",
+      "ticketsHandedOver": "إحالة التذاكر المفتوحة لأحد الأعوان من طرف {actor}."
     },
     "about": {
       "entityChanged": "تعديل الجهة «{name}» من طرف {actor}.",
       "userAttached": "تعديل ربط {name} بجهة من طرف {actor}.",
       "templateChanged": "تعديل الرد الجاهز «{name}» من طرف {actor}.",
       "articleChanged": "تعديل مقال المساعدة «{name}» من طرف {actor}.",
-      "serviceChanged": "تعديل الخدمة «{name}» من طرف {actor}."
+      "serviceChanged": "تعديل الخدمة «{name}» من طرف {actor}.",
+      "accessChanged": "إغلاق ولوج {name} أو إعادته من طرف {actor}.",
+      "ticketsHandedOver": "إحالة التذاكر المفتوحة المسندة إلى {name} من طرف {actor}."
     }
   },
   "help": {

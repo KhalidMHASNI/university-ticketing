@@ -19,6 +19,13 @@ public class UserRepository {
             FROM app_user u LEFT JOIN entity e ON e.id = u.entity_id
             """;
 
+    private static final String SELECT_MANAGED_USER = """
+            SELECT u.id, u.name, u.email, u.role, u.entity_id, e.name_fr, e.name_ar, e.name_en, u.active,
+                   (SELECT count(*) FROM ticket
+                    WHERE assignee_id = u.id AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')) AS open_tickets
+            FROM app_user u LEFT JOIN entity e ON e.id = u.entity_id
+            """;
+
     private final JdbcClient jdbc;
 
     UserRepository(JdbcClient jdbc) {
@@ -28,22 +35,34 @@ public class UserRepository {
     /**
      * Creates or refreshes the profile. The entity is left alone: Keycloak does not know it.
      * An unchanged profile is not touched at all, because even a conflict that changes nothing locks the row on disk.
+     * False, and nothing saved, if an administrator closed their access.
      */
-    public void save(UUID id, String name, String email, Role role) {
-        jdbc.sql("""
-                        INSERT INTO app_user (id, name, email, role)
-                        SELECT :id, :name, :email, :role
-                        WHERE NOT EXISTS (
-                            SELECT FROM app_user
-                            WHERE id = :id AND (name, email, role) IS NOT DISTINCT FROM (:name, :email, :role))
-                        ON CONFLICT (id) DO UPDATE
-                        SET name = excluded.name, email = excluded.email, role = excluded.role
+    public boolean save(UUID id, String name, String email, Role role) {
+        return jdbc.sql("""
+                        WITH saved AS (
+                            INSERT INTO app_user (id, name, email, role)
+                            SELECT :id, :name, :email, :role
+                            WHERE NOT EXISTS (
+                                SELECT FROM app_user
+                                WHERE id = :id AND (NOT active
+                                    OR (name, email, role) IS NOT DISTINCT FROM (:name, :email, :role)))
+                            ON CONFLICT (id) DO UPDATE
+                            SET name = excluded.name, email = excluded.email, role = excluded.role
+                            WHERE app_user.active
+                        )
+                        SELECT NOT EXISTS (SELECT FROM app_user WHERE id = :id AND NOT active)
                         """)
                 .param("id", id)
                 .param("name", name)
                 .param("email", email)
                 .param("role", role.name())
-                .update();
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** For someone whose token no longer has a role. Does nothing for a stranger. */
+    public void removeRole(UUID id) {
+        jdbc.sql("UPDATE app_user SET role = NULL WHERE id = :id AND role IS NOT NULL").param("id", id).update();
     }
 
     public Optional<User> find(UUID id) {
@@ -53,8 +72,15 @@ public class UserRepository {
                 .optional();
     }
 
-    List<User> findAll() {
-        return jdbc.sql(SELECT_USER + "ORDER BY u.name, u.id").query(UserRepository::toUser).list();
+    List<ManagedUser> findAll() {
+        return jdbc.sql(SELECT_MANAGED_USER + "ORDER BY u.name, u.id").query(UserRepository::toManagedUser).list();
+    }
+
+    Optional<ManagedUser> findManaged(UUID id) {
+        return jdbc.sql(SELECT_MANAGED_USER + "WHERE u.id = :id")
+                .param("id", id)
+                .query(UserRepository::toManagedUser)
+                .optional();
     }
 
     /** Users who can be assigned a ticket. */
@@ -71,11 +97,24 @@ public class UserRepository {
                 .update();
     }
 
+    /** Given back, the access has no role until the person's next request brings one. */
+    void setActive(UUID id, boolean active) {
+        jdbc.sql("UPDATE app_user SET active = :active, role = CASE WHEN :active THEN role END WHERE id = :id")
+                .param("id", id)
+                .param("active", active)
+                .update();
+    }
+
+    private static ManagedUser toManagedUser(ResultSet row, int rowNumber) throws SQLException {
+        return new ManagedUser(toUser(row, rowNumber), row.getBoolean("active"), row.getInt("open_tickets"));
+    }
+
     private static User toUser(ResultSet row, int rowNumber) throws SQLException {
+        var role = row.getString("role");
         var entityId = row.getObject("entity_id", UUID.class);
         var entity = entityId == null ? null : new Entity(
                 entityId, row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en"));
         return new User(row.getObject("id", UUID.class), row.getString("name"), row.getString("email"),
-                Role.valueOf(row.getString("role")), entity);
+                role == null ? null : Role.valueOf(role), entity);
     }
 }

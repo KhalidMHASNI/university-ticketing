@@ -8,11 +8,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import io.github.khalidmhasni.ticketing.error.Problems;
 import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
@@ -30,8 +32,15 @@ class ProfileFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication) {
             var token = authentication.getToken();
-            Role.of(token).ifPresent(role -> users.save(
-                    UUID.fromString(token.getSubject()), displayName(token), text(token, "email"), role));
+            var id = UUID.fromString(token.getSubject());
+            var role = Role.of(token);
+            if (role.isEmpty()) {
+                users.removeRole(id);
+            } else if (!users.save(id, displayName(token), text(token, "email"), role.get())) {
+                // Their token stays good for some minutes, or for as long as nobody closes their account in Keycloak.
+                Problems.write(response, HttpStatus.FORBIDDEN);
+                return;
+            }
         }
         chain.doFilter(request, response);
     }

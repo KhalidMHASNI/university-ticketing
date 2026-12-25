@@ -318,7 +318,20 @@
     "show": "People shown",
     "all": "All",
     "waiting": "{count, plural, one {{n} person cannot open tickets yet. Choose their entity.} other {{n} people cannot open tickets yet. Choose their entity.}}",
-    "count": "{count, plural, =0 {Nobody matches this search.} one {{n} person} other {{n} people}}"
+    "count": "{count, plural, =0 {Nobody matches this search.} one {{n} person} other {{n} people}}",
+    "access": "Access",
+    "noAccess": "No access",
+    "openTickets": "{count, plural, one {{n} open ticket assigned} other {{n} open tickets assigned}}",
+    "handOver": "Pass these tickets on",
+    "handOverTo": "Pass the open tickets of {name} on to",
+    "nobody": "Nobody: for anyone to take",
+    "handOverSubmit": "Pass on",
+    "handedOver": "Tickets passed on.",
+    "closeAccess": "Close access",
+    "giveAccess": "Give access back",
+    "accessOf": "of {name}",
+    "accessClosed": "Access closed. Any open tickets still have to be passed on.",
+    "accessGiven": "Access given back. The role is shown again after the next sign-in."
   },
   "admin": {
     "languages": {
@@ -460,14 +473,18 @@
       "periodsChanged": "{actor} changed the special periods of the calendar.",
       "daysOffChanged": "{actor} changed the days off.",
       "serviceAdded": "{actor} added a service to the catalogue.",
-      "serviceChanged": "{actor} changed a service of the catalogue."
+      "serviceChanged": "{actor} changed a service of the catalogue.",
+      "accessChanged": "{actor} closed somebody’s access or gave it back.",
+      "ticketsHandedOver": "{actor} passed on the open tickets of an agent."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
       "userAttached": "{actor} changed which entity {name} belongs to.",
       "templateChanged": "{actor} changed the ready-made reply “{name}”.",
       "articleChanged": "{actor} changed the help article “{name}”.",
-      "serviceChanged": "{actor} changed the service “{name}”."
+      "serviceChanged": "{actor} changed the service “{name}”.",
+      "accessChanged": "{actor} closed the access of {name} or gave it back.",
+      "ticketsHandedOver": "{actor} passed on the open tickets of {name}."
     }
   },
   "help": {

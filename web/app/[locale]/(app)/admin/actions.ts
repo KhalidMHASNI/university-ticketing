@@ -27,6 +27,21 @@ export async function setUserEntity(userId: string, previous: FormState, form: F
   });
 }
 
+export async function setUserActive(userId: string, active: boolean, previous: FormState): Promise<FormState> {
+  if (!isUuid(userId)) return rejected(previous);
+  return submit(previous, {}, `/api/users/${userId}/active`, { method: "PUT", body: { active: active === true } });
+}
+
+/** The open tickets of someone who leaves. The empty value leaves them to whoever takes them. */
+export async function handOverTickets(userId: string, previous: FormState, form: FormData): Promise<FormState> {
+  const assigneeId = form.get("assigneeId");
+  if (!isUuid(userId) || typeof assigneeId !== "string" || (assigneeId !== "" && !isUuid(assigneeId))) return rejected(previous);
+  return submit(previous, { assigneeId }, `/api/users/${userId}/open-tickets`, {
+    method: "PUT",
+    body: { assigneeId: assigneeId || null },
+  });
+}
+
 export async function saveTemplate(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { title: 100, body: 5000 });
   if (!valid) return { attempt: previous.attempt + 1, errors, values };

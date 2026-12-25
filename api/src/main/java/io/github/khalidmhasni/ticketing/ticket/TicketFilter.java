@@ -54,7 +54,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (Boolean.TRUE.equals(mine) ? " AND t.requester_id = :callerId" : "")
                 + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "");
         if (!caller.isStaff()) {
-            return where + " AND t.entity_id = :entityId" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
+            return where + " AND (t.entity_id = :entityId OR t.requester_id = :callerId)" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
         }
         return where
                 + (entityId == null ? "" : " AND t.entity_id = :entityId")

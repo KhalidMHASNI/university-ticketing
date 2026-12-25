@@ -107,3 +107,24 @@ test("ids that are not ids never reach the API", async () => {
   }
   expect(api).not.toHaveBeenCalled();
 });
+
+test("access is closed and tickets are passed on for the person of the row only", async () => {
+  const other = id.replace("1", "2");
+  await actions.setUserActive(id, false, emptyForm);
+  await actions.handOverTickets(id, emptyForm, form({ assigneeId: other }));
+  await actions.handOverTickets(id, emptyForm, form({ assigneeId: "" }));
+  expect(sent()).toEqual([
+    ["PUT", `/api/users/${id}/active`, { active: false }],
+    ["PUT", `/api/users/${id}/open-tickets`, { assigneeId: other }],
+    ["PUT", `/api/users/${id}/open-tickets`, { assigneeId: null }],
+  ]);
+  for (const answer of [
+    await actions.setUserActive("../entities", false, emptyForm),
+    await actions.handOverTickets("x", emptyForm, form({ assigneeId: "" })),
+    // A forgotten field must not take the tickets from everybody
+    await actions.handOverTickets(id, emptyForm, form({})),
+  ]) {
+    expect(answer).toMatchObject({ failure: "invalid" });
+  }
+  expect(api).toHaveBeenCalledTimes(3);
+});

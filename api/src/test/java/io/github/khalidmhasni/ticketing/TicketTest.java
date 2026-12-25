@@ -154,11 +154,28 @@ class TicketTest extends ApiTest {
         get(path(number), colleague).expectStatus().isOk();
         reply(number, colleague, "Moi aussi").expectStatus().isOk();
 
-        attach(requesterId, requester, newEntity());
-        expectInvisible(number, requester);
+        for (var elsewhere : new UUID[] {newEntity(), null}) {
+            expectInvisible(number, attachedRequester(elsewhere));
+        }
+    }
 
-        attach(requesterId, requester, null);
-        expectInvisible(number, requester);
+    /** Someone has to answer the questions about it, and the entity still has the problem. */
+    @Test
+    void whoeverChangesEntityKeepsTheTicketsTheyOpenedAndNoOthers() {
+        var number = create();
+        var colleague = attachedRequester(entity);
+        var other = create(colleague);
+        for (var elsewhere : new UUID[] {newEntity(), null}) {
+            attach(requesterId, requester, elsewhere);
+
+            get(path(number), requester).expectStatus().isOk().expectBody()
+                    .jsonPath("$.entity.id").isEqualTo(entity.toString());
+            assertThat(json(get("/api/tickets", requester)).get("items").valueStream().map(t -> t.get("number").asLong()))
+                    .containsExactly(number);
+            reply(number, requester, "Le 2e étage").expectStatus().isOk();
+            expectProblem(get(path(other), requester), NOT_FOUND);
+            get(path(number), colleague).expectStatus().isOk();
+        }
         expectProblem(post("/api/tickets", requester, PRINTER), FORBIDDEN);
     }
 

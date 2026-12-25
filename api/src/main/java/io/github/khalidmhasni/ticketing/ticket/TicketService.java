@@ -24,6 +24,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketRepository.Refusal;
+import io.github.khalidmhasni.ticketing.user.Person;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Service
@@ -47,9 +48,6 @@ public class TicketService {
     }
 
     TicketPage list(Caller caller, TicketFilter filter, int page) {
-        if (!caller.isStaff() && caller.entityId() == null) {
-            return new TicketPage(List.of(), page, 0, 0);
-        }
         var total = tickets.count(caller, filter);
         return new TicketPage(tickets.findPage(caller, filter, PAGE_SIZE, (long) page * PAGE_SIZE),
                 page, (int) Math.ceilDiv(total, PAGE_SIZE), total);
@@ -147,16 +145,38 @@ public class TicketService {
         rejectIfClosed(ticket);
         var current = ticket.assignee();
         if (!Objects.equals(assigneeId, current == null ? null : current.id())) {
-            var assignee = assigneeId == null ? null : users.findAgents().stream()
-                    .filter(agent -> agent.id().equals(assigneeId))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown agent"));
-            tickets.setAssignee(number, assigneeId);
-            tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
-                    current == null ? null : current.name(), assignee == null ? null : assignee.name());
-            notifications.add(Notification.Type.ASSIGNED, number, caller.id());
+            assign(caller, ticket, findAgent(assigneeId));
         }
         return get(caller, number);
+    }
+
+    /** Null for null: nobody. */
+    private Person findAgent(UUID id) {
+        return id == null ? null : users.findAgents().stream()
+                .filter(agent -> agent.id().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown agent"));
+    }
+
+    private void assign(Caller caller, Ticket ticket, Person assignee) {
+        var number = ticket.number();
+        var current = ticket.assignee();
+        tickets.setAssignee(number, assignee == null ? null : assignee.id());
+        tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
+                current == null ? null : current.name(), assignee == null ? null : assignee.name());
+        notifications.add(Notification.Type.ASSIGNED, number, caller.id());
+    }
+
+    /** All open tickets of one agent go to another, or with null to nobody. */
+    @Transactional
+    void handOver(Caller caller, UUID fromId, UUID toId) {
+        var assignee = findAgent(toId);
+        if (fromId.equals(toId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The tickets are theirs already");
+        }
+        for (var number : tickets.lockOpenOf(fromId)) {
+            assign(caller, findVisible(caller, number), assignee);
+        }
     }
 
     @Transactional
