@@ -30,15 +30,30 @@ Web
 - [x] F3 Ticket page and new ticket
 - [x] F4 Home and statistics
 - [x] F5 Administration and help centre
-- [ ] F6 Notifications, command palette, sign-in page theme, security headers, browser tests
+- [x] F6 Notifications, command palette, sign-in page theme, security headers, browser tests
 
-- [ ] Everything merged, attacked by independent reviewers, and fixed
+Later additions
+
+- [x] Moroccan design, abstract example data
+- [x] Catalogue of services, chosen in a new ticket and kept by administrators
+- [x] Working calendar, and due dates in working time
+- [x] Linked tickets
+- [x] Receipt and activity report on paper
+
+- [x] Everything merged, attacked from outside, and tested in a browser
+
+## Known limits
+
+- After signing out, a copied session cookie works until its access token expires, 5 minutes at most
+- Uploaded files are not scanned for viruses
+- The average time to resolve is in clock time, the due dates are in working time
+- Not tried: Firefox, Safari, a real phone, a screen reader
 
 ## Kept for later stages
 
 - Stage 2: a Node.js image with time zone data 2026c or later (22.23.3 or later), and one Keycloak address for everybody
 - Stage 4: when Keycloak is unreachable the API answers 500 instead of 503, and may wait 30 seconds for it
-- Stage 4: header buffers of the ingress large enough for the session cookie (about 4.4 KB), and security headers
+- Stage 4: header buffers of the ingress large enough for the session cookie (about 4.4 KB), security headers, and `X-Forwarded-Host` always set by the ingress itself, because the web app trusts it
 - Stage 5: when the API is down, web pages answer 200 with a message, so the smoke test must check the content
 
 ## Conventions between the parts

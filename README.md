@@ -10,7 +10,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 
 | Stage | Status |
 |---|---|
-| 1. App | Done, [version 2](#new-in-version-2) in progress |
+| 1. App | Done, with [version 2](#new-in-version-2) |
 | 2. Docker images | Next |
 | 3. Continuous integration | Planned |
 | 4. Kubernetes | Planned |
@@ -19,30 +19,30 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 
 ## New in version 2
 
-Released one feature at a time. "API" means that the pages follow later.
-
 ![Statistics of the last 30 days, in French](docs/images/stats-fr.png)
 
-| Feature | What it does | Ready |
-|---|---|---|
-| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period | Yes |
-| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only | Yes |
-| Ready-made replies | Agents answer common requests faster | Yes |
-| Due dates | Set by priority, paused while the requester is awaited, new after a reopening | Yes |
-| Classification | Agents correct the category and the priority; the history shows it | Yes |
-| Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem | Yes |
-| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity | Yes |
-| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF | Yes |
-| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
-| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |
-| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them | Yes |
-| Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer, all kept by administrators with the year at a glance | Yes |
-| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | Yes |
-| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | Yes |
-| CSV export | The filtered list for a spreadsheet, with formulas disarmed | Yes |
-| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work | Yes |
-| Audit log | Who changed what through admin-only operations; the database refuses to alter it | Yes |
-| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics | Yes |
+| Feature | What it does |
+|---|---|
+| Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
+| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
+| Ready-made replies | Agents answer common requests faster |
+| Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
+| Classification | Agents correct the category and the priority; the history shows it |
+| Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
+| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF |
+| Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters |
+| Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average |
+| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |
+| Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer, all kept by administrators with the year at a glance |
+| Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count |
+| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note |
+| CSV export | The filtered list for a spreadsheet, with formulas disarmed |
+| Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work |
+| Audit log | Who changed what through admin-only operations; the database refuses to alter it |
+| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics |
+
+![Board of an agent in the dark theme, in English](docs/images/board-en-dark.png)
 
 ## How it works
 
@@ -59,7 +59,7 @@ flowchart LR
 
 - **Requesters** open tickets for their entity and see only that entity's tickets.
 - **Agents** assign tickets, move them forward, reply, and write internal notes that requesters never see.
-- **Admins** also manage entities and attach users to them.
+- **Admins** also manage entities, users, services, the working calendar, time limits, announcements and help articles.
 
 Two rules get the most attention in the code and the tests: a requester never sees another entity's tickets or an internal
 note, and when several people change one ticket at once, each change is checked against the latest state.
