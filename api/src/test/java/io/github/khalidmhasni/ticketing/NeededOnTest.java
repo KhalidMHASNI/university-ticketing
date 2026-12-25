@@ -167,6 +167,12 @@ class NeededOnTest extends ApiTest {
         assertThat(numbers(entity + "&sort=NEEDED&status=NEW"))
                 .containsExactly(number(today), number(tomorrow), number(early), number(none));
         assertThat(numbers(entity + "&neededBeforeDue=&sort=")).hasSize(5);
+        // Of so many days, today is the first
+        assertThat(numbers(entity + "&neededWithin=1")).containsExactly(number(today));
+        assertThat(numbers(entity + "&neededWithin=2&sort=NEEDED")).containsExactly(number(today), number(tomorrow));
+        for (var wrong : List.of("0", "367", "x")) {
+            expectProblem(get("/api/tickets?neededWithin=" + wrong, agent), BAD_REQUEST);
+        }
         move(tomorrow, "IN_PROGRESS");
         assertThat(move(tomorrow, "WAITING").get("neededBeforeDue").asBoolean()).isTrue();
         expectProblem(get("/api/tickets?neededBeforeDue=2", agent), BAD_REQUEST);

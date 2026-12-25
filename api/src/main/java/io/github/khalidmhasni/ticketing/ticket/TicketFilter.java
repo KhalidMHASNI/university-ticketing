@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -11,7 +13,8 @@ import jakarta.validation.constraints.Size;
 record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
         Category category,
         @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
-        Long mainNumber, Boolean mine, Boolean overdue, Boolean neededBeforeDue, Sort sort) {
+        Long mainNumber, Boolean mine, Boolean overdue, Boolean neededBeforeDue,
+        @Min(1) @Max(366) Integer neededWithin, Sort sort) {
 
     enum Sort {
         UPDATED("t.updated_at DESC"),
@@ -39,6 +42,11 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
              AND t.needed_on::timestamp AT TIME ZONE 'Africa/Casablanca' < t.due_at
              AND t.needed_on >= (t.due_from AT TIME ZONE 'Africa/Casablanca')::date)""";
 
+    /** Not done, and needed on one of the next days, of which today is the first. */
+    private static final String NEEDED_WITHIN = """
+            (t.status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+             AND t.needed_on - (now() AT TIME ZONE 'Africa/Casablanca')::date BETWEEN 0 AND :neededWithin - 1)""";
+
     // An array, not a plain IN: each statement searches the texts once, whatever plan is chosen for the rest.
     // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
     private static final String IN_TICKET = " AND " + """
@@ -63,7 +71,8 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (category == null ? "" : " AND t.category = :category")
                 + (Boolean.TRUE.equals(mine) ? " AND t.requester_id = :callerId" : "")
                 + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "")
-                + (Boolean.TRUE.equals(neededBeforeDue) ? " AND " + NEEDED_BEFORE_DUE : "");
+                + (Boolean.TRUE.equals(neededBeforeDue) ? " AND " + NEEDED_BEFORE_DUE : "")
+                + (neededWithin == null ? "" : " AND " + NEEDED_WITHIN);
         if (!caller.isStaff()) {
             return where + " AND t.entity_id = :entityId" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
         }
@@ -86,6 +95,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
         params.put("priority", priority == null ? null : priority.name());
         params.put("category", category == null ? null : category.name());
         params.put("mainNumber", mainNumber);
+        params.put("neededWithin", neededWithin);
         params.put("callerId", caller.id());
         params.put("entityId", caller.isStaff() ? entityId : caller.entityId());
         params.put("assigneeId", assignee == null || assignee.equals("none") ? null

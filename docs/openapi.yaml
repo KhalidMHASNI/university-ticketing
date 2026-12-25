@@ -146,6 +146,7 @@ paths:
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
         - { $ref: "#/components/parameters/neededBeforeDue" }
+        - { $ref: "#/components/parameters/neededWithin" }
         - { $ref: "#/components/parameters/sort" }
         - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -278,6 +279,7 @@ paths:
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
         - { $ref: "#/components/parameters/neededBeforeDue" }
+        - { $ref: "#/components/parameters/neededWithin" }
         - { $ref: "#/components/parameters/sort" }
       responses:
         "200": { description: UTF-8 with byte order mark. Cells that a spreadsheet would run as a formula are neutralised., content: { text/csv: { schema: { type: string } } } }
@@ -673,6 +675,7 @@ components:
     mine: { name: mine, in: query, description: Only tickets opened by the caller., schema: { type: boolean, default: false } }
     overdue: { name: overdue, in: query, schema: { type: boolean, default: false } }
     neededBeforeDue: { name: neededBeforeDue, in: query, description: Only tickets whose neededBeforeDue is true., schema: { type: boolean, default: false } }
+    neededWithin: { name: neededWithin, in: query, description: "Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first.", schema: { type: integer, minimum: 1, maximum: 366 } }
     sort: { name: sort, in: query, description: "UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first.", schema: { type: string, enum: [UPDATED, CREATED, DUE, NEEDED, PRIORITY], default: UPDATED } }
   requestBodies:
     Entity:
