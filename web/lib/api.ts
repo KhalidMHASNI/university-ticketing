@@ -33,7 +33,7 @@ export type TicketDetail = Schemas["TicketDetail"];
 export type Message = Schemas["Message"];
 export type Point = Schemas["Point"];
 export type HistoryEntry = Schemas["HistoryEntry"];
-export type Announcement = Schemas["Announcement"];
+export type Announcement = Schemas["ShownAnnouncement"];
 export type Notification = Schemas["Notification"];
 export type UnreadCount = Schemas["UnreadCount"];
 

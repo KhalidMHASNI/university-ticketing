@@ -116,7 +116,11 @@
       "label": "Annonces",
       "INFO": "Information :",
       "WARNING": "Attention :",
-      "OUTAGE": "Panne :"
+      "OUTAGE": "Panne :",
+      "same": "J’ai le même problème",
+      "yours": "Voir votre ticket n° {number} à ce sujet",
+      "main": "Ticket principal n° {number}",
+      "over": "Ce problème n’est plus signalé comme en cours. S’il continue chez vous, ouvrez un ticket."
     },
     "due": {
       "onTime": "Échéance {when}",
@@ -390,6 +394,10 @@
     "endsAt": "Fin (facultative)",
     "invalidDate": "Indiquez une date et une heure qui existent.",
     "endBeforeStart": "La fin doit être postérieure au début.",
+    "problem": "Tickets sur le même problème",
+    "problemText": "Avec un ticket principal, l’annonce propose « J’ai le même problème » : un clic ouvre un ticket déjà lié au ticket principal, un seul par personne. Les demandeurs ne voient pas son numéro.",
+    "mainNumber": "Numéro du ticket principal (facultatif)",
+    "invalidMain": "Indiquez un ticket ouvert qui n’est pas lui-même lié à un autre.",
     "add": "Ajouter l’annonce",
     "saved": "Annonce enregistrée.",
     "created": "Annonce ajoutée.",

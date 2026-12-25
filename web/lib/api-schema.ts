@@ -694,6 +694,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/announcements/{id}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Requesters only. "I have the same problem": opens a ticket with the text of the announcement, linked to its main
+         *     ticket, or answers with the one that the caller has about it already.
+         */
+        post: operations["reportSameProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services": {
         parameters: {
             query?: never;
@@ -1187,6 +1209,11 @@ export interface components {
              * @description After startsAt.
              */
             endsAt: string | null;
+            /**
+             * Format: int64
+             * @description The ticket it is about. Open and not linked to another (409), unless it was there before. Null or left out: none.
+             */
+            mainNumber?: number | null;
         };
         Announcement: {
             /** Format: uuid */
@@ -1206,6 +1233,20 @@ export interface components {
              * @description After startsAt.
              */
             endsAt: string | null;
+            /**
+             * Format: int64
+             * @description The ticket it is about. Always null for requesters.
+             */
+            mainNumber: number | null;
+        };
+        ShownAnnouncement: components["schemas"]["Announcement"] & {
+            /** @description Whether the caller may say that they have the same problem. */
+            canReport: boolean;
+            /**
+             * Format: int64
+             * @description The ticket that the caller has about it already. Null for agents.
+             */
+            ticketNumber: number | null;
         };
         /** @enum {string} */
         ServiceIcon: "ACCOUNT" | "NETWORK" | "LEARNING" | "RECORDS" | "EXAM" | "VIDEO" | "EQUIPMENT" | "SOFTWARE" | "WEBSITE" | "PRINTING" | "OTHER";
@@ -2463,7 +2504,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Announcement"][];
+                    "application/json": components["schemas"]["ShownAnnouncement"][];
                 };
             };
             401: components["responses"]["Problem"];
@@ -2493,6 +2534,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     updateAnnouncement: {
@@ -2522,6 +2564,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     deleteAnnouncement: {
@@ -2544,6 +2587,42 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    reportSameProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description That of the text of the ticket.
+                     * @enum {string}
+                     */
+                    language: "FR" | "AR" | "EN";
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket of the caller */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listServices: {
@@ -2760,6 +2839,7 @@ type ReadonlyArray<T> = [
 ] extends [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
+export const pathsApiAnnouncementsIdTicketsPostRequestBodyContentApplicationJsonLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/announcements/{id}/tickets"]["post"]["requestBody"]["content"]["application/json"]["language"]> = ["FR", "AR", "EN"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["REQUESTER", "AGENT", "ADMIN"];
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];

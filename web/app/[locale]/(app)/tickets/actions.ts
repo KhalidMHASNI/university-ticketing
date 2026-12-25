@@ -44,6 +44,20 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
   return { attempt, created: result.data.number, errors: {}, values };
 }
 
+/** "I have the same problem", on an announcement. Whoever has a ticket about it already gets to that one. */
+export async function reportProblem(announcementId: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(announcementId)) return rejected(previous);
+  const locale = await getLocale();
+  const languages = { fr: "FR", ar: "AR", en: "EN" } as const;
+  const result = await api<TicketDetail>(`/api/announcements/${announcementId}/tickets`, { method: "POST", body: { language: languages[locale] } });
+  // The announcements belong to the layout, which a redirect alone would leave as it is
+  refresh();
+  if (result.ok) return redirect({ href: `/tickets/${result.data.number}`, locale });
+  const over = result.failure === "conflict" || result.failure === "notFound";
+  const message = over ? (await getTranslations("ui.announcements"))("over") : undefined;
+  return { attempt: previous.attempt + 1, failure: result.failure, message, errors: {}, values: {} };
+}
+
 // A reply and a note are two actions, not one with a switch that could be in the wrong position
 
 export async function sendReply(number: number, previous: FormState, form: FormData): Promise<FormState> {

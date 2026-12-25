@@ -66,6 +66,11 @@ export default async function AnnouncementPage({ params }: Props) {
           </div>
           <PeriodPreview startsAt={startsAt} endsAt={endsAt} />
         </Panel>
+        <Panel title={t("announcements.problem")} description={t("announcements.problemText")}>
+          <div className="max-w-xs">
+            <TextField name="mainNumber" dir="ltr" required={false} label={t("announcements.mainNumber")} value={announcement?.mainNumber?.toString()} />
+          </div>
+        </Panel>
         {await Promise.all(
           routing.locales.map(async (locale) => {
             const field = `text${suffixes[locale]}` as const;

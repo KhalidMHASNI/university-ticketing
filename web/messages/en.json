@@ -116,7 +116,11 @@
       "label": "Announcements",
       "INFO": "Information:",
       "WARNING": "Warning:",
-      "OUTAGE": "Outage:"
+      "OUTAGE": "Outage:",
+      "same": "I have the same problem",
+      "yours": "See your ticket no. {number} about this",
+      "main": "Main ticket no. {number}",
+      "over": "This problem is no longer reported as ongoing. If you still have it, open a ticket."
     },
     "due": {
       "onTime": "Due {when}",
@@ -390,6 +394,10 @@
     "endsAt": "End (optional)",
     "invalidDate": "Give a date and time that exist.",
     "endBeforeStart": "The end must be after the start.",
+    "problem": "Tickets about the same problem",
+    "problemText": "With a main ticket, the announcement offers “I have the same problem”: one click opens a ticket already linked to the main ticket, only one for each person. Requesters do not see its number.",
+    "mainNumber": "Number of the main ticket (optional)",
+    "invalidMain": "Give an open ticket that is not linked to another one itself.",
     "add": "Add the announcement",
     "saved": "Announcement saved.",
     "created": "Announcement added.",

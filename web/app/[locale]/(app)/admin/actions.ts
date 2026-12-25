@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { categoryValues, newAnnouncementLevelValues, priorityValues, serviceIconValues } from "@/lib/api-schema";
-import { type FormState, isUuid, readForm, rejected } from "@/lib/form";
+import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/lib/form";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
 
@@ -35,7 +35,7 @@ export async function saveTemplate(id: string | null, previous: FormState, form:
 
 export async function saveAnnouncement(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const read = readForm(form, { level: newAnnouncementLevelValues, textFr: 500, textAr: 500, textEn: 500, startsAt: 16 });
-  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim() };
+  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim(), mainNumber: String(form.get("mainNumber") ?? "").trim() };
   const errors: FormState["errors"] = read.errors;
 
   const t = await getTranslations("announcements");
@@ -45,8 +45,12 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   if (values.endsAt !== "" && !endsAt) errors.endsAt = { text: t("invalidDate") };
   else if (startsAt && endsAt && endsAt <= startsAt) errors.endsAt = { text: t("endBeforeStart") };
 
+  if (values.mainNumber !== "" && !isTicketNumber(values.mainNumber)) errors.mainNumber = { text: t("invalidMain") };
+
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
-  return save("announcements", id, previous, values, { ...values, startsAt, endsAt });
+  const mainNumber = values.mainNumber === "" ? null : Number(values.mainNumber);
+  const state = await save("announcements", id, previous, values, { ...values, startsAt, endsAt, mainNumber });
+  return state.failure === "conflict" ? { ...state, failure: undefined, errors: { mainNumber: { text: t("invalidMain") } } } : state;
 }
 
 export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {

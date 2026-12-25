@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslations: async () => (key: string) => key }));
 
 const id = "10000000-0000-4000-8000-000000000001";
-const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "" };
+const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "", mainNumber: "" };
 const article = { category: "OTHER", titleFr: "a", titleAr: "b", titleEn: "c", bodyFr: "d", bodyAr: "e", bodyEn: "f" };
 const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "2000" };
 
@@ -31,9 +31,20 @@ test("an announcement is typed in Moroccan time and sent in UTC", async () => {
   await actions.saveAnnouncement(id, emptyForm, form({ ...announcement, endsAt: "2026-12-01T13:00" }));
   await actions.saveAnnouncement(id, emptyForm, form(announcement));
   expect(sent()).toEqual([
-    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-12-01T13:00:00.000Z" }],
-    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: null }],
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-12-01T13:00:00.000Z", mainNumber: null }],
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: null, mainNumber: null }],
   ]);
+});
+
+test("the main ticket of an announcement is a number, and an open one", async () => {
+  const answer = (mainNumber: string) => actions.saveAnnouncement(id, emptyForm, form({ ...announcement, mainNumber }));
+  const refused = { failure: undefined, errors: { mainNumber: { text: "invalidMain" } }, values: { mainNumber: "12" } };
+  expect((await answer("twelve")).errors).toEqual(refused.errors);
+  expect(api).not.toHaveBeenCalled();
+  expect(await answer("12")).toMatchObject({ done: true });
+  expect(sent()[0]![2]).toMatchObject({ mainNumber: 12 });
+  api.mockResolvedValue({ ok: false, failure: "conflict" });
+  expect(await answer("12")).toMatchObject(refused);
 });
 
 test("dates that make no sense are explained and stay in the form", async () => {
