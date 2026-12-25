@@ -50,7 +50,7 @@ export function ActionForm({ action, done, active = true, draft, className, chil
   const [typedIn, setTypedIn] = useState<number>();
   const page = useRef<Record<string, string>>({});
   const [restored, setRestored] = useState<Record<string, string>>();
-  const [discarded, setDiscarded] = useState(0);
+  const [version, setVersion] = useState(0);
   const isRestored = restored !== undefined && state.attempt === 0;
 
   useEffect(() => {
@@ -66,7 +66,9 @@ export function ActionForm({ action, done, active = true, draft, className, chil
     const form = outcome.current?.closest("form");
     if (form) page.current = pageTexts(form);
     // Not before: the server knows no draft, and the first picture has to be the same as its page
-    setRestored(readDraft(key, form));
+    const draft = readDraft(key, form);
+    setRestored(draft);
+    if (draft) setVersion((version) => version + 1);
   }, [key]);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export function ActionForm({ action, done, active = true, draft, className, chil
     eraseDraft(key!);
     setRestored(undefined);
     setTypedIn(undefined);
-    setDiscarded(discarded + 1);
+    setVersion(version + 1);
     outcome.current?.focus();
   }
 
@@ -125,8 +127,8 @@ export function ActionForm({ action, done, active = true, draft, className, chil
         )}
       </div>
       <FormContext value={isRestored ? { attempt: RESTORED, errors: {}, values: restored } : state}>
-        {/* key: with new fields, nothing of a discarded draft stays */}
-        <Fragment key={discarded}>{children}</Fragment>
+        {/* key: a field only takes over another first value when it is new */}
+        <Fragment key={version}>{children}</Fragment>
       </FormContext>
     </form>
   );
@@ -156,6 +158,8 @@ export function RequestId({ value }: { value: string }) {
   const { attempt, values } = useContext(FormContext);
   const [own, setOwn] = useState(value);
   // Going back shows the page as it came, with an id that was used. Browsers only have this function over https.
+  // Not before this effect: the first picture has to be the same as the page of the server
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setOwn(crypto.randomUUID?.() ?? value), [attempt, value]);
   return <input type="hidden" name="requestId" value={values.requestId || own} />;
 }
