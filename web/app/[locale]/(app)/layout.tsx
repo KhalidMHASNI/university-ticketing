@@ -12,14 +12,14 @@ import { Icon } from "@/components/ui/icon";
 import { Popover } from "@/components/ui/menu";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
-import { type Announcement, api, getMe, type User } from "@/lib/api";
+import { type Announcement, api, getMe, getRole, type Role, type User } from "@/lib/api";
 import { navigation } from "@/lib/navigation";
 import { readPreference, type Theme } from "@/lib/preferences";
 
 export default async function AppLayout({ children }: LayoutProps<"/[locale]">) {
-  const [me, announcements, jar] = await Promise.all([getMe(), api<Announcement[]>("/api/announcements"), cookies()]);
+  const [me, role, announcements, jar] = await Promise.all([getMe(), getRole(), api<Announcement[]>("/api/announcements"), cookies()]);
   return (
-    <Shell user={me.ok ? me.data : undefined} theme={readPreference("theme", jar.get("theme")?.value)}>
+    <Shell user={me.ok ? me.data : undefined} role={role} theme={readPreference("theme", jar.get("theme")?.value)}>
       {/* An extra: when it cannot be had, the page does without */}
       {announcements.ok && <Announcements announcements={announcements.data} />}
       <Drafts person={me.ok ? me.data.id : undefined}>{children}</Drafts>
@@ -27,9 +27,9 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
   );
 }
 
-function Shell({ user, theme, children }: { user?: User; theme: Theme; children: React.ReactNode }) {
+function Shell({ user, role, theme, children }: { user?: User; role?: Role; theme: Theme; children: React.ReactNode }) {
   const t = useTranslations();
-  const links = navigation(user?.role);
+  const links = navigation(role);
   return (
     <div className="lg:flex">
       <a href="#content" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2">

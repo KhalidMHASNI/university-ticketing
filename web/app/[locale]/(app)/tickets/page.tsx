@@ -17,7 +17,7 @@ import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
-import { api, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
+import { api, type Entity, getMe, getRole, type Person, type Service, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
 import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
@@ -35,12 +35,20 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   const params = await searchParams;
   const parsed = parseTicketQuery(params);
   if (!parsed) notFound();
-  const me = await getMe();
+  const isRequester = (await getRole()) === "REQUESTER";
+  const query = forRequester(parsed, isRequester);
+  const [me, tickets, services, entities, agents] = await Promise.all([
+    getMe(),
+    api<TicketPage>(ticketsApiPath(query)),
+    api<Service[]>("/api/services"),
+    // Requesters have nothing to choose: they only see their own entity
+    isRequester ? null : api<Entity[]>("/api/entities"),
+    isRequester ? null : api<Person[]>("/api/agents"),
+  ]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
 
   const t = await getTranslations();
   const locale = await getLocale();
-  const isRequester = me.data.role === "REQUESTER";
   if (isRequester && !me.data.entity) {
     return (
       <>
@@ -50,14 +58,6 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
     );
   }
 
-  const query = forRequester(parsed, isRequester);
-  const [tickets, services, entities, agents] = await Promise.all([
-    api<TicketPage>(ticketsApiPath(query)),
-    api<Service[]>("/api/services"),
-    // Requesters have nothing to choose: they only see their own entity
-    isRequester ? null : api<Entity[]>("/api/entities"),
-    isRequester ? null : api<Person[]>("/api/agents"),
-  ]);
   if (!tickets.ok) return <FailureMessage failure={tickets.failure} />;
 
   const { items, totalItems, totalPages } = tickets.data;

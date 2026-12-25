@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewTicketPage({ searchParams }: PageProps<"/[locale]/tickets/new">) {
-  const me = await getMe();
+  const [me, answer] = await Promise.all([getMe(), api<Service[]>("/api/services")]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   if (me.data.role !== "REQUESTER") return <FailureMessage failure="forbidden" />;
 
@@ -46,7 +46,6 @@ export default async function NewTicketPage({ searchParams }: PageProps<"/[local
   const { service: asked, category: named } = await searchParams;
   // A help article links here with its category
   const category = categoryValues.find((value) => value === named);
-  const answer = await api<Service[]>("/api/services");
   const services = answer.ok ? answer.data.map((service) => localService(service, locale)) : [];
   const isChosen = asked ? asked === NO_SERVICE || services.some(({ id }) => id === asked) : category !== undefined;
   // Without a catalogue there is nothing to choose, and the form does without

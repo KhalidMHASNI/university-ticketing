@@ -1,6 +1,6 @@
 import { encode } from "next-auth/jwt";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { api } from "@/lib/api";
+import { api, getRole } from "@/lib/api";
 import { missingEnv } from "@/lib/env";
 import messages from "@/messages/fr.json";
 
@@ -48,6 +48,20 @@ test("without a session the API is not called and the user goes to the sign-in p
   // What the user typed must survive, so a write says it instead of leaving the page
   expect(await api("/api/tickets", { method: "POST", body: {} })).toEqual({ ok: false, failure: "unauthorized" });
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test("the role is the highest one in the token, and nobody has one without a session", async () => {
+  const signedInWith = async (realm_access: unknown) => {
+    const accessToken = `x.${Buffer.from(JSON.stringify({ name: "Élève", realm_access })).toString("base64url")}.x`;
+    const token = { accessToken, refreshToken: "refresh", idToken: "id", expiresAt: Date.now() / 1000 + 200 };
+    request.headers = new Headers({ cookie: `${COOKIE}=${await encode({ token, secret: variables.AUTH_SECRET, salt: COOKIE })}` });
+    return getRole();
+  };
+  expect(await signedInWith({ roles: ["admin", "requester", "agent", "offline_access"] })).toBe("ADMIN");
+  expect(await signedInWith({ roles: ["requester"] })).toBe("REQUESTER");
+  for (const none of [{ roles: ["offline_access"] }, {}, undefined]) expect(await signedInWith(none)).toBeUndefined();
+  request.headers = new Headers();
+  expect(await getRole()).toBeUndefined();
 });
 
 test("a 401 from the API asks the user to sign in again", async () => {

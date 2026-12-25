@@ -15,7 +15,7 @@ export function TicketList({ tickets, withEntity }: { tickets: Ticket[]; withEnt
       {tickets.map((ticket) => (
         <li key={ticket.number} className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-5 py-3 transition-colors last:border-0 hover:bg-hover">
           <div className="min-w-0 grow basis-72">
-            <Link href={`/tickets/${ticket.number}`} className="font-semibold [overflow-wrap:anywhere] after:absolute after:inset-0 hover:text-accent hover:underline">
+            <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold [overflow-wrap:anywhere] after:absolute after:inset-0 hover:text-accent hover:underline">
               <bdi>{ticket.subject}</bdi>
               <LinkPending />
             </Link>

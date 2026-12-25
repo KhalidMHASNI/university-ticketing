@@ -76,14 +76,13 @@ export function setup(entities: Entity[], users: Pick<User, "role" | "entity">[]
 
 export type RequesterData = Awaited<ReturnType<typeof loadRequesterHome>>;
 
-/** `tickets` is null for someone without an entity, who cannot have any. */
-export async function loadRequesterHome(entity: Entity | null) {
-  const [articles, pages] = await Promise.all([
+/** Somebody without an entity has no tickets, and gets empty lists. */
+export async function loadRequesterHome() {
+  const [articles, waiting, isNew, inProgress] = await Promise.all([
     api<Article[]>("/api/articles"),
-    entity && Promise.all([tickets("mineWaiting"), tickets("mineNew"), tickets("mineInProgress")]),
+    tickets("mineWaiting"),
+    tickets("mineNew"),
+    tickets("mineInProgress"),
   ]);
-  return {
-    articles,
-    tickets: pages && { waiting: pages[0], open: join([pages[1], pages[2]], byUpdate) },
-  };
+  return { articles, tickets: { waiting, open: join([isNew, inProgress], byUpdate) } };
 }

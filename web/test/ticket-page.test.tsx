@@ -15,6 +15,7 @@ const { api, page, forms } = vi.hoisted(() => ({
 vi.mock("@/lib/api", () => ({
   api,
   getMe: async () => ({ ok: true, data: page.me }),
+  getRole: async () => (page.me as User).role,
   getTicket: async () => ({ ok: true, data: page.ticket }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));

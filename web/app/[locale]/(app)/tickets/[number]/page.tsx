@@ -20,7 +20,7 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { api, getMe, getTicket, type Person, type Template } from "@/lib/api";
+import { api, getMe, getRole, getTicket, type Person, type Template } from "@/lib/api";
 import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
@@ -47,18 +47,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TicketPage(props: Props) {
-  const [me, result] = await Promise.all([getMe(), loadTicket(props)]);
+  const isRequester = (await getRole()) === "REQUESTER";
+  const [me, result, ...lists] = await Promise.all([
+    getMe(),
+    loadTicket(props),
+    isRequester ? null : api<Person[]>("/api/agents"),
+    isRequester ? null : api<Template[]>("/api/templates"),
+  ]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   if (!result.ok) return <FailureMessage failure={result.failure} />;
 
   const ticket = result.data;
-  const isRequester = me.data.role === "REQUESTER";
   const isClosed = ticket.status === "CLOSED";
   const canRate = me.data.id === ticket.requester.id && (isClosed || ticket.status === "RESOLVED");
-  const [agents, templates] =
-    isRequester || isClosed
-      ? [null, null]
-      : await Promise.all([api<Person[]>("/api/agents"), api<Template[]>("/api/templates")]);
+  const [agents, templates] = isClosed ? [null, null] : lists;
   const t = await getTranslations();
   const locale = await getLocale();
   const { file: fileOutcome, missing } = await props.searchParams;

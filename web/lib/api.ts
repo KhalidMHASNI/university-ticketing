@@ -3,7 +3,7 @@ import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
-import type { components } from "./api-schema";
+import { type components, roleValues } from "./api-schema";
 import { env } from "./env";
 import { ASKED, askedPage } from "./return";
 import { readTokens } from "./tokens";
@@ -98,6 +98,21 @@ function refusals(problem: string): { refused?: Refusal[] } {
   } catch {
     // A proxy in between answers with a page
     return {};
+  }
+}
+
+/**
+ * From the token, as the API does it, so that a page can ask at once for what its reader may see, together with getMe.
+ * It only decides what is asked for: the API checks the token itself.
+ */
+export async function getRole(): Promise<Role | undefined> {
+  const tokens = await readTokens(await headers());
+  try {
+    const { realm_access } = JSON.parse(Buffer.from(tokens!.accessToken.split(".")[1]!, "base64url").toString());
+    return roleValues.findLast((role) => realm_access.roles.includes(role.toLowerCase()));
+  } catch {
+    // Nobody is signed in, or somebody without a role: getMe says which
+    return undefined;
   }
 }
 

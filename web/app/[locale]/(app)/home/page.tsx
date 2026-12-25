@@ -6,7 +6,7 @@ import { StaffHome } from "@/components/home/staff-home";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Threshold } from "@/components/zellige";
-import { getMe } from "@/lib/api";
+import { getMe, getRole } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
 import { loadRequesterHome, loadStaffHome } from "@/lib/home";
@@ -17,19 +17,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const me = await getMe();
+  const asked = await getRole();
+  const [me, staff, requester] = await Promise.all([
+    getMe(),
+    asked && asked !== "REQUESTER" ? loadStaffHome(asked) : null,
+    asked === "REQUESTER" ? loadRequesterHome() : null,
+  ]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
 
   const { name, role, entity } = me.data;
   const t = await getTranslations();
   const title = t("home.greeting", { name: isolate(name) });
-  if (role !== "REQUESTER") {
+  if (staff) {
     return (
       <>
         <Threshold>
           <PageHeader title={title} description={t(`roles.${role}.text`)} />
         </Threshold>
-        <StaffHome {...await loadStaffHome(role)} />
+        <StaffHome {...staff} />
       </>
     );
   }
@@ -51,7 +56,7 @@ export default async function HomePage() {
           }
         />
       </Threshold>
-      <RequesterHome {...await loadRequesterHome(entity)} />
+      {requester && <RequesterHome {...requester} hasEntity={entity !== null} />}
     </>
   );
 }

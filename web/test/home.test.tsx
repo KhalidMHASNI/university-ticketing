@@ -8,9 +8,9 @@ import { statusValues } from "@/lib/api-schema";
 import type { Stats } from "@/lib/stats";
 import messages from "@/messages/en.json";
 
-const { api, page } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>(), page: {} as { me: unknown } }));
+const { api, page } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>(), page: {} as { me: unknown; answer?: Promise<void> } }));
 
-vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: page.me }) }));
+vi.mock("@/lib/api", () => ({ api, getMe: async () => (await page.answer, { ok: true, data: page.me }), getRole: async () => (page.me as User).role }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async (namespace?: "statistics") => createTranslator({ locale: "en", messages, namespace }),
@@ -71,6 +71,16 @@ test("an agent sees figures that lead to the very list they were counted from", 
   expect(html).not.toContain("/tickets/new");
 });
 
+test("the lists are asked for without waiting for the person", async () => {
+  answer({});
+  const { promise, resolve } = Promise.withResolvers<void>();
+  page.answer = promise;
+  const pending = render(user("AGENT"));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(5));
+  resolve();
+  await pending;
+});
+
 test("the next due tickets come first, whatever their status", async () => {
   answer({
     "/api/tickets": tickets(),
@@ -124,11 +134,11 @@ test("a requester sees their own tickets, those that wait for them first, and no
 });
 
 test("a requester without an entity is told why and cannot open a ticket", async () => {
-  answer({ "/api/articles": [] });
-  const { html, calls } = await render(user("REQUESTER"));
+  answer({ "/api/articles": [], "/api/tickets": tickets() });
+  const { html } = await render(user("REQUESTER"));
   expect(html).toContain(messages.home.noEntityTitle);
   expect(html).not.toContain("/tickets/new");
-  expect(calls).toEqual(["/api/articles"]);
+  expect(html).not.toContain(messages.dashboard.requester.open);
 });
 
 test("the statistics are for the unit, and what cannot be measured is not shown as zero", async () => {

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { FailureMessage } from "@/components/failure-message";
 import { PrintButton } from "@/components/print-button";
 import { ButtonLink } from "@/components/ui/button";
-import { api, getMe } from "@/lib/api";
+import { api, getRole } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatDate, formatNumber } from "@/lib/format";
 import { formatColumn, formatDuration, formatPercent, formatRating, parsePeriod, type Stats, weeks } from "@/lib/stats";
@@ -21,9 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ReportPage({ searchParams }: PageProps<"/[locale]/stats/report">) {
   const period = parsePeriod((await searchParams).days);
   if (!period) notFound();
-  const me = await getMe();
-  if (me.ok && me.data.role === "REQUESTER") notFound();
-  const result = me.ok ? await api<Stats>(`/api/stats?days=${period}`) : me;
+  if ((await getRole()) === "REQUESTER") notFound();
+  const result = await api<Stats>(`/api/stats?days=${period}`);
   if (!result.ok) {
     return (
       <main className="px-4">
