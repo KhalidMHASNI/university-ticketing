@@ -30,7 +30,11 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
   const isPossible = values.neededOn === "" || canBeNeeded(values.neededOn);
   if (!isPossible) errors.neededOn = { text: (await getTranslations("needed"))("invalid") };
   if (!valid || !isPossible) return { attempt, errors, values };
-  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, serviceId: values.serviceId || null, neededOn: values.neededOn || null } });
+  // An agent opens it for somebody else. The API refuses that to requesters.
+  const requesterId = form.get("requesterId");
+  if (requesterId !== null && !isUuid(String(requesterId))) return rejected(previous);
+  const path = requesterId === null ? "/api/tickets" : `/api/requesters/${String(requesterId)}/tickets`;
+  const result = await api<TicketDetail>(path, { method: "POST", body: { ...values, serviceId: values.serviceId || null, neededOn: values.neededOn || null } });
   if (!result.ok) {
     // The rest was checked above, so it is the service that is no longer offered
     const gone = result.failure === "invalid" && values.serviceId !== "";

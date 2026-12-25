@@ -70,6 +70,15 @@ test("a new ticket opens its page in the same language", async () => {
   expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, serviceId: null, neededOn: null }]]);
 });
 
+test("a ticket for a caller goes to that person, and only to a real id", async () => {
+  api.mockResolvedValue({ ok: false, failure: "forbidden" });
+  const fields = { category: "OTHER", priority: "LOW", subject: "s", description: "d" };
+  await openTicket(emptyForm, form({ ...fields, requesterId: id }));
+  expect(sent()).toEqual([["POST", `/api/requesters/${id}/tickets`, { ...fields, serviceId: null, neededOn: null }]]);
+  for (const requesterId of ["", "../users"]) expect(await openTicket(emptyForm, form({ ...fields, requesterId }))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
 test("a service that was withdrawn in the meantime is said at its field, and nothing typed is lost", async () => {
   const fields = { serviceId: id, category: "OTHER", priority: "LOW", subject: "s", description: "d" };
   api.mockResolvedValue({ ok: false, failure: "invalid" });

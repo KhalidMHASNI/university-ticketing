@@ -25,7 +25,7 @@ import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
-import { formatDay, formatNumber, formatRelative } from "@/lib/format";
+import { formatDay, formatNumber, formatRelative, isolate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { daysFromNow, neededDays } from "@/lib/needed";
 import { openedFrom, ticketHref, ticketsHref } from "@/lib/ticket-query";
@@ -69,6 +69,9 @@ export default async function TicketPage(props: Props) {
 
   // Somebody who is no longer an agent can still be the assignee
   const { assignee } = ticket;
+  // An agent may have typed it for them, during a call
+  const author = ticket.history.find(({ type }) => type === "CREATED")?.actor ?? ticket.requester;
+  const isTyped = author.id !== ticket.requester.id;
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
@@ -182,6 +185,7 @@ export default async function TicketPage(props: Props) {
                   <span className="min-w-0">
                     <bdi className="block font-medium">{ticket.requester.name}</bdi>
                     <span className="block text-sm text-muted">{entityName(ticket.entity, locale)}</span>
+                    {isTyped && <span className="block text-sm text-muted">{t("forCaller.typedBy", { name: isolate(author.name) })}</span>}
                   </span>
                 </dd>
               </div>
@@ -304,7 +308,7 @@ export default async function TicketPage(props: Props) {
           <MessageList
             messages={[
               // The description is how the conversation begins
-              { id: -1, author: ticket.requester, fromStaff: false, body: ticket.description, internal: false, createdAt: ticket.createdAt },
+              { id: -1, author, fromStaff: isTyped, body: ticket.description, internal: false, createdAt: ticket.createdAt },
               ...ticket.messages,
             ]}
             events={[

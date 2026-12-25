@@ -27,6 +27,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
 | Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
+| A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |
@@ -61,7 +62,8 @@ flowchart LR
 ```
 
 - **Requesters** open tickets for their entity and see only that entity's tickets.
-- **Agents** assign tickets, move them forward, reply, and write internal notes that requesters never see.
+- **Agents** assign tickets, move them forward, reply, open tickets for people who call, and write internal notes that
+  requesters never see.
 - **Admins** also manage entities, users, services, the working calendar, time limits, announcements and help articles.
 
 Two rules get the most attention in the code and the tests: a requester never sees another entity's tickets or an internal

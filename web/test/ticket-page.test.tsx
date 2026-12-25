@@ -166,6 +166,14 @@ test("the way back leads to the list the ticket was opened from, and the next on
   expect(theirs).not.toContain("Next ticket");
 });
 
+test("a ticket that an agent typed for a caller says so, to everybody", async () => {
+  const created = { id: 1, type: "CREATED" as const, from: null, to: "NEW", at: "2026-08-22T10:00:00Z" };
+  for (const me of [agent, { ...agent, id: "r", role: "REQUESTER" as const }]) {
+    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "z", name: "Agent Z" } }] })).toMatch(/Ticket typed by .?Agent Z/);
+    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "r", name: "Salma" } }] })).not.toContain("typed by");
+  }
+});
+
 test("closing for good is folded away, with a warning", async () => {
   const [move] = await render(agent, "RESOLVED", ["CLOSED", "IN_PROGRESS"]);
   const [, folded] = move!.html.split("<details");

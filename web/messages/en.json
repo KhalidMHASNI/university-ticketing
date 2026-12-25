@@ -22,6 +22,7 @@
     "marked": "Marked as read.",
     "types": {
       "NEW_TICKET": "{actor} opened ticket no. {number}",
+      "OPENED_FOR_YOU": "{actor} opened ticket no. {number} for you",
       "ASSIGNED": "{actor} assigned ticket no. {number} to you",
       "REPLY": "{actor} replied on ticket no. {number}",
       "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
@@ -1010,5 +1011,22 @@
     "correctHint": "A later day postpones the due date, a close one does not bring it forward. Leave it empty if there is none.",
     "save": "Save the day",
     "saved": "Day saved."
+  },
+  "forCaller": {
+    "open": "Open for someone",
+    "intro": "For a person on the phone or at the desk: find them, then describe their problem.",
+    "name": "Name of the requester",
+    "search": "Search",
+    "found": "{count, plural, one {{n} person found} other {{n} people found}}",
+    "tooMany": "The first 20 people. Add a word to narrow it down.",
+    "nobody": "Nobody was found",
+    "nobodyText": "Only requesters who have signed in once and are attached to an entity can have a ticket.",
+    "gone": "This person is no longer available",
+    "goneText": "They are no longer a requester or no longer attached to an entity. Search for someone else.",
+    "for": "This ticket will be opened for: {name}, {entity}.",
+    "change": "Choose someone else",
+    "openTickets": "Their open tickets",
+    "openTicketsText": "If the call is about one of them, open it rather than create another.",
+    "typedBy": "Ticket typed by {name}"
   }
 }

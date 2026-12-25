@@ -22,6 +22,7 @@
     "marked": "Marqué comme lu.",
     "types": {
       "NEW_TICKET": "{actor} a ouvert le ticket n° {number}",
+      "OPENED_FOR_YOU": "{actor} a ouvert le ticket n° {number} pour vous",
       "ASSIGNED": "{actor} vous a assigné le ticket n° {number}",
       "REPLY": "{actor} a répondu au ticket n° {number}",
       "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
@@ -1010,5 +1011,22 @@
     "correctHint": "Une date plus lointaine repousse l’échéance, une date proche ne l’avance pas. Laissez vide s’il n’y en a pas.",
     "save": "Enregistrer la date",
     "saved": "Date enregistrée."
+  },
+  "forCaller": {
+    "open": "Ouvrir pour quelqu’un",
+    "intro": "Pour une personne au téléphone ou au guichet : cherchez-la, puis décrivez son problème.",
+    "name": "Nom du demandeur",
+    "search": "Chercher",
+    "found": "{count, plural, one {{n} personne trouvée} other {{n} personnes trouvées}}",
+    "tooMany": "Les 20 premières personnes. Ajoutez un mot pour préciser.",
+    "nobody": "Personne n’a été trouvé",
+    "nobodyText": "Seuls les demandeurs déjà connectés une fois et rattachés à une entité peuvent avoir un ticket.",
+    "gone": "Cette personne n’est plus disponible",
+    "goneText": "Elle n’est plus demandeur ou n’est plus rattachée à une entité. Cherchez quelqu’un d’autre.",
+    "for": "Ce ticket sera ouvert pour : {name}, {entity}.",
+    "change": "Changer de personne",
+    "openTickets": "Ses tickets en cours",
+    "openTicketsText": "Si l’appel concerne l’un d’eux, ouvrez-le plutôt que d’en créer un autre.",
+    "typedBy": "Ticket saisi par {name}"
   }
 }

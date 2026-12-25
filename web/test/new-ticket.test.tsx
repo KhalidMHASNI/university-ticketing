@@ -5,10 +5,10 @@ import NewTicketPage from "@/app/[locale]/(app)/tickets/new/page";
 import type { Service } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const { api } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>() }));
+const { api, me } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>(), me: { role: "REQUESTER" } }));
 vi.mock("@/lib/api", () => ({
   api,
-  getMe: async () => ({ ok: true, data: { id: "r", role: "REQUESTER", entity: { id: "e", nameFr: "f", nameAr: "a", nameEn: "Institution A" } } }),
+  getMe: async () => ({ ok: true, data: { id: "r", role: me.role, entity: { id: "e", nameFr: "f", nameAr: "a", nameEn: "Institution A" } } }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
@@ -26,7 +26,10 @@ const service = (last: number, changes: Partial<Service>): Service => ({
 const services = [service(1, { category: "NETWORK", priority: "HIGH", icon: "NETWORK" }), service(2, {})];
 const words = messages.serviceChoice;
 
-beforeEach(() => void api.mockReset().mockResolvedValue({ ok: true, data: services }));
+beforeEach(() => {
+  me.role = "REQUESTER";
+  api.mockReset().mockResolvedValue({ ok: true, data: services });
+});
 
 async function render(search: Record<string, string> = {}) {
   const html = renderToStaticMarkup(
@@ -71,4 +74,46 @@ test("a service that is not offered is said, with the others to choose from", as
 test("a ticket can be opened when the catalogue cannot be had", async () => {
   api.mockResolvedValue({ ok: false, failure: "unavailable" });
   expect(await render({ service: id(1) })).toMatchObject({ hasForm: true, serviceId: undefined, category: "" });
+});
+
+// ---- For somebody on the phone ----
+
+const caller = { id: id(5), name: "Demandeur A", entity: { id: "e", nameFr: "f", nameAr: "a", nameEn: "Institution B" } };
+const open = { number: 41, subject: "Printer", status: "NEW", priority: "LOW", createdAt: "2026-08-22T10:00:00Z", dueAt: "2026-08-22T10:00:00Z", overdue: false, resolvedAt: null, neededOn: null, neededBeforeDue: false };
+
+function answer(answers: Record<string, unknown>) {
+  me.role = "AGENT";
+  api.mockImplementation(async (path) => (path in answers ? { ok: true, data: answers[path] } : { ok: false, failure: "notFound" }));
+}
+
+test("an agent first says whose ticket it is", async () => {
+  answer({ "/api/services": services, "/api/requesters?q=a+%26+b": [caller] });
+  const first = await render({ category: "NETWORK" });
+  expect(api).not.toHaveBeenCalled();
+  expect(first.html).toContain('name="name"');
+  expect(first.html).not.toContain(messages.forCaller.nobody);
+  const { html, hasForm } = await render({ name: " a & b ", category: "NETWORK" });
+  expect(hasForm).toBe(false);
+  expect(html).toContain("Institution B");
+  expect(html).toContain(`href="/en/tickets/new?for=${id(5)}&amp;category=NETWORK"`);
+});
+
+test("then sees what that person already has open, and keeps the person through the choice of the service", async () => {
+  answer({ "/api/services": services, [`/api/requesters/${id(5)}`]: { ...caller, openTickets: [open] } });
+  const tiles = await render({ for: id(5) });
+  expect(tiles.html).toContain(messages.forCaller.openTickets);
+  expect(tiles.html).toContain('href="/en/tickets/41"');
+  expect(tiles.html).toContain(`href="/en/tickets/new?for=${id(5)}&amp;service=${id(1)}"`);
+  const form = await render({ for: id(5), service: id(1) });
+  expect(form.html).toContain(`<input type="hidden" name="requesterId" value="${id(5)}"/>`);
+  expect(form.html).not.toContain(messages.forCaller.openTickets);
+  // Somebody who left, or an address that makes no sense: back to the search
+  for (const gone of [id(9), "../users"]) expect(await render({ for: gone, service: id(1) })).toMatchObject({ hasForm: false, html: expect.stringContaining('name="name"') });
+});
+
+test("for a requester nothing of it exists", async () => {
+  const { html } = await render({ for: id(5), name: "x", service: id(1) });
+  expect(html).not.toContain("requesterId");
+  expect(html).not.toContain('name="name"');
+  expect(api.mock.calls.map(([path]) => path)).toEqual(["/api/services"]);
 });

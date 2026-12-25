@@ -73,13 +73,18 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
               {t("nav.newTicket")}
             </ButtonLink>
           ) : (
-            totalItems > 0 && (
-              // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
-              <a href={`/${locale}${ticketsHref({ ...query, page: 1 }, "/tickets/export")}`} className="button-secondary">
-                <Icon name="download" />
-                {t("ticketList.export")}
-              </a>
-            )
+            <>
+              {totalItems > 0 && (
+                // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
+                <a href={`/${locale}${ticketsHref({ ...query, page: 1 }, "/tickets/export")}`} className="button-secondary">
+                  <Icon name="download" />
+                  {t("ticketList.export")}
+                </a>
+              )}
+              <ButtonLink href="/tickets/new" icon="plus">
+                {t("forCaller.open")}
+              </ButtonLink>
+            </>
           )
         }
       />

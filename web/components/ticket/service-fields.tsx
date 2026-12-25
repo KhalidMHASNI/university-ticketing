@@ -34,7 +34,9 @@ export function ServiceFields({ services, serviceId = "", category, children }: 
     const { value, form } = target as HTMLElement as HTMLSelectElement;
     setPicked(value);
     // For a reload or a copied address. Not through the router, which would ask the server, and leave the page when offline.
-    history.replaceState(null, "", `?${new URLSearchParams({ service: value || NO_SERVICE })}`);
+    // Whose ticket it is stays there, for an agent.
+    const requesterId = new URLSearchParams(location.search).get("for");
+    history.replaceState(null, "", `?${new URLSearchParams({ ...(requesterId && { for: requesterId }), service: value || NO_SERVICE })}`);
     const next = find(value);
     if (!next) return;
     // Straight into the fields: after a problem they start from what was sent, whatever the props say
