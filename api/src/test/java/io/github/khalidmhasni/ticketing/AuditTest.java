@@ -27,9 +27,9 @@ class AuditTest extends ApiTest {
     @Test
     void adminOnlyChangesAreListedNewestFirst() {
         var adminId = UUID.randomUUID();
-        var admin = KEYCLOAK.token(adminId, "Salma", "admin");
+        var admin = KEYCLOAK.token(adminId, "Administrateur A", "admin");
         var userId = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(userId, "Omar", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(userId, "Demandeur B", "requester")).expectStatus().isOk();
 
         post("/api/entities", admin, NAMES.formatted("Audited")).expectStatus().isCreated();
         put("/api/users/%s/entity?secret=1".formatted(userId), admin, "{\"entityId\": null}").expectStatus().isOk();
@@ -38,7 +38,7 @@ class AuditTest extends ApiTest {
                 .jsonPath("$.items[0].method").isEqualTo("PUT")
                 .jsonPath("$.items[0].path").isEqualTo("/api/users/%s/entity".formatted(userId))
                 .jsonPath("$.items[0].actor.id").isEqualTo(adminId.toString())
-                .jsonPath("$.items[0].actor.name").isEqualTo("Salma")
+                .jsonPath("$.items[0].actor.name").isEqualTo("Administrateur A")
                 .jsonPath("$.items[0].at").exists()
                 .jsonPath("$.items[1].method").isEqualTo("POST")
                 .jsonPath("$.items[1].path").isEqualTo("/api/entities")
@@ -88,7 +88,7 @@ class AuditTest extends ApiTest {
     void exportIsRecordedWithItsFiltersButNotWithWhatWasSearchedFor() {
         var agentId = UUID.randomUUID();
 
-        get("/api/tickets/export?status=NEW&q=Omar&sort=DUE", KEYCLOAK.token(agentId, "Agent A", "agent"))
+        get("/api/tickets/export?status=NEW&q=Demandeur&sort=DUE", KEYCLOAK.token(agentId, "Agent A", "agent"))
                 .expectStatus().isOk();
 
         get("/api/audit", admin()).expectBody()
@@ -123,7 +123,7 @@ class AuditTest extends ApiTest {
 
     private String attachedRequester() {
         var id = UUID.randomUUID();
-        var token = KEYCLOAK.token(id, "Omar", "requester");
+        var token = KEYCLOAK.token(id, "Demandeur B", "requester");
         get("/api/me", token).expectStatus().isOk();
         var entity = jdbc.sql("SELECT id FROM entity LIMIT 1").query(UUID.class).single();
         put("/api/users/%s/entity".formatted(id), admin(), "{\"entityId\": \"%s\"}".formatted(entity)).expectStatus().isOk();

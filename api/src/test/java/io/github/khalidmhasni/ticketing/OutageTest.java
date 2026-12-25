@@ -29,7 +29,7 @@ class OutageTest extends ApiTest {
         KEYCLOAK.ready = false;
 
         get("/api/me", token).expectStatus().isOk();
-        var response = get("/api/me", KEYCLOAK.tokenWithUnknownKey(UUID.randomUUID(), "Amina", "requester"));
+        var response = get("/api/me", KEYCLOAK.tokenWithUnknownKey(UUID.randomUUID(), "Demandeur A", "requester"));
         response.expectHeader().valueEquals(HttpHeaders.RETRY_AFTER, "5").expectHeader().exists("X-Request-Id");
         expectProblem(response, SERVICE_UNAVAILABLE);
     }

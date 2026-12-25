@@ -51,9 +51,9 @@ class AbuseTest extends ApiTest {
     @Test
     void strangeClaimsAreNotAnError() {
         var id = UUID.randomUUID();
-        expectProblem(get("/api/me", KEYCLOAK.token(id, "Amina", claims -> claims.claim("realm_access", "admin"))), FORBIDDEN);
-        get("/api/me", KEYCLOAK.token(id, "Ami\0na", claims -> claims.claim("email", "\0"), "requester"))
-                .expectStatus().isOk().expectBody().jsonPath("$.name").isEqualTo("Amina");
+        expectProblem(get("/api/me", KEYCLOAK.token(id, "Demandeur A", claims -> claims.claim("realm_access", "admin"))), FORBIDDEN);
+        get("/api/me", KEYCLOAK.token(id, "Deman\0deur A", claims -> claims.claim("email", "\0"), "requester"))
+                .expectStatus().isOk().expectBody().jsonPath("$.name").isEqualTo("Demandeur A");
     }
 
     /** Before the token is checked, form bodies must not be read into memory: Spring's own filter for that is off. */
@@ -68,7 +68,7 @@ class AbuseTest extends ApiTest {
     @ExtendWith(OutputCaptureExtension.class)
     void logsNameTheRequestAndNotTheData(CapturedOutput output) {
         var userId = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(userId, "Amina", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(userId, "Demandeur A", "requester")).expectStatus().isOk();
         var unknownEntity = UUID.randomUUID();
 
         var response = put("/api/users/%s/entity".formatted(userId), admin(), "{\"entityId\": \"%s\"}".formatted(unknownEntity));

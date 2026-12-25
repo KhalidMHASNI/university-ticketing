@@ -23,9 +23,9 @@ class TicketSearchTest extends ApiTest {
     private JdbcClient jdbc;
 
     private final UUID agentId = UUID.randomUUID();
-    private final String agent = KEYCLOAK.token(agentId, "Karim", "agent");
+    private final String agent = KEYCLOAK.token(agentId, "Agent A", "agent");
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
     private UUID entity;
 
     @BeforeEach
@@ -100,17 +100,17 @@ class TicketSearchTest extends ApiTest {
     @Test
     void findsTheTicketsOfAPersonAndOfAnEntity() {
         var ticket = create("Écran noir");
-        set("entity", "name_fr = 'Unité Ibn-Sina', name_ar = 'وحدة الدراسة'", "id = '%s'".formatted(entity));
+        set("entity", "name_fr = 'Unité Nord-Est', name_ar = 'وحدة الدراسة'", "id = '%s'".formatted(entity));
 
-        for (var words : List.of("amina", "écran Amina", "ibnsina ecran", "الدراسه", "unite amina noir")) {
+        for (var words : List.of("demandeur", "écran Demandeur", "nordest ecran", "الدراسه", "unite demandeur noir")) {
             assertThat(search(words)).as(words).containsExactly(ticket);
         }
-        assertThat(search("amina clavier")).isEmpty();
+        assertThat(search("demandeur clavier")).isEmpty();
 
         var strangerId = UUID.randomUUID();
-        var stranger = KEYCLOAK.token(strangerId, "Youssef", "requester");
+        var stranger = KEYCLOAK.token(strangerId, "Demandeur B", "requester");
         attach(strangerId, stranger);
-        for (var words : List.of("amina", "ibn-sina", "écran amina")) {
+        for (var words : List.of("demandeur", "nord-est", "écran demandeur")) {
             assertThat(numbers("q=" + words, stranger)).as(words).isEmpty();
         }
     }
@@ -120,7 +120,7 @@ class TicketSearchTest extends ApiTest {
         var ticket = create("Imprimante");
         say(ticket, "Matériel volé", true);
 
-        for (var words : List.of("imprimante volé", "volé amina", "matériel volé")) {
+        for (var words : List.of("imprimante volé", "volé demandeur", "matériel volé")) {
             assertThat(numbers("q=" + words, agent)).as(words).containsExactly(ticket);
             assertThat(numbers("q=" + words, requester)).as(words).isEmpty();
         }
@@ -130,7 +130,7 @@ class TicketSearchTest extends ApiTest {
     void requesterOnlySearchesTheirEntity() {
         create("Imprimante");
         var strangerId = UUID.randomUUID();
-        var stranger = KEYCLOAK.token(strangerId, "Youssef", "requester");
+        var stranger = KEYCLOAK.token(strangerId, "Demandeur B", "requester");
         assertThat(numbers("q=imprimante", stranger)).isEmpty();
         attach(strangerId, stranger);
 
@@ -145,7 +145,7 @@ class TicketSearchTest extends ApiTest {
         var second = create("Deux");
         set(first, "priority = 'URGENT', category = 'NETWORK', assignee_id = '%s'".formatted(agentId));
         var colleagueId = UUID.randomUUID();
-        var colleague = KEYCLOAK.token(colleagueId, "Youssef", "requester");
+        var colleague = KEYCLOAK.token(colleagueId, "Demandeur B", "requester");
         attach(colleagueId, colleague);
         set("app_user", "entity_id = '%s'".formatted(entity), "id = '%s'".formatted(colleagueId));
         set(second, "requester_id = '%s'".formatted(colleagueId));
@@ -229,7 +229,7 @@ class TicketSearchTest extends ApiTest {
                 .formatted(quoted));
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"a,'=1+1\"".formatted(hidden));
         // Morocco is one hour ahead, except during Ramadan
-        assertThat(csv).endsWith(("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"'=1+1\";\"Test\";\"Test\";\"Test\";\"Amina\";;"
+        assertThat(csv).endsWith(("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"'=1+1\";\"Test\";\"Test\";\"Test\";\"Demandeur A\";;"
                 + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";;;;;;\r\n").formatted(formula));
         assertThat(csv.indexOf("\"" + quoted)).isLessThan(csv.indexOf("\"" + formula));
     }

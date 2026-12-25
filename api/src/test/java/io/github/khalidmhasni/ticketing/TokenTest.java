@@ -43,12 +43,12 @@ class TokenTest extends ApiTest {
 
     @Test
     void validTokenIsAccepted() {
-        get("/api/me", KEYCLOAK.token(USER, "Amina", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(USER, "Demandeur A", "requester")).expectStatus().isOk();
     }
 
     @Test
     void forgedSignatureIsRejected() {
-        expectProblem(get("/api/me", KEYCLOAK.forgedToken(USER, "Amina", "admin")), UNAUTHORIZED);
+        expectProblem(get("/api/me", KEYCLOAK.forgedToken(USER, "Demandeur A", "admin")), UNAUTHORIZED);
     }
 
     @Test
@@ -96,7 +96,7 @@ class TokenTest extends ApiTest {
     @ParameterizedTest
     @MethodSource
     void wrongClaimIsRejected(Consumer<JWTClaimsSet.Builder> change) {
-        expectProblem(get("/api/me", KEYCLOAK.token(USER, "Amina", change, "admin")), UNAUTHORIZED);
+        expectProblem(get("/api/me", KEYCLOAK.token(USER, "Demandeur A", change, "admin")), UNAUTHORIZED);
     }
 
     static Stream<Named<Consumer<JWTClaimsSet.Builder>>> wrongClaimIsRejected() {
@@ -108,6 +108,6 @@ class TokenTest extends ApiTest {
                 Named.of("expired", claims -> claims.expirationTime(Date.from(Instant.now().minusSeconds(120)))),
                 Named.of("no expiry", claims -> claims.issueTime(new Date()).expirationTime(null)),
                 Named.of("no subject", claims -> claims.subject(null)),
-                Named.of("subject is not a UUID", claims -> claims.subject("amina")));
+                Named.of("subject is not a UUID", claims -> claims.subject("demandeur")));
     }
 }

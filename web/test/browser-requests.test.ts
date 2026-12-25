@@ -37,7 +37,7 @@ test("without a session: 401, not the sign-in page", async () => {
 });
 
 test("a search gives the browser what it shows, and nothing else", async () => {
-  const ticket = { number: 7, subject: "Wifi", status: "NEW", requester: { id: "1", name: "Salma" }, entity: { nameFr: "Droit" } };
+  const ticket = { number: 7, subject: "Wifi", status: "NEW", requester: { id: "1", name: "Demandeur A" }, entity: { nameFr: "Établissement A" } };
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ items: Array(20).fill(ticket), totalItems: 20 }));
   vi.stubGlobal("fetch", fetch);
   const response = await find("a&status=NEW");

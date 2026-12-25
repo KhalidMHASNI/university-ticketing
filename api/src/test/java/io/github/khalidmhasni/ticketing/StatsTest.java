@@ -26,7 +26,7 @@ class StatsTest extends ApiTest {
     private JdbcClient jdbc;
 
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
     private UUID entity;
 
     @BeforeEach

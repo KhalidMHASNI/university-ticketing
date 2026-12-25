@@ -19,14 +19,14 @@ vi.mock("next-intl/server", () => ({
 
 afterEach(() => vi.resetAllMocks());
 
-const entity: Entity = { id: "e", nameFr: "Droit", nameAr: "الحقوق", nameEn: "Law" };
-const user = (role: User["role"], entity: Entity | null = null): User => ({ id: role, name: "Imane", email: null, role, entity });
+const entity: Entity = { id: "e", nameFr: "Établissement A", nameAr: "المؤسسة أ", nameEn: "Institution A" };
+const user = (role: User["role"], entity: Entity | null = null): User => ({ id: role, name: "Agent A", email: null, role, entity });
 
 function ticket(number: number, status: Status, dueAt = "2026-12-24T10:00:00Z"): Ticket {
   const at = "2026-12-01T10:00:00Z";
   return {
     number, status, dueAt, entity, service: null, version: 0, category: "OTHER", priority: "LOW", subject: `Ticket ${number}`,
-    requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, neededOn: null, neededBeforeDue: false, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
+    requester: { id: "r", name: "Demandeur A" }, assignee: null, createdAt: at, updatedAt: at, neededOn: null, neededBeforeDue: false, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
   };
 }
 
@@ -154,7 +154,7 @@ test("a requester sees their own tickets, those that wait for them first, and no
   expect(html).toContain("1 ticket is waiting for your answer");
   expect(html.indexOf("Ticket 1")).toBeLessThan(html.indexOf("Ticket 2"));
   expect(html).toContain("Reset a password");
-  expect(html).toContain("Law");
+  expect(html).toContain("Institution A");
   expect(html.split('href="/en/tickets/new"')).toHaveLength(2);
   expect(calls.every((path) => path === "/api/articles" || path.startsWith("/api/tickets?mine=true"))).toBe(true);
 });

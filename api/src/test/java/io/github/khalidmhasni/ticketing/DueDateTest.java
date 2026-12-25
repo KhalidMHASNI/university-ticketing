@@ -33,7 +33,7 @@ class DueDateTest extends ApiTest {
 
     private final String agent = agent();
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
 
     @BeforeEach
     void signIn() {
@@ -188,7 +188,7 @@ class DueDateTest extends ApiTest {
         var old = JdbcClient.create(database);
         Flyway.configure().dataSource(database).target("3").load().migrate();
         old.sql("""
-                INSERT INTO app_user (id, name, role) VALUES (gen_random_uuid(), 'Amina', 'REQUESTER');
+                INSERT INTO app_user (id, name, role) VALUES (gen_random_uuid(), 'Demandeur A', 'REQUESTER');
                 INSERT INTO ticket (entity_id, requester_id, category, priority, status, subject, description,
                                     created_at, updated_at)
                 SELECT (SELECT id FROM entity LIMIT 1), id, 'OTHER', 'HIGH', status, 'Test', 'Test',
@@ -205,7 +205,7 @@ class DueDateTest extends ApiTest {
                     (5, 1, 'STATUS', 'IN_PROGRESS', 'RESOLVED', '2026-01-02 00:00Z'),
                     (6, 1, 'STATUS', 'RESOLVED', 'IN_PROGRESS', '2026-01-03 00:00Z'),
                     (7, 1, 'STATUS', 'IN_PROGRESS', 'WAITING', '2026-01-03 01:00Z'),
-                    (8, 1, 'ASSIGNEE', NULL, 'Karim', '2026-01-03 02:00Z'),
+                    (8, 1, 'ASSIGNEE', NULL, 'Agent A', '2026-01-03 02:00Z'),
                     (9, 1, 'STATUS', 'WAITING', 'IN_PROGRESS', '2026-01-03 04:00Z'),
                     (10, 1, 'STATUS', 'IN_PROGRESS', 'RESOLVED', '2026-01-03 05:00Z'),
                     (11, 1, 'STATUS', 'RESOLVED', 'CLOSED', '2026-01-04 00:00Z'),

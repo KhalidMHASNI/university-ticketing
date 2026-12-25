@@ -32,11 +32,11 @@ class NotificationTest extends ApiTest {
     private NotificationJob job;
 
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
     private final UUID agentId = UUID.randomUUID();
-    private final String agent = KEYCLOAK.token(agentId, "Karim", "agent");
+    private final String agent = KEYCLOAK.token(agentId, "Agent A", "agent");
     private final UUID adminId = UUID.randomUUID();
-    private final String admin = KEYCLOAK.token(adminId, "Salma", "admin");
+    private final String admin = KEYCLOAK.token(adminId, "Administrateur A", "admin");
     private UUID entity;
     private long number;
 
@@ -121,7 +121,7 @@ class NotificationTest extends ApiTest {
     @Test
     void nobodyIsToldTwice() {
         // The requester has become an agent and takes their own ticket
-        var promoted = KEYCLOAK.token(requesterId, "Amina", "agent");
+        var promoted = KEYCLOAK.token(requesterId, "Demandeur A", "agent");
         assign(promoted, requesterId);
 
         reply(admin, "Bonjour");
@@ -140,7 +140,7 @@ class NotificationTest extends ApiTest {
                 .containsExactlyInAnyOrder("id", "type", "ticketNumber", "subject", "actor", "at", "read");
         assertThat(notification.get("subject").asString()).isEqualTo("Wifi lent");
         assertThat(notification.get("actor").get("id").asString()).isEqualTo(agentId.toString());
-        assertThat(notification.get("actor").get("name").asString()).isEqualTo("Karim");
+        assertThat(notification.get("actor").get("name").asString()).isEqualTo("Agent A");
         assertThat(notification.get("read").asBoolean()).isFalse();
         assertThat(jdbc.sql("SELECT id FROM notification WHERE recipient_id = ?").param(requesterId)
                 .query(Long.class).single()).isNotEqualTo(notification.get("id").asLong());
@@ -184,8 +184,8 @@ class NotificationTest extends ApiTest {
 
         switch (way) {
             case "closed" -> json(put("/api/users/%s/active".formatted(agentId), admin, "{\"active\": false}"));
-            case "no role" -> expectProblem(get("/api/me", KEYCLOAK.token(agentId, "Karim")), FORBIDDEN);
-            default -> json(get("/api/me", KEYCLOAK.token(agentId, "Karim", "requester")));
+            case "no role" -> expectProblem(get("/api/me", KEYCLOAK.token(agentId, "Agent A")), FORBIDDEN);
+            default -> json(get("/api/me", KEYCLOAK.token(agentId, "Agent A", "requester")));
         }
         job.run();
         job.run();
@@ -206,7 +206,7 @@ class NotificationTest extends ApiTest {
         reply(admin, "Bonjour");
         assertThat(unread(agent)).isEqualTo(2);
 
-        var demoted = KEYCLOAK.token(agentId, "Karim", "requester");
+        var demoted = KEYCLOAK.token(agentId, "Agent A", "requester");
         assertThat(json(get("/api/notifications", demoted))).isEmpty();
         assertThat(unread(demoted)).isZero();
 
@@ -285,13 +285,13 @@ class NotificationTest extends ApiTest {
 
         // The assignee has lost their role, so nobody is in charge
         assign(admin, agentId);
-        get("/api/me", KEYCLOAK.token(agentId, "Karim", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(agentId, "Agent A", "requester")).expectStatus().isOk();
         attach(agentId, entity);
         clear();
         due("now() - interval '1 hour'");
         job.run();
         assertThat(types(admin)).containsExactly("OVERDUE");
-        assertThat(types(KEYCLOAK.token(agentId, "Karim", "requester"))).isEmpty();
+        assertThat(types(KEYCLOAK.token(agentId, "Agent A", "requester"))).isEmpty();
     }
 
     @RepeatedTest(10)

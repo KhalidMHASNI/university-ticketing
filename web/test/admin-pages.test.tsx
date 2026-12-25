@@ -26,7 +26,7 @@ const { api, user } = vi.hoisted(() => ({
   api: vi.fn<(path: string, init?: unknown) => Promise<unknown>>(),
   user: { role: "ADMIN" as Role },
 }));
-vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }), getRole: async () => user.role }));
+vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Agent A", email: null, entity: null, role: user.role } }), getRole: async () => user.role }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
@@ -118,7 +118,7 @@ test("only a requester is sent on to a new ticket, in the category of the articl
 test("the tickets of somebody can go to the other agents or to nobody, not to who is no longer an agent", async () => {
   user.role = "ADMIN";
   const load = (person: object | null, agent: boolean, open: number) => ({ person, agent, open, waiting: 0, late: 0 });
-  const loads = [load(null, false, 2), load({ id, name: "Karim" }, true, 1), load({ id: "b", name: "Sara" }, true, 0), load({ id: "c", name: "Left" }, false, 4)];
+  const loads = [load(null, false, 2), load({ id, name: "Agent B" }, true, 1), load({ id: "b", name: "Agent C" }, true, 0), load({ id: "c", name: "Left" }, false, 4)];
   const ticket = { number: 12, subject: "Printer", status: "NEW", priority: "LOW", createdAt: "2026-12-20T10:00:00Z", dueAt: "2026-12-30T10:00:00Z", overdue: false, resolvedAt: null };
   api.mockImplementation(async (path) => ({ ok: true, data: path === "/api/workload" ? loads : [ticket] }));
 
@@ -150,7 +150,7 @@ test("a search that finds nothing is counted, once and for all categories only",
 test("administrators see what is proposed, what does not help and what is missing", async () => {
   user.role = "ADMIN";
   const at = "2026-12-23T10:00:00Z";
-  const proposal = { id: id.replace("1", "3"), ticketNumber: 12, category: "HARDWARE", language: "ar", title: "الطابعة", body: "نص", proposedBy: { id: "a", name: "Karim" }, at };
+  const proposal = { id: id.replace("1", "3"), ticketNumber: 12, category: "HARDWARE", language: "ar", title: "الطابعة", body: "نص", proposedBy: { id: "a", name: "Agent B" }, at };
   const answers: Record<string, unknown> = {
     "/api/articles": [article, draft],
     "/api/article-proposals": [proposal],
@@ -175,17 +175,17 @@ test("administrators see what is proposed, what does not help and what is missin
 test("the audit log names what still exists and keeps the request as it was", async () => {
   user.role = "ADMIN";
   const path = `/api/entities/${id}`;
-  const entry = (number: number, method: string, path: string) => ({ id: number, actor: { id: "a", name: "Karim" }, method, path, at: "2026-12-23T10:00:00Z" });
+  const entry = (number: number, method: string, path: string) => ({ id: number, actor: { id: "a", name: "Agent B" }, method, path, at: "2026-12-23T10:00:00Z" });
   const items = [entry(3, "PUT", path), entry(2, "PUT", path.replace("1", "2")), entry(1, "PATCH", "/api/later")];
   api.mockImplementation(async (asked) => {
     if (asked.startsWith("/api/audit")) return { ok: true, data: { items, page: 0, totalPages: 1, totalItems: 3 } };
-    if (asked === "/api/entities") return { ok: true, data: [{ id, nameFr: "Droit", nameAr: "الحقوق", nameEn: "Law" }] };
+    if (asked === "/api/entities") return { ok: true, data: [{ id, nameFr: "Établissement A", nameAr: "المؤسسة أ", nameEn: "Institution A" }] };
     return { ok: false, failure: "unavailable" };
   });
   const text = show(await AuditPage(props({}))).replace(/[\u2068\u2069]/g, "");
-  expect(text).toContain("Karim changed the entity “Law”.");
-  expect(text).toContain("Karim changed an entity.");
-  expect(text).toContain("Karim made another change.");
+  expect(text).toContain("Agent B changed the entity “Institution A”.");
+  expect(text).toContain("Agent B changed an entity.");
+  expect(text).toContain("Agent B made another change.");
   expect(text).toContain(`PUT ${path}`);
   expect(text).toContain("PATCH /api/later");
 });
@@ -195,7 +195,7 @@ test("somebody without access is shown with the tickets they still have, and nob
   const person = { id, name: "Agent B", email: null, role: null, entity: null, active: false, openTickets: 3 };
   api.mockImplementation(async (asked) => ({
     ok: true,
-    data: asked === "/api/users" ? [person, { ...person, id: "u", name: "Imane", role: "ADMIN", active: true, openTickets: 0 }] : [],
+    data: asked === "/api/users" ? [person, { ...person, id: "u", name: "Agent A", role: "ADMIN", active: true, openTickets: 0 }] : [],
   }));
   const text = show(await UsersPage());
   expect(text).toContain("No access");

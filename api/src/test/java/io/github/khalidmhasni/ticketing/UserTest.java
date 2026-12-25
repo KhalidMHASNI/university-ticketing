@@ -25,12 +25,12 @@ class UserTest extends ApiTest {
     private JdbcClient jdbc;
 
     private final UUID user = UUID.randomUUID();
-    private final String token = KEYCLOAK.token(user, "Amina", "requester");
+    private final String token = KEYCLOAK.token(user, "Demandeur A", "requester");
 
     @Test
     void firstSignInCreatesAProfileWithoutEntity() {
         get("/api/me", token).expectStatus().isOk().expectBody().json("""
-                {"id": "%s", "name": "Amina", "email": "%s@example.org", "role": "REQUESTER", "entity": null}
+                {"id": "%s", "name": "Demandeur A", "email": "%s@example.org", "role": "REQUESTER", "entity": null}
                 """.formatted(user, user));
     }
 
@@ -38,7 +38,7 @@ class UserTest extends ApiTest {
     void anyRequestCreatesTheProfile() {
         get("/api/entities", token).expectStatus().isOk();
 
-        assertThat(profileName()).isEqualTo("Amina");
+        assertThat(profileName()).isEqualTo("Demandeur A");
     }
 
     @Test
@@ -46,9 +46,9 @@ class UserTest extends ApiTest {
         get("/api/me", token);
         put(entityPath(user), admin(), attachment(anyEntity())).expectStatus().isOk();
 
-        get("/api/me", KEYCLOAK.token(user, "Amina B.", claims -> claims.claim("email", null), "agent"))
+        get("/api/me", KEYCLOAK.token(user, "Demandeur A bis", claims -> claims.claim("email", null), "agent"))
                 .expectBody()
-                .jsonPath("$.name").isEqualTo("Amina B.")
+                .jsonPath("$.name").isEqualTo("Demandeur A bis")
                 .jsonPath("$.email").isEqualTo(null)
                 .jsonPath("$.role").isEqualTo("AGENT")
                 .jsonPath("$.entity.id").isEqualTo(anyEntity().toString());
@@ -67,8 +67,8 @@ class UserTest extends ApiTest {
 
     @Test
     void userWithoutANameIsShownByUsername() {
-        get("/api/me", KEYCLOAK.token(user, null, claims -> claims.claim("preferred_username", "amina"), "requester"))
-                .expectBody().jsonPath("$.name").isEqualTo("amina");
+        get("/api/me", KEYCLOAK.token(user, null, claims -> claims.claim("preferred_username", "demandeur"), "requester"))
+                .expectBody().jsonPath("$.name").isEqualTo("demandeur");
     }
 
     /** Repeated, because a single round often finishes its first insert before the other requests arrive. */
@@ -117,11 +117,11 @@ class UserTest extends ApiTest {
 
     @Test
     void usersAreListedByName() {
-        get("/api/me", KEYCLOAK.token(user, "Zineb", "requester"));
-        get("/api/me", KEYCLOAK.token(UUID.randomUUID(), "Émile", "requester"));
+        get("/api/me", KEYCLOAK.token(user, "Visiteur A", "requester"));
+        get("/api/me", KEYCLOAK.token(UUID.randomUUID(), "Étudiant A", "requester"));
 
         get("/api/users", admin()).expectStatus().isOk().expectBody()
-                .jsonPath("$[*].name").value(List.class, names -> assertThat(names).containsSubsequence("Émile", "Zineb"));
+                .jsonPath("$[*].name").value(List.class, names -> assertThat(names).containsSubsequence("Étudiant A", "Visiteur A"));
     }
 
     @Test
@@ -141,7 +141,7 @@ class UserTest extends ApiTest {
 
     @Test
     void closedAccessTakesEffectAtOnceAndUntilItIsGivenBack() {
-        var agent = KEYCLOAK.token(user, "Karim", "agent");
+        var agent = KEYCLOAK.token(user, "Agent A", "agent");
         get("/api/me", agent).expectStatus().isOk();
 
         put(activePath(user), admin(), "{\"active\": false}").expectStatus().isOk().expectBody()
@@ -158,24 +158,24 @@ class UserTest extends ApiTest {
 
     @Test
     void whoeverHasNoRoleAnyMoreIsNoAgent() {
-        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(user, "Agent A", "agent")).expectStatus().isOk();
 
-        expectProblem(get("/api/me", KEYCLOAK.token(user, "Karim", "offline_access")), FORBIDDEN);
+        expectProblem(get("/api/me", KEYCLOAK.token(user, "Agent A", "offline_access")), FORBIDDEN);
         expectNoAgent();
 
-        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk()
+        get("/api/me", KEYCLOAK.token(user, "Agent A", "agent")).expectStatus().isOk()
                 .expectBody().jsonPath("$.role").isEqualTo("AGENT");
     }
 
     @Test
     void strangerWithoutARoleGetsNoProfile() {
-        expectProblem(get("/api/me", KEYCLOAK.token(user, "Karim")), FORBIDDEN);
+        expectProblem(get("/api/me", KEYCLOAK.token(user, "Agent A")), FORBIDDEN);
         assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE id = ?").param(user).query(Long.class).single()).isZero();
     }
 
     @Test
     void nobodyClosesTheirOwnAccess() {
-        var admin = KEYCLOAK.token(user, "Salma", "admin");
+        var admin = KEYCLOAK.token(user, "Administrateur A", "admin");
         expectProblem(put(activePath(user), admin, "{\"active\": false}"), CONFLICT);
         expectProblem(put(activePath(user), admin(), "{}"), BAD_REQUEST);
         expectProblem(put(activePath(UUID.randomUUID()), admin(), "{\"active\": false}"), NOT_FOUND);
@@ -185,11 +185,11 @@ class UserTest extends ApiTest {
     @Test
     void openTicketsOfAnAgentWhoLeavesArePassedOn() {
         var successor = UUID.randomUUID();
-        var successorToken = KEYCLOAK.token(successor, "Nadia", "agent");
-        get("/api/me", KEYCLOAK.token(user, "Karim", "agent")).expectStatus().isOk();
+        var successorToken = KEYCLOAK.token(successor, "Agent B", "agent");
+        get("/api/me", KEYCLOAK.token(user, "Agent A", "agent")).expectStatus().isOk();
         get("/api/me", successorToken).expectStatus().isOk();
         var requester = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(requester, "Amina", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(requester, "Demandeur A", "requester")).expectStatus().isOk();
         var numbers = jdbc.sql("""
                 INSERT INTO ticket (entity_id, requester_id, assignee_id, category, priority, status, subject, description, due_at)
                 SELECT :entity, :requester, :agent, 'OTHER', 'LOW', status, 's', 'd', now() + interval '1 day'
@@ -213,10 +213,10 @@ class UserTest extends ApiTest {
         assertThat(jdbc.sql("SELECT status FROM ticket WHERE assignee_id = ? ORDER BY number").param(successor)
                 .query(String.class).list()).containsExactly("NEW", "IN_PROGRESS", "WAITING");
         get("/api/tickets/" + numbers.getFirst(), successorToken).expectBody()
-                .jsonPath("$.assignee.name").isEqualTo("Nadia")
+                .jsonPath("$.assignee.name").isEqualTo("Agent B")
                 .jsonPath("$.history[0].type").isEqualTo("ASSIGNEE")
-                .jsonPath("$.history[0].from").isEqualTo("Karim")
-                .jsonPath("$.history[0].to").isEqualTo("Nadia");
+                .jsonPath("$.history[0].from").isEqualTo("Agent A")
+                .jsonPath("$.history[0].to").isEqualTo("Agent B");
         get("/api/notifications", successorToken).expectBody()
                 .jsonPath("$[?(@.type == 'ASSIGNED')].ticketNumber").value(List.class, told -> assertThat(told).hasSize(3));
     }

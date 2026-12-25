@@ -71,7 +71,7 @@ class AttachmentTest extends ApiTest {
     private RestTestClient http;
     private final String agent = agent();
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
     private UUID entity;
     private long ticket;
 
@@ -96,7 +96,7 @@ class AttachmentTest extends ApiTest {
         assertThat(file.get("fileName").asString()).isEqualTo("تقرير نهائي.pdf");
         assertThat(file.get("contentType").asString()).isEqualTo("application/pdf");
         assertThat(file.get("size").asLong()).isEqualTo(pdf.length);
-        assertThat(file.get("author").get("name").asString()).isEqualTo("Amina");
+        assertThat(file.get("author").get("name").asString()).isEqualTo("Demandeur A");
         assertThat(file.get("internal").asBoolean()).isFalse();
         assertThat(json(get(path(ticket), agent)).get("attachments").get(0)).isEqualTo(file);
 
@@ -429,7 +429,7 @@ class AttachmentTest extends ApiTest {
 
     private String attachedRequester(UUID entity) {
         var id = UUID.randomUUID();
-        var token = KEYCLOAK.token(id, "Youssef", "requester");
+        var token = KEYCLOAK.token(id, "Demandeur B", "requester");
         attach(id, token, entity);
         return token;
     }

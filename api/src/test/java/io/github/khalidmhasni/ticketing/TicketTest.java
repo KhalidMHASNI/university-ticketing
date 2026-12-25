@@ -46,9 +46,9 @@ class TicketTest extends ApiTest {
     private TransactionTemplate transaction;
 
     private final UUID agentId = UUID.randomUUID();
-    private final String agent = KEYCLOAK.token(agentId, "Karim", "agent");
+    private final String agent = KEYCLOAK.token(agentId, "Agent A", "agent");
     private final UUID requesterId = UUID.randomUUID();
-    private final String requester = KEYCLOAK.token(requesterId, "Amina", "requester");
+    private final String requester = KEYCLOAK.token(requesterId, "Demandeur A", "requester");
     private UUID entity;
 
     @BeforeEach
@@ -68,7 +68,7 @@ class TicketTest extends ApiTest {
         assertThat(created.get("priority").asString()).isEqualTo("HIGH");
         assertThat(created.get("status").asString()).isEqualTo("NEW");
         assertThat(created.get("entity").get("id").asString()).isEqualTo(entity.toString());
-        assertThat(created.get("requester").get("name").asString()).isEqualTo("Amina");
+        assertThat(created.get("requester").get("name").asString()).isEqualTo("Demandeur A");
         assertThat(created.get("assignee").isNull()).isTrue();
         assertThat(created.get("allowedStatuses")).isEmpty();
         assertThat(created.get("updatedAt")).isEqualTo(created.get("createdAt"));
@@ -95,17 +95,17 @@ class TicketTest extends ApiTest {
         var ticket = json(get(path(number), requester));
         assertThat(ticket.get("messages").valueStream().map(message ->
                 message.get("author").get("name").asString() + ": " + message.get("body").asString()))
-                .containsExactly("Karim: Quel étage ?", "Amina: Le 2e");
+                .containsExactly("Agent A: Quel étage ?", "Demandeur A: Le 2e");
         assertThat(history(ticket)).containsExactly(
-                "Amina CREATED null NEW",
-                "Karim ASSIGNEE null Karim",
-                "Karim STATUS NEW IN_PROGRESS",
-                "Karim STATUS IN_PROGRESS WAITING",
-                "Amina STATUS WAITING IN_PROGRESS",
-                "Karim STATUS IN_PROGRESS RESOLVED",
-                "Amina STATUS RESOLVED IN_PROGRESS",
-                "Karim STATUS IN_PROGRESS RESOLVED",
-                "Karim STATUS RESOLVED CLOSED");
+                "Demandeur A CREATED null NEW",
+                "Agent A ASSIGNEE null Agent A",
+                "Agent A STATUS NEW IN_PROGRESS",
+                "Agent A STATUS IN_PROGRESS WAITING",
+                "Demandeur A STATUS WAITING IN_PROGRESS",
+                "Agent A STATUS IN_PROGRESS RESOLVED",
+                "Demandeur A STATUS RESOLVED IN_PROGRESS",
+                "Agent A STATUS IN_PROGRESS RESOLVED",
+                "Agent A STATUS RESOLVED CLOSED");
 
         var journey = ticket.get("journey");
         assertThat(journey.valueStream().map(step -> step.get("status").asString())).containsExactly(
@@ -238,7 +238,7 @@ class TicketTest extends ApiTest {
         var ticket = json(reply(number, agent, "Une précision"));
 
         assertThat(ticket.get("status").asString()).isEqualTo("WAITING");
-        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW", "Karim ASSIGNEE null Karim");
+        assertThat(history(ticket)).containsExactly("Demandeur A CREATED null NEW", "Agent A ASSIGNEE null Agent A");
     }
 
     @Test
@@ -344,7 +344,7 @@ class TicketTest extends ApiTest {
                 "{\"assigneeId\": \"%s\"}".formatted(UUID.randomUUID()))) {
             expectProblem(put(path(number) + "/assignee", agent, body), BAD_REQUEST);
         }
-        assertThat(history(json(get(path(number), agent)))).containsExactly("Amina CREATED null NEW");
+        assertThat(history(json(get(path(number), agent)))).containsExactly("Demandeur A CREATED null NEW");
     }
 
     @Test
@@ -353,12 +353,12 @@ class TicketTest extends ApiTest {
         var assigned = json(assign(number, agent, agentId));
         assertThat(json(assign(number, agent, agentId))).isEqualTo(assigned);
 
-        var renamed = KEYCLOAK.token(agentId, "Karim B.", "agent");
+        var renamed = KEYCLOAK.token(agentId, "Agent A bis", "agent");
         var unassigned = json(assign(number, renamed, null));
 
         assertThat(unassigned.get("assignee").isNull()).isTrue();
         assertThat(history(unassigned)).containsExactly(
-                "Amina CREATED null NEW", "Karim ASSIGNEE null Karim", "Karim B. ASSIGNEE Karim B. null");
+                "Demandeur A CREATED null NEW", "Agent A ASSIGNEE null Agent A", "Agent A bis ASSIGNEE Agent A bis null");
     }
 
     @RepeatedTest(10)
@@ -418,7 +418,7 @@ class TicketTest extends ApiTest {
 
         var ticket = json(get(path(number), agent));
         assertThat(ticket.get("messages")).hasSize(16);
-        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW", "Amina STATUS WAITING IN_PROGRESS");
+        assertThat(history(ticket)).containsExactly("Demandeur A CREATED null NEW", "Demandeur A STATUS WAITING IN_PROGRESS");
     }
 
     @RepeatedTest(10)
@@ -453,7 +453,7 @@ class TicketTest extends ApiTest {
 
     private String attachedRequester(UUID entity) {
         var id = UUID.randomUUID();
-        var token = KEYCLOAK.token(id, "Youssef", "requester");
+        var token = KEYCLOAK.token(id, "Demandeur B", "requester");
         attach(id, token, entity);
         return token;
     }
@@ -488,17 +488,17 @@ class TicketTest extends ApiTest {
         assertThat(ticket.get("status").asString()).isEqualTo(to);
         assertThat(ticket.get("messages")).hasSize(1);
         assertThat(ticket.get("assignee").get("id").asString()).isEqualTo(agentId.toString());
-        var moved = "Karim STATUS %s %s".formatted(from, to);
+        var moved = "Agent A STATUS %s %s".formatted(from, to);
         assertThat(history(ticket)).containsExactlyElementsOf(from.equals(to)
-                ? List.of("Amina CREATED null NEW", "Karim ASSIGNEE null Karim")
-                : List.of("Amina CREATED null NEW", "Karim ASSIGNEE null Karim", moved));
+                ? List.of("Demandeur A CREATED null NEW", "Agent A ASSIGNEE null Agent A")
+                : List.of("Demandeur A CREATED null NEW", "Agent A ASSIGNEE null Agent A", moved));
     }
 
     @Test
     void replyLeavesTheTicketOfAColleagueWithThem() {
         var number = create(requester);
         var colleague = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(colleague, "Salma", "agent")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(colleague, "Agent B", "agent")).expectStatus().isOk();
         assign(number, agent, colleague).expectStatus().isOk();
 
         var ticket = json(reply(number, agent, "Elle arrive"));

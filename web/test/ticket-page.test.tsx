@@ -40,21 +40,21 @@ afterEach(() => {
   forms.length = 0;
 });
 
-const agent: User = { id: "a", name: "Imane", email: null, role: "AGENT", entity: null };
+const agent: User = { id: "a", name: "Agent A", email: null, role: "AGENT", entity: null };
 
 const file = (id: string, internal: boolean): TicketDetail["attachments"][number] => ({
   id,
   fileName: `${id}.pdf`,
   contentType: "application/pdf",
   size: 1,
-  author: { id: "a", name: "Imane" },
+  author: { id: "a", name: "Agent A" },
   internal,
   createdAt: "2026-08-22T10:00:00Z",
 });
 
 async function renderPage(me: User, status: Status, allowedStatuses: Status[], change: Partial<TicketDetail> = {}, searchParams = {}) {
   const at = "2026-08-22T10:00:00Z";
-  const entity = { id: "e", nameFr: "Droit", nameAr: "الحقوق", nameEn: "Law" };
+  const entity = { id: "e", nameFr: "Établissement A", nameAr: "المؤسسة أ", nameEn: "Institution A" };
   page.me = me;
   page.ticket = {
     number: 7,
@@ -66,7 +66,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     status,
     subject: "s",
     description: "d",
-    requester: { id: "r", name: "Salma" },
+    requester: { id: "r", name: "Demandeur A" },
     assignee: null,
     createdAt: at,
     updatedAt: at,
@@ -174,7 +174,7 @@ test("a ticket that an agent typed for a caller says so, to everybody", async ()
   const created = { id: 1, type: "CREATED" as const, from: null, to: "NEW", at: "2026-08-22T10:00:00Z" };
   for (const me of [agent, { ...agent, id: "r", role: "REQUESTER" as const }]) {
     expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "z", name: "Agent Z" } }] })).toMatch(/Ticket typed by .?Agent Z/);
-    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "r", name: "Salma" } }] })).not.toContain("typed by");
+    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "r", name: "Demandeur A" } }] })).not.toContain("typed by");
   }
 });
 
@@ -205,7 +205,7 @@ test("an automatic closing is announced with its last day", async () => {
 
 test("a question is read in the language of the page", async () => {
   const at = "2026-08-22T10:00:00Z";
-  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "WAITING", [], { messages: [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "", points: [point], internal: false, createdAt: at }] });
+  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "WAITING", [], { messages: [{ id: 1, author: { id: "a", name: "Agent A" }, fromStaff: true, body: "", points: [point], internal: false, createdAt: at }] });
   expect(html).toContain(messages.ask.asked);
   // Also in the notice above everything else
   for (const part of html.split(messages.ticket.answer)) expect(part).toContain("The room");
@@ -226,7 +226,7 @@ test("whoever meets a closed ticket learns what they can do", async () => {
 });
 
 test("a ticket that waits for its requester begins with the question", async () => {
-  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, points: [], internal, createdAt: "2026-08-22T10:00:00Z" });
+  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Agent A" }, fromStaff, body, points: [], internal, createdAt: "2026-08-22T10:00:00Z" });
   const change = { messages: [say(1, "First"), say(2, "Which room?"), say(3, "Mine", false, false)] };
   const requester: User = { ...agent, id: "r", role: "REQUESTER" };
   const [beforeAnswer] = (await renderPage(requester, "WAITING", [], change)).split(messages.ticket.answer);
@@ -325,7 +325,7 @@ test("a linked ticket shows its main ticket and takes no others", async () => {
 });
 
 test("an answer can become a help article once the ticket is resolved, and only the unit is asked", async () => {
-  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "Restart it", points: [], internal: false, createdAt: "2026-08-22T10:00:00Z" }];
+  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Agent A" }, fromStaff: true, body: "Restart it", points: [], internal: false, createdAt: "2026-08-22T10:00:00Z" }];
   const link = 'href="/en/tickets/7/article"';
   expect(await renderPage(agent, "RESOLVED", [], { messages })).toContain(link);
   expect(await renderPage(agent, "IN_PROGRESS", [], { messages })).not.toContain(link);

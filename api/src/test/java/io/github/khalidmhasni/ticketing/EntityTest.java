@@ -72,7 +72,7 @@ class EntityTest extends ApiTest {
     void anEntityIsDeletedOnlyWithoutPeopleAndTickets() {
         var id = newEntity();
         var user = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(user, "Demandeur A", "requester")).expectStatus().isOk();
         var path = "/api/entities/" + id;
 
         jdbc.sql("UPDATE app_user SET entity_id = ? WHERE id = ?").params(id, user).update();
@@ -96,7 +96,7 @@ class EntityTest extends ApiTest {
     void theFirstStepsAreThoseThatWereDone() {
         var before = setup().get("unattached").asInt();
         var user = UUID.randomUUID();
-        get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
+        get("/api/me", KEYCLOAK.token(user, "Demandeur A", "requester")).expectStatus().isOk();
         assertThat(setup().get("unattached").asInt()).isEqualTo(before + 1);
 
         put("/api/entities/" + newEntity(), admin(), withVersion(INSTITUTION.replace("Institution Z", "Institution X"), 1))

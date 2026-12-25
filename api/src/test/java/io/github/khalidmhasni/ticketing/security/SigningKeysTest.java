@@ -63,7 +63,7 @@ class SigningKeysTest {
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var unknown = executor.submit(() -> catchThrowable(() ->
-                    decoder.decode(keycloak.tokenWithUnknownKey(UUID.randomUUID(), "Amina"))));
+                    decoder.decode(keycloak.tokenWithUnknownKey(UUID.randomUUID(), "Demandeur A"))));
             Thread.sleep(300);
             assertTimeout(Duration.ofMillis(500), () -> decoder.decode(token));
             assertThat(unknown.isDone()).isFalse();
@@ -95,7 +95,7 @@ class SigningKeysTest {
     @Test
     void onlyAFewRequestsWaitForSilentKeycloak() {
         decoder.decode(token());
-        var unknown = keycloak.tokenWithUnknownKey(UUID.randomUUID(), "Amina");
+        var unknown = keycloak.tokenWithUnknownKey(UUID.randomUUID(), "Demandeur A");
         keycloak.silent = true;
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -126,6 +126,6 @@ class SigningKeysTest {
     }
 
     private String token() {
-        return keycloak.token(UUID.randomUUID(), "Amina");
+        return keycloak.token(UUID.randomUUID(), "Demandeur A");
     }
 }
