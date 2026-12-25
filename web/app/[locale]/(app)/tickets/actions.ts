@@ -111,7 +111,9 @@ export async function setNeededDay(number: number, previous: FormState, form: Fo
   if (!valid || !form.has("neededOn")) return rejected(previous);
   const state = await update(number, "needed-on", previous, values, { method: "PUT", body: { neededOn: values.neededOn || null, version: seenVersion(form) } });
   if (state.failure !== "invalid") return state;
-  return { ...state, failure: undefined, errors: { neededOn: { text: (await getTranslations("needed"))("invalid") } } };
+  // A day that is possible is refused for one reason only
+  const reason = canBeNeeded(values.neededOn) ? "overdue" : "invalid";
+  return { ...state, failure: undefined, errors: { neededOn: { text: (await getTranslations("needed"))(reason) } } };
 }
 
 export async function rateTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {

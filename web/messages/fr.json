@@ -1019,6 +1019,7 @@
     "hint": "Facultatif. Le jour où il vous le faut, par exemple celui de l’examen. Si ce jour est proche, un agent le voit et décide de la priorité.",
     "on": "Nécessaire le",
     "invalid": "Choisissez un jour à partir d’aujourd’hui et dans moins d’un an.",
+    "overdue": "Ce ticket est déjà en retard : une date ne peut plus repousser son échéance.",
     "filter": "Nécessaire avant l’échéance",
     "tooSoon": "Nécessaire {when}, échéance {due}",
     "decide": "La date demandée n’avance pas l’échéance. Si elle est justifiée, augmentez la priorité.",

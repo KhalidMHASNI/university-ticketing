@@ -339,7 +339,7 @@ export interface paths {
         /**
          * Correct the day for which the ticket is needed, or take it away with null. Agent and admin only.
          * @description Today in Morocco or later, within a year (400 otherwise). Sets a new dueAt. Not on a RESOLVED or CLOSED ticket (409),
-         *     because it would change afterwards whether the ticket was resolved in time.
+         *     nor to postpone one that is overdue already (400): it would change afterwards whether the ticket was in time.
          */
         put: operations["setTicketNeededOn"];
         post?: never;

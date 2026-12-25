@@ -91,6 +91,23 @@ class NeededOnTest extends ApiTest {
     }
 
     @Test
+    void overdueTicketIsNotPostponedByADay() {
+        for (var waits : List.of(false, true)) {
+            var ticket = create(null);
+            move(ticket, "IN_PROGRESS");
+            jdbc.sql("UPDATE ticket SET due_from = due_from - interval '100 days' WHERE number = ?").param(number(ticket)).update();
+            jdbc.sql("SELECT set_due_dates(NULL)").query((row, index) -> true).single();
+            if (waits) {
+                move(ticket, "WAITING");
+            }
+            var late = reload(ticket);
+
+            expectProblem(correct(ticket, quoted(day(50))), BAD_REQUEST);
+            assertThat(reload(ticket)).isEqualTo(late);
+        }
+    }
+
+    @Test
     void dayThatHasPassedMayStay() {
         var ticket = create(day(1));
         jdbc.sql("UPDATE ticket SET needed_on = needed_on - 10 WHERE number = ?").param(number(ticket)).update();

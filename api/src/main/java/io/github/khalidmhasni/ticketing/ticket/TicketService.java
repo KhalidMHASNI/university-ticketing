@@ -305,8 +305,13 @@ public class TicketService {
         // The same day stays possible when it has passed.
         if (!Objects.equals(day, ticket.neededOn())) {
             rejectImpossibleDay(day);
+            var late = tickets.isLate(number);
             tickets.setNeededOn(number, day);
             tickets.updateDueDate(number);
+            // Or it could be made to look in time afterwards. The transaction takes the change back.
+            if (late && findVisible(caller, number).dueAt().isAfter(ticket.dueAt())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A day cannot postpone an overdue ticket");
+            }
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.NEEDED_ON,
                     Objects.toString(ticket.neededOn(), null), Objects.toString(day, null));
         }

@@ -1019,6 +1019,7 @@
     "hint": "Optional. The day you need it, for example the day of the exam. If that day is close, an agent sees it and decides on the priority.",
     "on": "Needed on",
     "invalid": "Choose a day from today and less than a year away.",
+    "overdue": "This ticket is already overdue: a day can no longer postpone its due date.",
     "filter": "Needed before it is due",
     "tooSoon": "Needed {when}, due {due}",
     "decide": "The day it is needed does not bring the due date forward. If it is justified, raise the priority.",

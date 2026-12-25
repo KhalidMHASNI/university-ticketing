@@ -390,6 +390,17 @@ class TicketRepository {
                 .single();
     }
 
+    /** Overdue now or, for one that waits, when it began to wait. */
+    boolean isLate(long number) {
+        return jdbc.sql("""
+                        SELECT due_at < CASE status WHEN 'WAITING' THEN waiting_since ELSE now() END
+                        FROM ticket WHERE number = :number
+                        """)
+                .param("number", number)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** To be followed by updateDueDate. */
     void setNeededOn(long number, LocalDate day) {
         jdbc.sql("UPDATE ticket SET needed_on = :day::date, updated_at = clock_timestamp() WHERE number = :number")
