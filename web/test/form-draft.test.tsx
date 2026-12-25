@@ -106,6 +106,16 @@ test("a problem keeps the text; the focus goes to the wrong field, or to the mes
   expect(field("body").value).toBe("hello");
 });
 
+test("when the session is over, the message leads to the sign-in and back to this page", async () => {
+  await open(reply(answers({ failure: "unauthorized" })));
+  await type("body", "hello");
+  await press("Send");
+  const link = document.querySelector<HTMLAnchorElement>('[role="alert"] a')!;
+  expect(link.getAttribute("href")).toBe("/en?next=%2Ftickets%2F7");
+  expect(link.target).toBe("_blank");
+  expect(field("body").value).toBe("hello");
+});
+
 test("what was typed comes back after leaving the page, is announced and can be discarded", async () => {
   await open(reply(answers({})));
   expect(text()).not.toContain(words.restored);

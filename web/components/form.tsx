@@ -1,11 +1,12 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { createContext, Fragment, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useDraftKey } from "@/components/drafts";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
+import { usePathname } from "@/i18n/navigation";
 import { eraseDraft, keepDraft, keepingDraft, pageTexts, readDraft } from "@/lib/draft";
 import { emptyForm, type FormAction, type FormState, keepingText } from "@/lib/form";
 
@@ -39,6 +40,8 @@ interface ActionFormProps {
 /** A form for a server action. It tells the outcome, and after a problem keeps what was typed. */
 export function ActionForm({ action, done, active = true, draft, className, children }: ActionFormProps) {
   const t = useTranslations("form");
+  const locale = useLocale();
+  const pathname = usePathname();
   // On the server the action itself, which is what makes the form work without JavaScript
   const key = useDraftKey(draft);
   const [state, dispatch] = useActionState(typeof window === "undefined" ? action : keepingDraft(key, keepingText(action)), emptyForm);
@@ -100,6 +103,11 @@ export function ActionForm({ action, done, active = true, draft, className, chil
         {state.failure && (
           <Notice tone="danger" className="mb-3">
             {state.message ?? t(`failures.${state.failure}`)}
+            {state.failure === "unauthorized" && (
+              <a href={`/${locale}?${new URLSearchParams({ next: pathname })}`} target="_blank" className="block w-fit font-semibold underline">
+                {t("signIn")}
+              </a>
+            )}
           </Notice>
         )}
         {state.done && done && (

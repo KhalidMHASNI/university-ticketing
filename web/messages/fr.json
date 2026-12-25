@@ -495,6 +495,7 @@
   "form": {
     "restored": "Le texte que vous n’aviez pas encore envoyé est de retour.",
     "discard": "L’effacer",
+    "signIn": "Se connecter dans un nouvel onglet",
     "required": "Ce champ est obligatoire.",
     "incomplete": "Complétez ou corrigez cette valeur.",
     "tooLong": "Ce texte dépasse {max, plural, one {{n} caractère} other {{n} caractères}}. Raccourcissez-le.",
