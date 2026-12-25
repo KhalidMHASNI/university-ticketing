@@ -34,6 +34,16 @@ test("a reply goes to the requester, a note does not", async () => {
   ]);
 });
 
+test("a reply takes along the move that its button stands for, with the version that was on the page", async () => {
+  await sendReply(7, emptyForm, form({ body: "x", status: "RESOLVED", version: "3" }));
+  await sendReply(7, emptyForm, form({ body: "x", status: "", version: "3" }));
+  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: false, status: "RESOLVED", version: 3 }, { body: "x", internal: false }]);
+  api.mockClear();
+  expect(await sendReply(7, emptyForm, form({ body: "x", status: "CLOSED" }))).toMatchObject({ failure: "invalid" });
+  await addNote(7, emptyForm, form({ body: "x", status: "RESOLVED" }));
+  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: true }]);
+});
+
 test("a success refreshes the page, a conflict too but keeps the text", async () => {
   expect(await sendReply(7, emptyForm, form({ body: "x" }))).toMatchObject({ attempt: 1, done: true, values: {} });
   expect(refresh).toHaveBeenCalledTimes(1);

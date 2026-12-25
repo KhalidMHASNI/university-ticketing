@@ -43,17 +43,20 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
 // A reply and a note are two actions, not one with a switch that could be in the wrong position
 
 export async function sendReply(number: number, previous: FormState, form: FormData): Promise<FormState> {
-  return addMessage(number, false, previous, form);
+  // The button says what comes with the reply: nothing, the wait for an answer, or the end of the work
+  const status = String(form.get("status") ?? "");
+  if (status !== "" && status !== "WAITING" && status !== "RESOLVED") return rejected(previous);
+  return addMessage(number, false, previous, form, status ? { status, version: seenVersion(form) } : {});
 }
 
 export async function addNote(number: number, previous: FormState, form: FormData): Promise<FormState> {
   return addMessage(number, true, previous, form);
 }
 
-async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData): Promise<FormState> {
+async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move = {}): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH });
   if (!valid) return { attempt: previous.attempt + 1, errors, values };
-  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, internal } });
+  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, internal, ...move } });
 }
 
 export async function moveTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {

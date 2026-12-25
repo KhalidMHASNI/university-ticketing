@@ -232,6 +232,8 @@
     "replyHintAgent": "Le demandeur et son entité la verront.",
     "replyHintRequester": "Le pôle de digitalisation et votre entité la verront.",
     "sendToRequester": "Envoyer au demandeur",
+    "sendAndWait": "Envoyer et attendre la réponse",
+    "sendAndResolve": "Envoyer et résoudre",
     "sendToUnit": "Envoyer au pôle",
     "replySent": "Réponse envoyée.",
     "addNote": "Écrire une note interne",
@@ -249,7 +251,9 @@
     "assignSubmit": "Assigner",
     "take": "Me l’assigner",
     "assigned": "Assignation enregistrée.",
-    "history": "Historique"
+    "history": "Historique",
+    "next": "Ticket suivant (encore {n})",
+    "backToList": "Retour à la liste"
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",

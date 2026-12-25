@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { showChanges } from "@/app/[locale]/(app)/tickets/actions";
 import { Notice } from "@/components/ui/notice";
@@ -20,6 +21,7 @@ interface UploadFormProps {
 export function UploadForm({ number, room, internal, active }: UploadFormProps) {
   const t = useTranslations("files");
   const locale = useLocale();
+  const params = useSearchParams();
   const { files, ready, add, remove, send } = useFiles(room);
   const [isBusy, setBusy] = useState(false);
   const [sent, setSent] = useState<number>();
@@ -37,7 +39,10 @@ export function UploadForm({ number, room, internal, active }: UploadFormProps) 
     setSent(await send(number, internal));
     setBusy(false);
     // Takes the outcome of an earlier try out of the address
-    window.history.replaceState(null, "", window.location.pathname);
+    const query = new URLSearchParams(window.location.search);
+    query.delete("file");
+    query.delete("missing");
+    window.history.replaceState(null, "", `${window.location.pathname}${query.size > 0 ? `?${query}` : ""}`);
     // Not router.refresh(): without a connection it loads the page anew, and what was typed in it is gone
     await showChanges().catch(() => {});
   }
@@ -46,7 +51,7 @@ export function UploadForm({ number, room, internal, active }: UploadFormProps) 
   return (
     <form
       method="post"
-      action={`/api/tickets/${number}/attachments`}
+      action={`/api/tickets/${number}/attachments${params.size > 0 ? `?${params}` : ""}`}
       encType="multipart/form-data"
       onSubmit={submit}
       className="mt-4"

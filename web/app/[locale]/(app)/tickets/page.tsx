@@ -20,7 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { api, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
-import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
+import { extraFilters, forRequester, parseTicketQuery, ticketHref, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
 import { servicesWith, SortMenu, Toolbar } from "./toolbar";
 
 /** What the API puts in one file */
@@ -117,11 +117,11 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
               { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
             ]}
           >
-            {items.map((ticket) => (
+            {items.map((ticket, index) => (
               <Row key={ticket.number}>
                 <Cell wide>
                   {/* Prefetching would ask the API for every ticket in the list */}
-                  <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold hover:text-accent hover:underline">
+                  <Link href={ticketHref(ticket.number, query, items.slice(index + 1).map(({ number }) => number))} prefetch={false} className="font-semibold hover:text-accent hover:underline">
                     <bdi>{ticket.subject}</bdi>
                     <LinkPending />
                   </Link>

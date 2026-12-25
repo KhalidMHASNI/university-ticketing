@@ -25,6 +25,8 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 |---|---|
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
 | Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
+| Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
+| One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |

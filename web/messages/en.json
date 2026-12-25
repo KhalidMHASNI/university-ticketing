@@ -232,6 +232,8 @@
     "replyHintAgent": "The requester and their entity will see it.",
     "replyHintRequester": "The digitalisation unit and your entity will see it.",
     "sendToRequester": "Send to the requester",
+    "sendAndWait": "Send and wait for the answer",
+    "sendAndResolve": "Send and resolve",
     "sendToUnit": "Send to the unit",
     "replySent": "Reply sent.",
     "addNote": "Write an internal note",
@@ -249,7 +251,9 @@
     "assignSubmit": "Assign",
     "take": "Assign it to me",
     "assigned": "Assignment saved.",
-    "history": "History"
+    "history": "History",
+    "next": "Next ticket ({n} more)",
+    "backToList": "Back to the list"
   },
   "moves": {
     "NEW": "Move back to new",

@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, FormDetails, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, FormDetails, OneFormAtATime, SelectField, SubmitButton, TextField } from "@/components/form";
 import { MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
@@ -28,6 +28,7 @@ import { isTicketNumber } from "@/lib/form";
 import { formatDay, formatNumber, formatRelative } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { daysFromNow, neededDays } from "@/lib/needed";
+import { openedFrom, ticketHref, ticketsHref } from "@/lib/ticket-query";
 import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
@@ -62,7 +63,9 @@ export default async function TicketPage(props: Props) {
       : await Promise.all([api<Person[]>("/api/agents"), api<Template[]>("/api/templates")]);
   const t = await getTranslations();
   const locale = await getLocale();
-  const { file: fileOutcome, missing } = await props.searchParams;
+  const searchParams = await props.searchParams;
+  const { file: fileOutcome, missing } = searchParams;
+  const { list, rest } = openedFrom(searchParams);
 
   // Somebody who is no longer an agent can still be the assignee
   const { assignee } = ticket;
@@ -71,10 +74,22 @@ export default async function TicketPage(props: Props) {
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
+  const isOpen = !isClosed && ticket.status !== "RESOLVED";
+  const [next] = rest;
+  const nextTicket = next !== undefined && (
+    <ButtonLink href={ticketHref(next, list, rest.slice(1))} prefetch={false} icon="next" className="flex-row-reverse">
+      {t("ticket.next", { n: formatNumber(rest.length, locale) })}
+      <LinkPending />
+    </ButtonLink>
+  );
+  const resolvesToo = followers > 0 && (
+    <p className="basis-full text-sm text-muted">{t("linked.resolvesToo", { count: followers, n: formatNumber(followers, locale) })}</p>
+  );
+
   return (
-    <>
+    <OneFormAtATime>
       <PageHeader
-        trail={[{ href: "/tickets", label: t("tickets.title") }]}
+        trail={[{ href: ticketsHref(list), label: t("tickets.title") }]}
         title={<bdi>{ticket.subject}</bdi>}
         description={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -84,6 +99,7 @@ export default async function TicketPage(props: Props) {
         }
         actions={
           <>
+            {!isRequester && rest.length > 0 && nextTicket}
             <ButtonLink href={`/tickets/${ticket.number}/receipt`} prefetch={false} variant="quiet" icon="printer">
               {t("receipt.link")}
               <LinkPending />
@@ -144,9 +160,7 @@ export default async function TicketPage(props: Props) {
                         {ticket.status === "RESOLVED" && status === "IN_PROGRESS" ? t("ticket.reopen") : t(`moves.${status}`)}
                       </SubmitButton>
                     ))}
-                  {followers > 0 && ticket.allowedStatuses.includes("RESOLVED") && (
-                    <p className="basis-full text-sm text-muted">{t("linked.resolvesToo", { count: followers, n: formatNumber(followers, locale) })}</p>
-                  )}
+                  {ticket.allowedStatuses.includes("RESOLVED") && resolvesToo}
                   {/* The only move without a way back: never one tap away, least of all when buttons shift after an action */}
                   {ticket.allowedStatuses.includes("CLOSED") && (
                     <details className="basis-full">
@@ -272,7 +286,7 @@ export default async function TicketPage(props: Props) {
               </ActionForm>
             )}
             {!isRequester && (
-              <ActionForm action={setNeededDay.bind(null, ticket.number)} done={t("needed.saved")} active={!isClosed && ticket.status !== "RESOLVED"}>
+              <ActionForm action={setNeededDay.bind(null, ticket.number)} done={t("needed.saved")} active={isOpen}>
                 {version}
                 <FormDetails summary={t("needed.correct")} className="text-accent">
                   <div className="mt-2 grid gap-3">
@@ -342,11 +356,38 @@ export default async function TicketPage(props: Props) {
                 hint={t(isRequester ? "ticket.replyHintRequester" : "ticket.replyHintAgent")}
                 rows={6}
               />
-              <div className="mt-3">
-                <SubmitButton>{t(isRequester ? "ticket.sendToUnit" : "ticket.sendToRequester")}</SubmitButton>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <SubmitButton name="status" value="">
+                  {t(isRequester ? "ticket.sendToUnit" : "ticket.sendToRequester")}
+                </SubmitButton>
+                {!isRequester && version}
+                {!isRequester && isOpen && (
+                  <>
+                    {ticket.status !== "WAITING" && (
+                      <SubmitButton name="status" value="WAITING" className="button-secondary">
+                        {t("ticket.sendAndWait")}
+                      </SubmitButton>
+                    )}
+                    <SubmitButton name="status" value="RESOLVED" className="button-secondary">
+                      {t("ticket.sendAndResolve")}
+                    </SubmitButton>
+                    {resolvesToo}
+                  </>
+                )}
               </div>
             </ActionForm>
           </div>
+          {/* Again where the work on a ticket ends */}
+          {!isRequester && (nextTicket || typeof searchParams.list === "string") && (
+            <div className="mt-4 flex justify-end">
+              {nextTicket || (
+                <ButtonLink href={ticketsHref(list)} icon="back">
+                  {t("ticket.backToList")}
+                  <LinkPending />
+                </ButtonLink>
+              )}
+            </div>
+          )}
           {!isRequester && (
             <ActionForm
               action={addNote.bind(null, ticket.number)}
@@ -404,6 +445,6 @@ export default async function TicketPage(props: Props) {
           )}
         </div>
       </div>
-    </>
+    </OneFormAtATime>
   );
 }

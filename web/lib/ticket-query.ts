@@ -95,6 +95,26 @@ export function ticketsHref({ page = 1, ...query }: Partial<TicketQuery>, path =
   return `${path}${search({ ...query, page: page > 1 ? page : undefined })}`;
 }
 
+// ---- From a list to its tickets, one after the other, and back ----
+
+const ROWS = 20;
+
+/**
+ * The address of a ticket that remembers its list: which one, and the tickets below this one. Their numbers and not a
+ * position, because work on a ticket moves it in the list or out of it.
+ */
+export function ticketHref(number: number, list: Partial<TicketQuery>, rest: number[]): string {
+  return `/tickets/${number}${search({ list: ticketsHref(list, "").slice(1), then: rest.join("-") })}`;
+}
+
+/** Reads that address again. What makes no sense counts as absent: the ticket itself can still be shown. */
+export function openedFrom(params: Record<string, string | string[] | undefined>): { list: TicketQuery; rest: number[] } {
+  const { list, then } = params;
+  const query = typeof list === "string" && parseTicketQuery(Object.fromEntries(new URLSearchParams(list)));
+  const rest = typeof then === "string" ? then.split("-") : [];
+  return { list: query || { page: 1 }, rest: rest.length < ROWS && rest.every(isTicketNumber) ? rest.map(Number) : [] };
+}
+
 // ---- Quick views: sets of filters with a name ----
 
 const staffViews = {
