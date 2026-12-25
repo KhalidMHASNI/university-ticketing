@@ -77,7 +77,8 @@
       "tell": "The ticket has to give your full name, your department and an extension where you can be reached.",
       "receive": "An agent of the unit checks who you are, then gives you a temporary password."
     },
-    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it."
+    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it.",
+    "toTicket": "Sign in to open ticket no. {number}."
   },
   "nav": {
     "label": "Main navigation",
@@ -893,7 +894,9 @@
     "resolved": "Resolved on",
     "description": "Start of the description",
     "signature": "Signature and stamp",
-    "printed": "Printed on {when}, Moroccan time"
+    "printed": "Printed on {when}, Moroccan time",
+    "code": "QR code that leads to the ticket",
+    "scan": "The code at the top of the page leads to this request, after signing in."
   },
   "linked": {
     "title": "Same fault, several tickets",

@@ -77,7 +77,8 @@
       "tell": "Le ticket doit donner votre nom complet, votre service et un poste où vous joindre.",
       "receive": "Un agent du pôle vérifie votre identité, puis vous remet un mot de passe provisoire."
     },
-    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas."
+    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas.",
+    "toTicket": "Connectez-vous pour ouvrir le ticket n° {number}."
   },
   "nav": {
     "label": "Navigation principale",
@@ -893,7 +894,9 @@
     "resolved": "Résolue le",
     "description": "Début de la description",
     "signature": "Signature et cachet",
-    "printed": "Imprimé le {when}, heure du Maroc"
+    "printed": "Imprimé le {when}, heure du Maroc",
+    "code": "Code QR qui mène au ticket",
+    "scan": "Le code en haut de la page mène à cette demande, après connexion."
   },
   "linked": {
     "title": "Même panne, plusieurs tickets",

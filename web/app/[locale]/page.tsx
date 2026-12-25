@@ -6,13 +6,16 @@ import { Frame } from "@/components/shell/frame";
 import { Notice } from "@/components/ui/notice";
 import { Courtyard, Star } from "@/components/zellige";
 import { redirect } from "@/i18n/navigation";
+import { isTicketNumber } from "@/lib/form";
 import { readPreference } from "@/lib/preferences";
 import { readTokens } from "@/lib/tokens";
 
 export default async function LandingPage({ searchParams }: PageProps<"/[locale]">) {
-  if (await readTokens(await headers())) redirect({ href: "/home", locale: await getLocale() });
+  const { error, ticket: asked } = await searchParams;
+  // Set by proxy.ts for somebody who opens a ticket before signing in, from a receipt for example
+  const ticket = typeof asked === "string" && isTicketNumber(asked) ? asked : undefined;
+  if (await readTokens(await headers())) redirect({ href: ticket ? `/tickets/${ticket}` : "/home", locale: await getLocale() });
   const t = await getTranslations("landing");
-  const { error } = await searchParams;
 
   return (
     <Frame theme={readPreference("theme", (await cookies()).get("theme")?.value)} aside={<Journey />}>
@@ -24,7 +27,9 @@ export default async function LandingPage({ searchParams }: PageProps<"/[locale]
             {t("failed")}
           </Notice>
         )}
+        {ticket && <Notice className="mt-6">{t("toTicket", { number: ticket })}</Notice>}
         <form action={signInWithKeycloak} className="mt-8">
+          {ticket && <input type="hidden" name="ticket" value={ticket} />}
           <button className="button min-h-12 px-7 text-lg">{t("signIn")}</button>
         </form>
         {/* Here, because the help centre is behind the password */}

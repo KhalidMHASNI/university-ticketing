@@ -118,3 +118,19 @@ test("the proxy signs the user out when the refresh is refused", async () => {
   expect(await lib.readTokens(new Headers({ cookie: forwarded }))).toBeNull();
   expect(response.headers.getSetCookie().join()).toMatch(/authjs\.session-token=;.*Max-Age=0/);
 });
+
+test("somebody who opens a ticket signs in first and is then sent to it, and to nothing else", async () => {
+  const to = async (path: string, init?: { method: string }) => (await proxy(new NextRequest(`http://localhost:3000${path}`, init))).headers.get("location");
+  expect(await to("/ar/tickets/7")).toBe("http://localhost:3000/ar?ticket=7");
+  for (const path of ["/ar/tickets/new", "/ar/tickets/7/receipt", "/ar/tickets/07", "/ar/tickets/7%2F..", "/ar/home", "/ar?ticket=7"]) expect(await to(path)).toBeNull();
+  // A reply that was typed must not be lost
+  expect(await to("/ar/tickets/7", { method: "POST" })).toBeNull();
+
+  keycloakAnswers(400, { error: "invalid_grant" });
+  const response = await proxy(await request("http://localhost:3000/fr/tickets/7", tokens(now() - 1)));
+  expect(response.headers.get("location")).toBe("http://localhost:3000/fr?ticket=7");
+  expect(response.headers.getSetCookie().join()).toMatch(/authjs\.session-token=;.*Max-Age=0/);
+
+  const signedIn = await proxy(await request("http://localhost:3000/fr/tickets/7", tokens(now() + 200)));
+  expect(signedIn.headers.get("location")).toBeNull();
+});

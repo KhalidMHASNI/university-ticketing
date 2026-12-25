@@ -8,6 +8,7 @@ import { isExpired, readTokens } from "./lib/tokens";
 
 const localize = createMiddleware(routing);
 const download = new RegExp(`^/(${routing.locales.join("|")})/tickets/[^/]+/files/[^/]+$`);
+const ticketPage = new RegExp(`^/(${routing.locales.join("|")})/tickets/([1-9]\\d{0,14})$`);
 
 export default async function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(btoa(crypto.randomUUID()));
@@ -21,10 +22,17 @@ export default async function proxy(request: NextRequest) {
   return response;
 }
 
+/** Somebody who opens a ticket before signing in gets to it afterwards. A form is left alone: its text would be lost. */
+function toSignIn(request: NextRequest): NextResponse | null {
+  const [, locale, number] = ticketPage.exec(request.nextUrl.pathname) ?? [];
+  return number && request.method === "GET" ? NextResponse.redirect(new URL(`/${locale}?ticket=${number}`, request.url)) : null;
+}
+
 // Pages cannot set cookies, so an expired access token is refreshed here, before they render.
 async function withFreshTokens(request: NextRequest): Promise<NextResponse> {
   const tokens = await readTokens(request.headers);
-  if (!tokens || !isExpired(tokens)) return localize(request);
+  if (!tokens) return toSignIn(request) ?? localize(request);
+  if (!isExpired(tokens)) return localize(request);
 
   const session = await handlers.GET(
     new NextRequest(new URL("/api/auth/session", request.url), {
@@ -35,7 +43,7 @@ async function withFreshTokens(request: NextRequest): Promise<NextResponse> {
   for (const { name, value } of new NextResponse(null, { headers: session.headers }).cookies.getAll()) {
     request.cookies.set(name, value ?? "");
   }
-  const response = localize(request);
+  const response = ((await readTokens(request.headers)) ? null : toSignIn(request)) ?? localize(request);
   // For the browser. Copied as they are: NextResponse's cookie parser drops Max-Age=0.
   for (const cookie of session.headers.getSetCookie()) response.headers.append("set-cookie", cookie);
   return response;

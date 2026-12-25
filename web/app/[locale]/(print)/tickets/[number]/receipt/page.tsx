@@ -3,9 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { PrintButton } from "@/components/print-button";
+import { QrCode } from "@/components/qr-code";
 import { ButtonLink } from "@/components/ui/button";
 import { getTicket } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
+import { env } from "@/lib/env";
 import { isTicketNumber } from "@/lib/form";
 import { formatDate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
@@ -37,6 +39,7 @@ export default async function ReceiptPage({ params }: Props) {
   const ticket = receiptOf(result.data);
   const t = await getTranslations("receipt");
   const printed = new Date().toISOString();
+  const address = new URL(`/tickets/${ticket.number}`, env("AUTH_URL")).href;
 
   const sides = await Promise.all(
     (["fr", "ar"] as const).map(async (locale) => {
@@ -68,14 +71,18 @@ export default async function ReceiptPage({ params }: Props) {
 
       {/* French on the left and Arabic on the right, in every language */}
       <main dir="ltr" lang="fr" className="sheet scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
-        <h1 className="grid grid-cols-2 gap-6 border-b-2 border-ink pb-4 text-lg sm:text-xl">
-          {sides.map(({ t, language }) => (
-            <span key={language.lang} {...language}>
-              <span className="block text-sm font-normal text-muted">{t("receipt.unit")}</span>
-              {t("receipt.title", { number: String(ticket.number) })}
-            </span>
-          ))}
-        </h1>
+        <div className="relative border-b-2 border-ink pb-4">
+          <h1 className="grid grid-cols-2 gap-6 text-lg sm:gap-32 sm:text-xl print:gap-32">
+            {sides.map(({ t, language }) => (
+              <span key={language.lang} {...language}>
+                <span className="block text-sm font-normal text-muted">{t("receipt.unit")}</span>
+                {t("receipt.title", { number: String(ticket.number) })}
+              </span>
+            ))}
+          </h1>
+          {/* Between the two languages. Without one of its own in the address, each reader gets theirs. Not on a phone, which would have to read its own screen */}
+          <QrCode text={address} label={t("code")} className="absolute inset-x-0 -top-2 mx-auto hidden size-24 sm:block print:block" />
+        </div>
 
         <dl className="grid grid-cols-2 gap-x-6">
           {sides[0]!.rows.map((_, index) =>
@@ -115,9 +122,10 @@ export default async function ReceiptPage({ params }: Props) {
 
         <footer className="mt-4 grid grid-cols-2 gap-6 text-xs text-muted">
           {sides.map(({ t, language, printed }) => (
-            <p key={language.lang} {...language}>
-              {t("receipt.printed", { when: printed })}
-            </p>
+            <div key={language.lang} {...language}>
+              <p>{t("receipt.printed", { when: printed })}</p>
+              <p className="hidden sm:block print:block">{t("receipt.scan")}</p>
+            </div>
           ))}
         </footer>
       </main>

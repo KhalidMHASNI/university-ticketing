@@ -5,12 +5,15 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { env } from "@/lib/env";
+import { isTicketNumber } from "@/lib/form";
 import { isPreference, YEAR_SECONDS } from "@/lib/preferences";
 import { readTokens } from "@/lib/tokens";
 
-export async function signInWithKeycloak() {
+/** The form may name a ticket to go on to. Only its number, so that no address can lead anybody elsewhere. */
+export async function signInWithKeycloak(form: FormData) {
   const locale = await getLocale();
-  await signIn("keycloak", { redirectTo: `/${locale}/home` }, { ui_locales: locale });
+  const ticket = String(form.get("ticket"));
+  await signIn("keycloak", { redirectTo: `/${locale}${isTicketNumber(ticket) ? `/tickets/${ticket}` : "/home"}` }, { ui_locales: locale });
 }
 
 export async function signOutEverywhere() {
