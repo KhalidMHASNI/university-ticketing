@@ -8,8 +8,8 @@ const LENGTH = 600;
  * and the history, whoever prints it: they hold internal notes and internal files. The agent stays out as well.
  */
 export function receiptOf(ticket: TicketDetail) {
-  const { number, entity, requester, service, category, priority, status, createdAt, dueAt, resolvedAt, subject, description } = ticket;
-  return { number, entity, requester, service, category, priority, status, createdAt, dueAt, resolvedAt, subject, description: beginning(description) };
+  const { number, entity, requester, service, category, priority, status, createdAt, neededOn, dueAt, resolvedAt, subject, description } = ticket;
+  return { number, entity, requester, service, category, priority, status, createdAt, neededOn, dueAt, resolvedAt, subject, description: beginning(description) };
 }
 
 /** As much as leaves the sheet at one page. */

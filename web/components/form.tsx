@@ -128,12 +128,15 @@ interface TextFieldProps {
   /** Text goes in the direction of what is typed, unless this says otherwise */
   dir?: "ltr" | "rtl" | "auto";
   type?: "text" | "number" | "datetime-local" | "date" | "time";
+  /** What the browser offers to choose from, for a date */
+  min?: string;
+  max?: string;
   required?: boolean;
   /** For a label that is already shown for several fields together */
   labelHidden?: boolean;
 }
 
-export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, labelHidden, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, rows, type, min, max, dir = "auto", required = true, labelHidden, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
@@ -144,7 +147,7 @@ export function TextField({ name, label, hint, value, rows, type, dir = "auto", 
         {label}
       </label>
       {help}
-      <Control {...attributes} rows={rows} type={type} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
+      <Control {...attributes} rows={rows} type={type} min={min} max={max} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
     </div>
   );
 }

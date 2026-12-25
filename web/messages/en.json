@@ -123,7 +123,8 @@
       "overdue": "Overdue, was due {when}",
       "paused": "Clock paused",
       "met": "Resolved in time",
-      "missed": "Resolved after the due date"
+      "missed": "Resolved after the due date",
+      "needed": "Needed {when}"
     }
   },
   "home": {
@@ -286,7 +287,10 @@
     "CATEGORY": "{actor} changed the category from “{from}” to “{to}”.",
     "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”.",
     "LINKED": "{actor} linked this ticket to main ticket no. {to}.",
-    "UNLINKED": "{actor} took this ticket off main ticket no. {from}."
+    "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
+    "NEEDED_ON": "{actor} changed the day it is needed from {from} to {to}.",
+    "NEEDED_ON_SET": "{actor} noted that the ticket is needed on {to}.",
+    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}."
   },
   "entities": {
     "title": "Entities",
@@ -524,6 +528,7 @@
       "UPDATED": "Latest activity",
       "CREATED": "Newest first",
       "DUE": "Due soonest",
+      "NEEDED": "Needed soonest",
       "PRIORITY": "Most urgent"
     },
     "any": "Show all",
@@ -739,6 +744,11 @@
       "title": "Help articles",
       "text": "The answer may already be there.",
       "all": "Help centre"
+    },
+    "needed": {
+      "title": "Needed before they are due",
+      "text": "Without a decision, these tickets may not be ready in time. Check their priority.",
+      "all": "{count, plural, one {See {n} ticket} other {See all {n} tickets}}"
     }
   },
   "statistics": {
@@ -983,5 +993,18 @@
     "switchOn": "Save and offer",
     "saved": "Service saved.",
     "created": "Service added."
+  },
+  "needed": {
+    "label": "When do you need it?",
+    "hint": "Optional. The day you need it, for example the day of the exam. If that day is close, an agent sees it and decides on the priority.",
+    "on": "Needed on",
+    "invalid": "Choose a day from today and less than a year away.",
+    "filter": "Needed before it is due",
+    "tooSoon": "Needed {when}, due {due}",
+    "decide": "The day it is needed does not bring the due date forward. If it is justified, raise the priority.",
+    "correct": "Change the day it is needed",
+    "correctHint": "A later day postpones the due date, a close one does not bring it forward. Leave it empty if there is none.",
+    "save": "Save the day",
+    "saved": "Day saved."
   }
 }

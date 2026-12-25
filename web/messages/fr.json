@@ -123,7 +123,8 @@
       "overdue": "En retard, échéance {when}",
       "paused": "Délai suspendu",
       "met": "Résolu dans les délais",
-      "missed": "Résolu après l’échéance"
+      "missed": "Résolu après l’échéance",
+      "needed": "Nécessaire {when}"
     }
   },
   "home": {
@@ -286,7 +287,10 @@
     "CATEGORY": "{actor} a changé la catégorie de « {from} » à « {to} ».",
     "PRIORITY": "{actor} a changé la priorité de « {from} » à « {to} ».",
     "LINKED": "{actor} a rattaché ce ticket au ticket principal n° {to}.",
-    "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}."
+    "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}.",
+    "NEEDED_ON": "{actor} a changé la date demandée du {from} au {to}.",
+    "NEEDED_ON_SET": "{actor} a indiqué que le ticket est nécessaire le {to}.",
+    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}."
   },
   "entities": {
     "title": "Entités",
@@ -524,6 +528,7 @@
       "UPDATED": "Dernière activité",
       "CREATED": "Plus récents",
       "DUE": "Échéance proche",
+      "NEEDED": "Date demandée proche",
       "PRIORITY": "Plus urgents"
     },
     "any": "Tout afficher",
@@ -739,6 +744,11 @@
       "title": "Articles d’aide",
       "text": "La réponse s’y trouve peut-être déjà.",
       "all": "Centre d’aide"
+    },
+    "needed": {
+      "title": "Nécessaires avant leur échéance",
+      "text": "Sans décision du pôle, ces tickets risquent de ne pas être prêts à temps. Vérifiez leur priorité.",
+      "all": "{count, plural, one {Voir {n} ticket} other {Voir les {n} tickets}}"
     }
   },
   "statistics": {
@@ -983,5 +993,18 @@
     "switchOn": "Enregistrer et proposer",
     "saved": "Service enregistré.",
     "created": "Service ajouté."
+  },
+  "needed": {
+    "label": "Pour quand ?",
+    "hint": "Facultatif. Le jour où il vous le faut, par exemple celui de l’examen. Si ce jour est proche, un agent le voit et décide de la priorité.",
+    "on": "Nécessaire le",
+    "invalid": "Choisissez un jour à partir d’aujourd’hui et dans moins d’un an.",
+    "filter": "Nécessaire avant l’échéance",
+    "tooSoon": "Nécessaire {when}, échéance {due}",
+    "decide": "La date demandée n’avance pas l’échéance. Si elle est justifiée, augmentez la priorité.",
+    "correct": "Modifier la date demandée",
+    "correctHint": "Une date plus lointaine repousse l’échéance, une date proche ne l’avance pas. Laissez vide s’il n’y en a pas.",
+    "save": "Enregistrer la date",
+    "saved": "Date enregistrée."
   }
 }

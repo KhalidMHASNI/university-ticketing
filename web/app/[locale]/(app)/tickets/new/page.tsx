@@ -12,6 +12,7 @@ import { Panel } from "@/components/ui/panel";
 import { api, getMe, type Service } from "@/lib/api";
 import { categoryValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
+import { neededDays } from "@/lib/needed";
 import { localService, NO_SERVICE } from "@/lib/services";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,6 +69,9 @@ export default async function NewTicketPage({ searchParams }: PageProps<"/[local
               <TextField name="subject" label={t("tickets.subject")} hint={t("newTicket.subjectHint")} />
             </Suggestions>
           </ServiceFields>
+          <div className="max-w-xl">
+            <TextField name="neededOn" type="date" label={t("needed.label")} hint={t("needed.hint")} required={false} {...neededDays()} />
+          </div>
         </NewTicketForm>
       </Panel>
     </>

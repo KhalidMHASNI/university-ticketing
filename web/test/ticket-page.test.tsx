@@ -70,6 +70,8 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     createdAt: at,
     updatedAt: at,
     dueAt: at,
+    neededOn: null,
+    neededBeforeDue: false,
     overdue: false,
     resolvedAt: null,
     allowedStatuses,

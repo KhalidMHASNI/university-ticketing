@@ -25,9 +25,10 @@ import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
-import { formatNumber } from "@/lib/format";
+import { formatDay, formatNumber, formatRelative } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
-import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply } from "../actions";
+import { daysFromNow, neededDays } from "@/lib/needed";
+import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
 
@@ -114,6 +115,12 @@ export default async function TicketPage(props: Props) {
         </Notice>
       )}
 
+      {!isRequester && ticket.neededBeforeDue && ticket.neededOn && (
+        <Notice tone="warning" className="mb-6" title={t("needed.tooSoon", { when: daysFromNow(ticket.neededOn, locale), due: formatRelative(ticket.dueAt, locale) })}>
+          {t("needed.decide")}
+        </Notice>
+      )}
+
       <JourneyLine ticket={ticket} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)] lg:grid-rows-[auto_1fr] xl:gap-8">
@@ -186,6 +193,12 @@ export default async function TicketPage(props: Props) {
                   </dd>
                 </div>
               )}
+              {ticket.neededOn && (
+                <div className="col-span-2">
+                  <dt>{t("needed.on")}</dt>
+                  <dd>{formatDay(ticket.neededOn, locale)}</dd>
+                </div>
+              )}
               <div>
                 <dt>{t("tickets.category")}</dt>
                 <dd>{t(`categories.${ticket.category}`)}</dd>
@@ -254,6 +267,17 @@ export default async function TicketPage(props: Props) {
                     />
                     <p className="text-sm text-muted">{t("workplace.classifyHint")}</p>
                     <SubmitButton className="button-secondary w-fit">{t("workplace.classifySubmit")}</SubmitButton>
+                  </div>
+                </FormDetails>
+              </ActionForm>
+            )}
+            {!isRequester && (
+              <ActionForm action={setNeededDay.bind(null, ticket.number)} done={t("needed.saved")} active={!isClosed && ticket.status !== "RESOLVED"}>
+                {version}
+                <FormDetails summary={t("needed.correct")} className="text-accent">
+                  <div className="mt-2 grid gap-3">
+                    <TextField name="neededOn" type="date" label={t("needed.on")} hint={t("needed.correctHint")} value={ticket.neededOn ?? undefined} required={false} {...neededDays()} />
+                    <SubmitButton className="button-secondary w-fit">{t("needed.save")}</SubmitButton>
                   </div>
                 </FormDetails>
               </ActionForm>

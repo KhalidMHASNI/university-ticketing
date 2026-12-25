@@ -25,7 +25,7 @@ function ticket(number: number, status: Status, dueAt = "2026-12-24T10:00:00Z"):
   const at = "2026-12-01T10:00:00Z";
   return {
     number, status, dueAt, entity, service: null, version: 0, category: "OTHER", priority: "LOW", subject: `Ticket ${number}`,
-    requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
+    requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, neededOn: null, neededBeforeDue: false, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
   };
 }
 
@@ -81,6 +81,21 @@ test("the next due tickets come first, whatever their status", async () => {
   const { html } = await render(user("AGENT"));
   expect(html.indexOf("Ticket 2")).toBeGreaterThan(0);
   expect(html.indexOf("Ticket 2")).toBeLessThan(html.indexOf("Ticket 1"));
+});
+
+test("what is needed before it is due has a place of its own, only when there is some", async () => {
+  const needed = "/api/tickets?neededBeforeDue=true&sort=NEEDED";
+  answer({ "/api/tickets": tickets(), "/api/stats": stats(2) });
+  expect((await render(user("AGENT"))).html).not.toContain(messages.dashboard.needed.title);
+
+  answer({ "/api/tickets": tickets(), [needed]: { ...tickets(...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...ticket(n, "NEW"), neededOn: "2026-12-24", neededBeforeDue: true }))), totalItems: 23 }, "/api/stats": stats(2) });
+  const { html, calls } = await render(user("AGENT"));
+  expect(calls).toContain(needed);
+  expect(html).toContain(messages.dashboard.needed.title);
+  expect(html).toContain("Ticket 6");
+  expect(html).not.toContain("Ticket 7");
+  expect(html).toContain("See all 23 tickets");
+  expect(html).toContain('href="/en/tickets?neededBeforeDue=true&amp;sort=NEEDED"');
 });
 
 test("a part that fails leaves the others", async () => {

@@ -27,6 +27,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
+| For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |
 | Classification | Agents correct the category and the priority; the history shows it |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
 | Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity |

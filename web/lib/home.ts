@@ -10,6 +10,7 @@ export type Article = components["schemas"]["Article"];
  */
 export const views = {
   overdue: "overdue=true&sort=DUE",
+  neededBeforeDue: "neededBeforeDue=true&sort=NEEDED",
   unassigned: "status=NEW&assignee=none&sort=PRIORITY",
   assignedToMe: "status=IN_PROGRESS&assignee=me&sort=DUE",
   waiting: "status=WAITING",
@@ -41,7 +42,8 @@ export type StaffData = Awaited<ReturnType<typeof loadStaffHome>>;
 /** Everything at once; each part can fail by itself. The statistics count overdue and waiting tickets as the list does. */
 export async function loadStaffHome(role: Role) {
   const isAdmin = role === "ADMIN";
-  const [unassigned, assignedToMe, dueNew, dueInProgress, stats, entities, users] = await Promise.all([
+  const [needed, unassigned, assignedToMe, dueNew, dueInProgress, stats, entities, users] = await Promise.all([
+    tickets("neededBeforeDue"),
     tickets("unassigned"),
     tickets("assignedToMe"),
     tickets("dueNew"),
@@ -59,6 +61,7 @@ export async function loadStaffHome(role: Role) {
       assignedToMe: listed(assignedToMe),
       waiting: stats.ok ? stats.data.waiting : null,
     },
+    needed,
     due: join([dueNew, dueInProgress], byDue),
     stats,
     setup: entities?.ok && users?.ok ? setup(entities.data, users.data) : null,

@@ -6,9 +6,11 @@ import { redirect } from "@/i18n/navigation";
 import { api, type Refusal, type Status, type TicketDetail } from "@/lib/api";
 import { categoryValues, priorityValues, statusValues } from "@/lib/api-schema";
 import { type FormState, isTicketNumber, isUuid, readForm, rejected, ticketNumbers } from "@/lib/form";
+import { canBeNeeded } from "@/lib/needed";
 import { submit } from "@/lib/submit";
 
 const TEXT_LENGTH = 5000;
+const DATE_LENGTH = 10;
 const scoreValues = ["1", "2", "3", "4", "5"];
 
 export async function createTicket(previous: FormState, form: FormData): Promise<FormState> {
@@ -21,12 +23,14 @@ export async function createTicket(previous: FormState, form: FormData): Promise
 export async function openTicket(previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(
     form,
-    { serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH },
-    ["serviceId"],
+    { serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH, neededOn: DATE_LENGTH },
+    ["serviceId", "neededOn"],
   );
   const attempt = previous.attempt + 1;
-  if (!valid) return { attempt, errors, values };
-  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, serviceId: values.serviceId || null } });
+  const isPossible = values.neededOn === "" || canBeNeeded(values.neededOn);
+  if (!isPossible) errors.neededOn = { text: (await getTranslations("needed"))("invalid") };
+  if (!valid || !isPossible) return { attempt, errors, values };
+  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, serviceId: values.serviceId || null, neededOn: values.neededOn || null } });
   if (!result.ok) {
     // The rest was checked above, so it is the service that is no longer offered
     const gone = result.failure === "invalid" && values.serviceId !== "";
@@ -69,6 +73,15 @@ export async function classifyTicket(number: number, previous: FormState, form: 
   const { values, valid } = readForm(form, { category: categoryValues, priority: priorityValues });
   if (!valid) return rejected(previous);
   return update(number, "classification", previous, values, { method: "PUT", body: { ...values, version: seenVersion(form) } });
+}
+
+/** An empty day takes it away. The API decides whether the day is possible: one that has passed may stay as it is. */
+export async function setNeededDay(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, valid } = readForm(form, { neededOn: DATE_LENGTH }, ["neededOn"]);
+  if (!valid || !form.has("neededOn")) return rejected(previous);
+  const state = await update(number, "needed-on", previous, values, { method: "PUT", body: { neededOn: values.neededOn || null, version: seenVersion(form) } });
+  if (state.failure !== "invalid") return state;
+  return { ...state, failure: undefined, errors: { neededOn: { text: (await getTranslations("needed"))("invalid") } } };
 }
 
 export async function rateTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
@@ -127,7 +140,7 @@ function seenVersion(form: FormData): number | undefined {
 
 function update(
   number: number,
-  part: "messages" | "status" | "assignee" | "classification" | "rating" | `attachments/${string}`,
+  part: "messages" | "status" | "assignee" | "classification" | "needed-on" | "rating" | `attachments/${string}`,
   previous: FormState,
   values: FormState["values"],
   init: Parameters<typeof submit>[3],

@@ -57,14 +57,14 @@ test("a new ticket opens its page in the same language", async () => {
   await expect(createTicket(emptyForm, form(fields))).rejects.toMatchObject({
     digest: expect.stringContaining(";/ar/tickets/7;"),
   });
-  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, serviceId: null }]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, serviceId: null, neededOn: null }]]);
 });
 
 test("a service that was withdrawn in the meantime is said at its field, and nothing typed is lost", async () => {
   const fields = { serviceId: id, category: "OTHER", priority: "LOW", subject: "s", description: "d" };
   api.mockResolvedValue({ ok: false, failure: "invalid" });
   expect(await openTicket(emptyForm, form(fields))).toMatchObject({ errors: { serviceId: { text: "goneText" } }, values: fields });
-  expect(sent()).toEqual([["POST", "/api/tickets", fields]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, neededOn: null }]]);
   expect((await openTicket(emptyForm, form({ ...fields, serviceId: "" }))).errors).toEqual({});
 });
 

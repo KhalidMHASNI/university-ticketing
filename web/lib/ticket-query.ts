@@ -3,7 +3,7 @@ import { isTicketNumber, isUuid } from "./form";
 import type { Priority, Status, Ticket } from "./api";
 
 export const sortValues = componentsParametersSortValues as readonly Sort[];
-export type Sort = "UPDATED" | "CREATED" | "DUE" | "PRIORITY";
+export type Sort = "UPDATED" | "CREATED" | "DUE" | "NEEDED" | "PRIORITY";
 
 export interface TicketFilters {
   q?: string;
@@ -18,6 +18,8 @@ export interface TicketFilters {
   /** Opened by the user */
   mine?: boolean;
   overdue?: boolean;
+  /** Needed sooner than it is due */
+  neededBeforeDue?: boolean;
   /** Linked to this main ticket */
   mainNumber?: string;
 }
@@ -43,6 +45,7 @@ const rules: Record<Exclude<keyof TicketQuery, "q">, (value: string) => boolean>
   assignee: (value) => value === "me" || value === "none" || isUuid(value),
   mine: isTrue,
   overdue: isTrue,
+  neededBeforeDue: isTrue,
   mainNumber: isTicketNumber,
   sort: isOneOf(sortValues),
   page: (value) => /^[1-9]\d{0,5}$/.test(value),
@@ -57,13 +60,14 @@ export function parseTicketQuery(params: Record<string, string | string[] | unde
     return typeof value === "string" && rules[name as keyof typeof rules](value);
   });
   if (!isValid || Array.isArray(params.q)) return null;
-  const { mine, overdue, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
+  const { mine, overdue, neededBeforeDue, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
   return {
     // Cut like the search box does, rather than an error for a long text
     q: params.q?.trim().slice(0, Q_LENGTH) || undefined,
     ...values,
     mine: mine ? true : undefined,
     overdue: overdue ? true : undefined,
+    neededBeforeDue: neededBeforeDue ? true : undefined,
     sort: sort === "UPDATED" ? undefined : (sort as Sort | undefined),
     page: page ? Number(page) : 1,
   };
@@ -131,7 +135,7 @@ function currentView(query: TicketQuery, isRequester: boolean): View {
   return matching.toSorted(([, a], [, b]) => size(b) - size(a))[0]![0];
 }
 
-const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue", "mainNumber"] as const;
+const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue", "neededBeforeDue", "mainNumber"] as const;
 
 /** The filters on top of the current view: each one can be taken away. */
 export function extraFilters(query: TicketQuery, isRequester: boolean): (keyof TicketFilters)[] {
