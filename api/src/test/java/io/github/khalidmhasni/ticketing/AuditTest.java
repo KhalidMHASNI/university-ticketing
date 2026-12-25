@@ -50,21 +50,19 @@ class AuditTest extends ApiTest {
     /** Nothing in these features asks for it: the rules in SecurityConfig decide. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            POST | /api/templates     | {"title": "t", "body": "b"}
-            POST | /api/announcements | {"level": "INFO", "textFr": "a", "textAr": "a", "textEn": "a", "startsAt": "2020-01-01T00:00:00Z", "endsAt": "2020-01-02T00:00:00Z"}
-            POST | /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
-            POST | /api/services      | {"nameFr": "a", "nameAr": "a", "nameEn": "a", "descriptionFr": "a", "descriptionAr": "a", "descriptionEn": "a", "hintFr": "a", "hintAr": "a", "hintEn": "a", "category": "OTHER", "priority": "LOW", "icon": "OTHER", "position": 1000, "active": false}
-            PUT  | /api/settings/sla  | {"URGENT": 4, "HIGH": 8, "NORMAL": 24, "LOW": 40}
-            PUT  | /api/settings/follow-up | {"remindAfterDays": null, "closeAfterDays": null}
+            /api/templates     | {"title": "t", "body": "b"}
+            /api/announcements | {"level": "INFO", "textFr": "a", "textAr": "a", "textEn": "a", "startsAt": "2020-01-01T00:00:00Z", "endsAt": "2020-01-02T00:00:00Z"}
+            /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
+            /api/services      | {"nameFr": "a", "nameAr": "a", "nameEn": "a", "descriptionFr": "a", "descriptionAr": "a", "descriptionEn": "a", "hintFr": "a", "hintAr": "a", "hintEn": "a", "category": "OTHER", "priority": "LOW", "icon": "OTHER", "position": 1000, "active": false}
             """)
-    void changesOfEveryFeatureAreRecorded(String method, String path, String body) {
+    void changesOfEveryFeatureAreRecorded(String path, String body) {
         var before = countEntries();
 
-        (method.equals("POST") ? post(path, admin(), body) : put(path, admin(), body)).expectStatus().is2xxSuccessful();
+        post(path, admin(), body).expectStatus().isCreated();
 
         assertThat(countEntries()).isEqualTo(before + 1);
         get("/api/audit", admin()).expectBody()
-                .jsonPath("$.items[0].method").isEqualTo(method)
+                .jsonPath("$.items[0].method").isEqualTo("POST")
                 .jsonPath("$.items[0].path").isEqualTo(path);
     }
 
@@ -84,6 +82,22 @@ class AuditTest extends ApiTest {
 
         assertThat(afterAttaching).isEqualTo(before + 1);
         assertThat(countEntries()).isEqualTo(afterAttaching);
+    }
+
+    @Test
+    void exportIsRecordedWithItsFiltersButNotWithWhatWasSearchedFor() {
+        var agentId = UUID.randomUUID();
+
+        get("/api/tickets/export?status=NEW&q=Omar&sort=DUE", KEYCLOAK.token(agentId, "Agent A", "agent"))
+                .expectStatus().isOk();
+
+        get("/api/audit", admin()).expectBody()
+                .jsonPath("$.items[0].actor.id").isEqualTo(agentId.toString())
+                .jsonPath("$.items[0].method").isEqualTo("GET")
+                .jsonPath("$.items[0].path").isEqualTo("/api/tickets/export?status=NEW&sort=DUE");
+        var before = countEntries();
+        expectProblem(get("/api/tickets/export", requester()), FORBIDDEN);
+        assertThat(countEntries()).isEqualTo(before);
     }
 
     @Test

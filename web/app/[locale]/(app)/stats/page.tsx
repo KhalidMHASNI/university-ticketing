@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
-import { api, getMe } from "@/lib/api";
+import { api, getMe, getRole } from "@/lib/api";
 import { formatDays, formatMonth, parsePeriod, periodQuery, periods, recentMonths, type Stats } from "@/lib/stats";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,12 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StatsPage({ searchParams }: PageProps<"/[locale]/stats">) {
   const period = parsePeriod(await searchParams);
   if (!period) notFound();
-  const me = await getMe();
-  if (!me.ok) return <FailureMessage failure={me.failure} />;
   // Not in their menu: the API gives them the figures of their entity, this page is about the whole unit
-  if (me.data.role === "REQUESTER") notFound();
+  if ((await getRole()) === "REQUESTER") notFound();
 
-  const stats = await api<Stats>(`/api/stats?${periodQuery(period)}`);
+  const [me, stats] = await Promise.all([getMe(), api<Stats>(`/api/stats?${periodQuery(period)}`)]);
+  if (!me.ok) return <FailureMessage failure={me.failure} />;
   const t = await getTranslations("statistics");
   const locale = await getLocale();
   const months = recentMonths();

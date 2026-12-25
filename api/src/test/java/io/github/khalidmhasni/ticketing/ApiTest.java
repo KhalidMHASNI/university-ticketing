@@ -93,6 +93,11 @@ abstract class ApiTest {
                 .jsonPath("$.trace").doesNotExist();
     }
 
+    /** The body of a change, with the version that the administrator saw. */
+    static String withVersion(String body, int version) {
+        return body.stripTrailing().replaceFirst("}$", ", \"version\": " + version + "}");
+    }
+
     static String requester() {
         return KEYCLOAK.token(UUID.randomUUID(), "Test Requester", "requester");
     }

@@ -50,7 +50,7 @@ class ServiceTest extends ApiTest {
         assertThat(ids(list("", requester))).contains(id);
 
         var off = SERVICE.replace("true", "false").replace("1000", "0").replace("OTHER", "VIDEO");
-        put("/api/services/" + id, admin(), off).expectStatus().isOk()
+        put("/api/services/" + id, admin(), withVersion(off, 1)).expectStatus().isOk()
                 .expectBody().json(off).jsonPath("$.id").isEqualTo(id);
 
         for (var token : List.of(requester, agent())) {
@@ -74,7 +74,7 @@ class ServiceTest extends ApiTest {
         assertThat(ticket.get("category").asString()).isEqualTo("OTHER");
         assertThat(ticket.get("priority").asString()).isEqualTo("HIGH");
 
-        put("/api/services/" + id, admin(), SERVICE.replace("true", "false")).expectStatus().isOk();
+        put("/api/services/" + id, admin(), withVersion(SERVICE.replace("true", "false"), 1)).expectStatus().isOk();
         assertThat(json(get("/api/tickets/" + ticket.get("number"), requester)).get("service"))
                 .isEqualTo(ticket.get("service"));
         assertThat(json(get("/api/tickets?serviceId=" + id, requester)).get("items").get(0).get("service"))
@@ -102,8 +102,12 @@ class ServiceTest extends ApiTest {
         }
         assertThat(json(get("/api/tickets?serviceId=", requester)).get("totalItems").asLong()).isEqualTo(2);
         // Tickets of another entity are not found through a service either
-        attach();
-        assertThat(json(get("/api/tickets?serviceId=" + id, requester)).get("totalItems").asLong()).isZero();
+        var strangerId = UUID.randomUUID();
+        var stranger = KEYCLOAK.token(strangerId, "Demandeur B", "requester");
+        get("/api/me", stranger).expectStatus().isOk();
+        jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity WHERE id <> ? LIMIT 1) WHERE id = ?")
+                .params(entity, strangerId).update();
+        assertThat(json(get("/api/tickets?serviceId=" + id, stranger)).get("totalItems").asLong()).isZero();
         expectProblem(get("/api/tickets?serviceId=printing", requester), BAD_REQUEST);
 
         assertThat(export("serviceId=" + id)).singleElement().asString()
@@ -124,7 +128,7 @@ class ServiceTest extends ApiTest {
 
         var asked = json(ask(path, agent, "WAITING", "La durée"));
         // The service may change afterwards, and the question stays what it was
-        put("/api/services/" + id, admin(), SERVICE.replace("La durée", "Jusqu’à quand")).expectStatus().isOk();
+        put("/api/services/" + id, admin(), withVersion(SERVICE.replace("La durée", "Jusqu’à quand"), 1)).expectStatus().isOk();
 
         assertThat(asked.get("status").asString()).isEqualTo("WAITING");
         var message = json(get(path, requester)).get("messages").get(0);

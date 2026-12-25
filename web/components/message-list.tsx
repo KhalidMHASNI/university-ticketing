@@ -57,6 +57,8 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
         return (
           <li
             key={id}
+            id={`message-${id}`}
+            tabIndex={-1}
             className={`w-[calc(100%-1.5rem)] max-w-184 min-w-0 sm:w-[calc(100%-5rem)] ${looks[internal ? "internal" : fromStaff ? "unit" : "requester"]}`}
           >
             {internal && (

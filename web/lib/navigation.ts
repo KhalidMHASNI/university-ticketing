@@ -34,8 +34,10 @@ const items: Record<Role, Item[]> = {
 
 export type NavigationLink = ReturnType<typeof navigation>[number];
 
-export function navigation(role: Role) {
-  return items[role].map((item) => ({ item, href: paths[item], admin: administration.includes(item) }));
+/** Without a role, when the API does not say who is there: what everybody has. */
+export function navigation(role?: Role) {
+  const known: Item[] = role ? items[role] : ["home", "tickets", "help"];
+  return known.map((item) => ({ item, href: paths[item], admin: administration.includes(item) }));
 }
 
 /** The most specific link that contains the page, so that /tickets/new does not also mark /tickets. */

@@ -25,6 +25,6 @@ class FollowUpController {
     @PutMapping
     FollowUp set(@Valid @RequestBody FollowUp followUp) {
         followUps.save(followUp);
-        return followUp;
+        return followUps.find();
     }
 }

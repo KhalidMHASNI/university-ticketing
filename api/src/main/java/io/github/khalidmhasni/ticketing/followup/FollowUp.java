@@ -10,5 +10,6 @@ import jakarta.validation.constraints.Min;
  */
 record FollowUp(
         @JsonProperty(required = true) @Min(1) @Max(30) Integer remindAfterDays,
-        @JsonProperty(required = true) @Min(3) @Max(60) Integer closeAfterDays) {
+        @JsonProperty(required = true) @Min(3) @Max(60) Integer closeAfterDays,
+        Integer version) {
 }

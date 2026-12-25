@@ -3,7 +3,6 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -136,38 +135,52 @@ class TicketRepository {
     }
 
     /** Numbered like the messages: between two tickets resolved together, the real ids would tell how many others were. */
-    List<HistoryEntry> findHistory(long number, boolean includeLinks) {
+    List<HistoryEntry> findHistory(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY id) AS id, actor_id, actor_name, type, old_value, new_value, at
                         FROM ticket_history
-                        WHERE ticket_number = :number AND (:includeLinks OR type NOT IN ('LINKED', 'UNLINKED'))
+                        WHERE ticket_number = :number AND (:includeInternal
+                              OR type NOT IN ('LINKED', 'UNLINKED', 'INTERNAL_FILE_DELETED'))
                         ORDER BY ticket_history.id
                         """)
                 .param("number", number)
-                .param("includeLinks", includeLinks)
+                .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new HistoryEntry(row.getLong("id"), toPerson(row, "actor"),
                         HistoryEntry.Type.valueOf(row.getString("type")), row.getString("old_value"),
                         row.getString("new_value"), toTime(row, "at")))
                 .list();
     }
 
-    /** Opens the ticket for the requester's entity; empty if they have none. To be followed by updateDueDate. */
+    /**
+     * Opens the ticket for the requester's entity; empty if they have none, or if this request already opened one.
+     * The same request at the same moment waits here for the first one to end. To be followed by updateDueDate.
+     */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            needed_on, due_at, due_hours)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, :neededOn, now(),
+                        INSERT INTO ticket (entity_id, requester_id, request_id, service_id, category, priority, subject,
+                                            description, needed_on, due_at, due_hours)
+                        SELECT entity_id, id, :requestId, :serviceId, :category, :priority, :subject, :description, :neededOn, now(),
                                (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
+                        ON CONFLICT (requester_id, request_id) DO NOTHING
                         RETURNING number
                         """)
                 .param("requesterId", requesterId)
+                .param("requestId", ticket.requestId())
                 .param("serviceId", ticket.serviceId())
                 .param("category", ticket.category().name())
                 .param("priority", ticket.priority().name())
                 .param("subject", ticket.subject())
                 .param("description", ticket.description())
                 .param("neededOn", ticket.neededOn())
+                .query(Long.class)
+                .optional();
+    }
+
+    Optional<Long> findOpened(UUID requesterId, UUID requestId) {
+        return jdbc.sql("SELECT number FROM ticket WHERE requester_id = :requesterId AND request_id = :requestId")
+                .param("requesterId", requesterId)
+                .param("requestId", requestId)
                 .query(Long.class)
                 .optional();
     }
@@ -184,9 +197,12 @@ class TicketRepository {
         jdbc.sql("SELECT set_due_dates(:number)").param("number", number).query((row, rowNumber) -> true).single();
     }
 
-    /** Held until the end of the transaction. In the order of the numbers, so that two requests cannot block each other. */
+    /**
+     * Held until the end of the transaction. In the order of the numbers, so that two requests cannot block each other.
+     * NO KEY: PostgreSQL locks the main ticket of a linked one by itself, in no order, and must not have to wait for it.
+     */
     void lock(Long... numbers) {
-        jdbc.sql("SELECT number FROM ticket WHERE number = ANY (:numbers) ORDER BY number FOR UPDATE")
+        jdbc.sql("SELECT number FROM ticket WHERE number = ANY (:numbers) ORDER BY number FOR NO KEY UPDATE")
                 .param("numbers", numbers)
                 .query(Long.class)
                 .list();
@@ -265,12 +281,11 @@ class TicketRepository {
     /** The first ticket of the caller about an announced problem, also once it is closed. */
     Optional<Long> findReported(Caller caller, UUID announcementId, long mainNumber) {
         return jdbc.sql("""
-                        SELECT number FROM ticket WHERE requester_id = :callerId AND entity_id = :entityId
+                        SELECT number FROM ticket WHERE requester_id = :callerId
                             AND (announcement_id = :announcementId OR main_number = :mainNumber OR number = :mainNumber)
                         ORDER BY number LIMIT 1
                         """)
                 .param("callerId", caller.id())
-                .param("entityId", caller.entityId(), Types.OTHER)
                 .param("announcementId", announcementId)
                 .param("mainNumber", mainNumber)
                 .query(Long.class)
@@ -485,13 +500,27 @@ class TicketRepository {
                 .update();
     }
 
+    /** To be asked while the ticket is locked: the same request at the same moment waits there. Never for null. */
+    boolean isWritten(long number, UUID authorId, UUID requestId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT FROM ticket_message
+                            WHERE ticket_number = :number AND author_id = :authorId AND request_id = :requestId::uuid)
+                        """)
+                .param("number", number)
+                .param("authorId", authorId)
+                .param("requestId", requestId)
+                .query(Boolean.class)
+                .single();
+    }
+
     void addMessage(long number, Caller author, NewMessage message, List<Point> points) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, points, internal)
-                        VALUES (:number, :authorId, :fromStaff, :body, :points::jsonb, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, request_id, from_staff, body, points, internal)
+                        VALUES (:number, :authorId, :requestId, :fromStaff, :body, :points::jsonb, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
+                .param("requestId", message.requestId())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
                 .param("points", json.writeValueAsString(points))

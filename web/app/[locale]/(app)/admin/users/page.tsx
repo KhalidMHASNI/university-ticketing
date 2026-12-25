@@ -8,11 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { Cell } from "@/components/ui/table";
 import { adminApi } from "@/lib/admin";
-import type { Entity, User } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
+import { type Entity, getMe, type ManagedUser } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
-import { isolate } from "@/lib/format";
+import { formatNumber, isolate } from "@/lib/format";
 import { fold } from "@/lib/text-search";
-import { setUserEntity } from "../actions";
+import { setUserActive, setUserEntity } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("users");
@@ -20,7 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function UsersPage() {
-  const [users, entities] = await Promise.all([adminApi<User[]>("/api/users"), adminApi<Entity[]>("/api/entities")]);
+  const [users, entities, me] = await Promise.all([
+    adminApi<ManagedUser[]>("/api/users"),
+    adminApi<Entity[]>("/api/entities"),
+    getMe(),
+  ]);
   if (!users.ok) return <FailureMessage failure={users.failure} />;
   if (!entities.ok) return <FailureMessage failure={entities.failure} />;
 
@@ -38,9 +43,10 @@ export default async function UsersPage() {
           { label: t("users.name") },
           { label: t("users.email") },
           { label: t("users.role"), className: "w-36" },
-          { label: t("users.entity"), className: "w-2/5" },
+          { label: t("users.entity"), className: "w-1/3" },
+          { label: t("users.access") },
         ]}
-        users={users.data.map(({ id, name, email, role, entity }) => {
+        users={users.data.map(({ id, name, email, role, entity, active, openTickets }) => {
           const waiting = role === "REQUESTER" && !entity;
           return {
             id,
@@ -58,7 +64,7 @@ export default async function UsersPage() {
                 <Cell>
                   <bdi>{email}</bdi>
                 </Cell>
-                <Cell>{t(`roles.${role}.name`)}</Cell>
+                <Cell>{role ? t(`roles.${role}.name`) : <Badge tone="warning">{t("users.noAccess")}</Badge>}</Cell>
                 <Cell wide>
                   <ActionForm action={setUserEntity.bind(null, id)} done={t("users.saved")} className="flex flex-wrap gap-2">
                     <SelectField
@@ -70,6 +76,20 @@ export default async function UsersPage() {
                     />
                     <SubmitButton className="button-secondary">{t("users.save")}</SubmitButton>
                   </ActionForm>
+                </Cell>
+                <Cell wide>
+                  {openTickets > 0 && (
+                    <Link href={`/admin/workload/${id}`} className="link mb-2 block w-fit">
+                      {t("users.openTickets", { count: openTickets, n: formatNumber(openTickets, locale) })}
+                    </Link>
+                  )}
+                  {me.ok && me.data.id !== id && (
+                    <ActionForm action={setUserActive.bind(null, id, !active)} done={t(active ? "users.accessGiven" : "users.accessClosed")}>
+                      <SubmitButton className="button-secondary">
+                        {t(active ? "users.closeAccess" : "users.giveAccess")} <span className="sr-only">{t("users.accessOf", { name: isolate(name) })}</span>
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
                 </Cell>
               </>
             ),

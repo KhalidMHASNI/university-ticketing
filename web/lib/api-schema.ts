@@ -112,6 +112,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Close somebody's access, or give it back. Admin only, and not for oneself (409).
+         * @description For someone who leaves. Whatever happens in Keycloak, they are refused from the next request on. They can no longer be
+         *     assigned a ticket, and what becomes overdue or is answered on their open tickets is told to all agents and admins.
+         *     Their role is known again from their first request after the access was given back.
+         */
+        put: operations["setUserActive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agents": {
         parameters: {
             query?: never;
@@ -119,7 +143,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Users who can be assigned a ticket (role agent or admin at last sign-in). Agent and admin only. */
+        /** Users who can be assigned a ticket (role agent or admin in their last token, and access not closed). Agent and admin only. */
         get: operations["listAgents"];
         put?: never;
         post?: never;
@@ -315,7 +339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Agent and admin only. The filtered list as CSV, at most 10000 rows. */
+        /** Agent and admin only. The filtered list as CSV, at most 10000 rows. Each export is recorded in the audit log, with its filters but without q. */
         get: operations["exportTickets"];
         put?: never;
         post?: never;
@@ -335,7 +359,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening. */
+        /** Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening, but not on a RESOLVED ticket. */
         put: operations["setTicketClassification"];
         post?: never;
         delete?: never;
@@ -1032,7 +1056,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Successful changes made through admin-only operations, newest first, 50 per page. Admin only. */
+        /** Successful changes made through admin-only operations and exports of the ticket list, newest first, 50 per page. Admin only. */
         get: operations["listAudit"];
         put?: never;
         post?: never;
@@ -1054,6 +1078,23 @@ export interface components {
         Priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
         /** @enum {string} */
         Category: "ACCOUNT" | "NETWORK" | "HARDWARE" | "SOFTWARE" | "WEBSITE" | "OTHER";
+        NewEntity: {
+            /** @description Not blank. */
+            nameFr: string;
+            /** @description Not blank. */
+            nameAr: string;
+            /** @description Not blank. */
+            nameEn: string;
+        };
+        /** @description Starts at 1 and goes up with every change. */
+        Version: number;
+        EditedVersion: {
+            /** @description The one the administrator was looking at. If it is no longer current: 409. */
+            version: number;
+        };
+        EntityToEdit: components["schemas"]["Entity"] & {
+            version: components["schemas"]["Version"];
+        };
         Entity: {
             /** Format: uuid */
             id: string;
@@ -1092,6 +1133,22 @@ export interface components {
             email: string | null;
             role: components["schemas"]["Role"];
             entity: components["schemas"]["Entity"] | null;
+        };
+        ManagedUser: {
+            /**
+             * Format: uuid
+             * @description The Keycloak subject.
+             */
+            id: string;
+            name: string;
+            email: string | null;
+            /** @description Null for someone who may not use the app: their last token had no role, or their access is closed. */
+            role: components["schemas"]["Role"] | null;
+            entity: components["schemas"]["Entity"] | null;
+            /** @description False after an administrator closed the access. */
+            active: boolean;
+            /** @description Assigned to them and NEW, IN_PROGRESS or WAITING. */
+            openTickets: number;
         };
         Ticket: {
             /** Format: int64 */
@@ -1150,6 +1207,11 @@ export interface components {
             totalItems: number;
         };
         NewTicket: {
+            /**
+             * Format: uuid
+             * @description Optional. A random id for this request. Sent again for the same requester, it opens nothing and returns the first ticket as it is now, whatever the rest says.
+             */
+            requestId?: string | null;
             category: components["schemas"]["Category"];
             priority: components["schemas"]["Priority"];
             /**
@@ -1173,7 +1235,7 @@ export interface components {
             allowedStatuses: components["schemas"]["Status"][];
             /** @description Oldest first. Internal notes are left out for requesters. */
             messages: components["schemas"]["Message"][];
-            /** @description Oldest first. LINKED and UNLINKED are left out for requesters. */
+            /** @description Oldest first. LINKED, UNLINKED and INTERNAL_FILE_DELETED are left out for requesters. */
             history: components["schemas"]["HistoryEntry"][];
             /** @description Oldest first. Internal ones are left out for requesters. */
             attachments: components["schemas"]["Attachment"][];
@@ -1237,8 +1299,8 @@ export interface components {
             /** @description Null for what happened by itself: REMINDED, CLOSING, and the STATUS of an automatic closing. */
             actor: components["schemas"]["Person"] | null;
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON" | "REMINDED" | "CLOSING";
-            /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON. */
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON" | "FILE_DELETED" | "INTERNAL_FILE_DELETED" | "REMINDED" | "CLOSING";
+            /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON, or the name of the deleted file. */
             from: string | null;
             /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON, or the last day to reopen the ticket for CLOSING. */
             to: string | null;
@@ -1282,12 +1344,16 @@ export interface components {
             HIGH: number;
             NORMAL: number;
             LOW: number;
+            /** @description Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current. */
+            version: number;
         };
         FollowUp: {
             /** @description The requester of a WAITING ticket gets a REMINDER, once for each wait. Null, as at first: never. */
             remindAfterDays: number | null;
             /** @description A RESOLVED ticket is closed, never without CLOSING_SOON two working days before, and not while a message of the requester is the last word. Null, as at first: never. */
             closeAfterDays: number | null;
+            /** @description Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current. */
+            version: number;
         };
         Calendar: {
             /** @description Goes up with every change of any part. */
@@ -1477,6 +1543,7 @@ export interface components {
             title: string;
             /** @description Not blank. */
             body: string;
+            version: components["schemas"]["Version"];
         };
         NewAnnouncement: {
             /** @enum {string} */
@@ -1496,7 +1563,7 @@ export interface components {
             endsAt: string | null;
             /**
              * Format: int64
-             * @description The ticket it is about. Open and not linked to another (409), unless it was there before. Null or left out: none.
+             * @description The ticket it is about. Open and not linked to another (400), unless it was there before. Null or left out: none.
              */
             mainNumber?: number | null;
         };
@@ -1523,6 +1590,7 @@ export interface components {
              * @description The ticket it is about. Always null for requesters.
              */
             mainNumber: number | null;
+            version: components["schemas"]["Version"];
         };
         ShownAnnouncement: components["schemas"]["Announcement"] & {
             /** @description Whether the caller may say that they have the same problem. */
@@ -1596,6 +1664,7 @@ export interface components {
             /** @description Lowest first. */
             position: number;
             active: boolean;
+            version: components["schemas"]["Version"];
         };
         NewArticle: {
             category: components["schemas"]["Category"];
@@ -1630,6 +1699,7 @@ export interface components {
             /** @description Not blank. */
             bodyEn: string;
             published: boolean;
+            version: components["schemas"]["Version"];
         };
         /** @enum {string} */
         Language: "fr" | "ar" | "en";
@@ -1776,14 +1846,12 @@ export interface components {
     requestBodies: {
         Entity: {
             content: {
-                "application/json": {
-                    /** @description Not blank. */
-                    nameFr: string;
-                    /** @description Not blank. */
-                    nameAr: string;
-                    /** @description Not blank. */
-                    nameEn: string;
-                };
+                "application/json": components["schemas"]["NewEntity"];
+            };
+        };
+        EditedEntity: {
+            content: {
+                "application/json": components["schemas"]["NewEntity"] & components["schemas"]["EditedVersion"];
             };
         };
     };
@@ -1795,7 +1863,10 @@ export interface operations {
     getMe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Remembered as the language of emails to them. Anything else than these is ignored. */
+                "Accept-Language"?: "fr" | "ar" | "en";
+            };
             path?: never;
             cookie?: never;
         };
@@ -1829,7 +1900,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Entity"][];
+                    "application/json": components["schemas"]["EntityToEdit"][];
                 };
             };
         };
@@ -1849,7 +1920,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Entity"];
+                    "application/json": components["schemas"]["EntityToEdit"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -1865,7 +1936,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["Entity"];
+        requestBody: components["requestBodies"]["EditedEntity"];
         responses: {
             /** @description OK */
             200: {
@@ -1873,12 +1944,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Entity"];
+                    "application/json": components["schemas"]["EntityToEdit"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     deleteEntity: {
@@ -1940,7 +2012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"][];
+                    "application/json": components["schemas"]["ManagedUser"][];
                 };
             };
             403: components["responses"]["Problem"];
@@ -1970,12 +2042,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["ManagedUser"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    setUserActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    active: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUser"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listAgents: {
@@ -2111,7 +2215,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. A requester without an entity gets an empty page. */
+            /** @description OK. A requester without an entity gets only the tickets they opened before. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2184,6 +2288,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says.
+                     */
+                    requestId?: string | null;
                     /** @description Not blank unless there are points. */
                     body: string;
                     /**
@@ -2667,6 +2776,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getFollowUp: {
@@ -2714,6 +2824,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getCalendar: {
@@ -2967,7 +3078,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewTemplate"];
+                "application/json": components["schemas"]["NewTemplate"] & components["schemas"]["EditedVersion"];
             };
         };
         responses: {
@@ -2983,6 +3094,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     deleteTemplate: {
@@ -3069,7 +3181,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewAnnouncement"];
+                "application/json": components["schemas"]["NewAnnouncement"] & components["schemas"]["EditedVersion"];
             };
         };
         responses: {
@@ -3207,7 +3319,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewService"];
+                "application/json": components["schemas"]["NewService"] & components["schemas"]["EditedVersion"];
             };
         };
         responses: {
@@ -3223,6 +3335,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listArticles: {
@@ -3290,7 +3403,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewArticle"];
+                "application/json": components["schemas"]["NewArticle"] & components["schemas"]["EditedVersion"];
             };
         };
         responses: {
@@ -3306,6 +3419,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     deleteArticle: {
@@ -3590,13 +3704,14 @@ type ReadonlyArray<T> = [
 ] extends [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
+export const pathsApiMeGetParametersHeaderAcceptLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/me"]["get"]["parameters"]["header"]["Accept-Language"]> = ["fr", "ar", "en"];
 export const pathsApiAnnouncementsIdTicketsPostRequestBodyContentApplicationJsonLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/announcements/{id}/tickets"]["post"]["requestBody"]["content"]["application/json"]["language"]> = ["FR", "AR", "EN"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["REQUESTER", "AGENT", "ADMIN"];
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
 export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON", "REMINDED", "CLOSING"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON", "FILE_DELETED", "INTERNAL_FILE_DELETED", "REMINDED", "CLOSING"];
 export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE", "REMINDER", "CLOSING_SOON"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];

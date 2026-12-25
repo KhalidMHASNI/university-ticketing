@@ -29,7 +29,7 @@ class TemplateTest extends ApiTest {
                         "Demande de précisions", "Équipement  livré", "Prise en charge de la demande"));
 
         var changed = CLOSING.replace("livré", "remplacé");
-        put(path, admin(), changed).expectStatus().isOk()
+        put(path, admin(), withVersion(changed, 1)).expectStatus().isOk()
                 .expectBody().json(changed).jsonPath("$.id").isEqualTo(created.get("id").asString());
 
         call(DELETE, path, admin(), null).expectStatus().isNoContent();

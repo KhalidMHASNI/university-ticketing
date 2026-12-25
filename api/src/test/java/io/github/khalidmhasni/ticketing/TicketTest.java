@@ -154,12 +154,46 @@ class TicketTest extends ApiTest {
         get(path(number), colleague).expectStatus().isOk();
         reply(number, colleague, "Moi aussi").expectStatus().isOk();
 
-        attach(requesterId, requester, newEntity());
-        expectInvisible(number, requester);
+        for (var elsewhere : new UUID[] {newEntity(), null}) {
+            expectInvisible(number, attachedRequester(elsewhere));
+        }
+    }
 
-        attach(requesterId, requester, null);
-        expectInvisible(number, requester);
+    /** Someone has to answer the questions about it, and the entity still has the problem. */
+    @Test
+    void whoeverChangesEntityKeepsTheTicketsTheyOpenedAndNoOthers() {
+        var number = create();
+        var colleague = attachedRequester(entity);
+        var other = create(colleague);
+        for (var elsewhere : new UUID[] {newEntity(), null}) {
+            attach(requesterId, requester, elsewhere);
+
+            get(path(number), requester).expectStatus().isOk().expectBody()
+                    .jsonPath("$.entity.id").isEqualTo(entity.toString());
+            assertThat(json(get("/api/tickets", requester)).get("items").valueStream().map(t -> t.get("number").asLong()))
+                    .containsExactly(number);
+            reply(number, requester, "Le 2e étage").expectStatus().isOk();
+            expectProblem(get(path(other), requester), NOT_FOUND);
+            get(path(number), colleague).expectStatus().isOk();
+        }
         expectProblem(post("/api/tickets", requester, PRINTER), FORBIDDEN);
+    }
+
+    /** Or a ticket that was late could be made to have been on time. */
+    @Test
+    void newPriorityDoesNotMoveTheDueDateOfAResolvedTicket() {
+        var number = create();
+        move(number, agent, "IN_PROGRESS").expectStatus().isOk();
+        move(number, agent, "RESOLVED").expectStatus().isOk();
+        var dueAt = json(get(path(number), agent)).get("dueAt").asString();
+
+        var changed = json(put(path(number) + "/classification", agent, """
+                {"category": "OTHER", "priority": "LOW"}"""));
+        assertThat(changed.get("priority").asString()).isEqualTo("LOW");
+        assertThat(changed.get("dueAt").asString()).isEqualTo(dueAt);
+
+        // A reopening starts a new period, with the hours of the new priority
+        assertThat(json(move(number, requester, "IN_PROGRESS")).get("dueAt").asString()).isGreaterThan(dueAt);
     }
 
     /** Refusals are the same for a ticket of another entity and for one that does not exist. */
@@ -325,6 +359,44 @@ class TicketTest extends ApiTest {
         assertThat(unassigned.get("assignee").isNull()).isTrue();
         assertThat(history(unassigned)).containsExactly(
                 "Amina CREATED null NEW", "Karim ASSIGNEE null Karim", "Karim B. ASSIGNEE Karim B. null");
+    }
+
+    @RepeatedTest(10)
+    void requestSentAgainReturnsTheFirstTicket() throws Exception {
+        var request = "{\"requestId\": \"%s\", ".formatted(UUID.randomUUID()) + PRINTER.substring(1);
+
+        assertThat(simultaneously(() -> post("/api/tickets", requester, request))).containsOnly(201);
+
+        var again = json(post("/api/tickets", requester, request.replace("Imprimante", "Souris")));
+        assertThat(again.get("subject").asString()).isEqualTo("Imprimante en panne");
+        assertThat(history(again)).hasSize(1);
+        assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isEqualTo(1);
+        // The id is the requester's own: with somebody else's, one opens one's own ticket
+        var other = json(post("/api/tickets", attachedRequester(entity), request));
+        assertThat(other.get("number")).isNotEqualTo(again.get("number"));
+        assertThat(create()).isNotEqualTo(create());
+    }
+
+    @RepeatedTest(10)
+    void messageSentAgainIsWrittenAndMovesTheTicketOnce() throws Exception {
+        var number = create();
+        var request = "{\"requestId\": \"%s\", \"body\": \"Voici\", \"status\": \"RESOLVED\", \"version\": %d}"
+                .formatted(UUID.randomUUID(), json(get(path(number), agent)).get("version").asInt());
+
+        assertThat(simultaneously(() -> post(path(number) + "/messages", agent, request))).containsOnly(200);
+
+        var ticket = json(get(path(number), agent));
+        assertThat(ticket.get("messages")).hasSize(1);
+        assertThat(history(ticket)).filteredOn(entry -> entry.contains("STATUS")).hasSize(1);
+        // Later, with another button, after the requester reopened it: it stays reopened
+        move(number, requester, "IN_PROGRESS").expectStatus().isOk();
+        var again = json(post(path(number) + "/messages", agent, request.replace("RESOLVED", "WAITING")));
+        assertThat(again.get("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(again.get("messages")).hasSize(1);
+        // The id is the author's own, and for one ticket
+        var plain = request.replaceFirst(", \"status.*", "}");
+        assertThat(json(post(path(number) + "/messages", requester, plain)).get("messages")).hasSize(2);
+        assertThat(json(post(path(create()) + "/messages", agent, plain)).get("messages")).hasSize(1);
     }
 
     @RepeatedTest(10)

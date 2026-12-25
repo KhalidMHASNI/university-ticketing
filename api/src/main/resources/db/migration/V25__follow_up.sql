@@ -2,8 +2,10 @@
 CREATE TABLE follow_up (
     only_row          boolean PRIMARY KEY DEFAULT true CHECK (only_row),
     remind_after_days integer CHECK (remind_after_days BETWEEN 1 AND 30),
-    close_after_days  integer CHECK (close_after_days BETWEEN 3 AND 60)
+    close_after_days  integer CHECK (close_after_days BETWEEN 3 AND 60),
+    version           integer NOT NULL DEFAULT 1
 );
+CREATE TRIGGER check_version BEFORE UPDATE ON follow_up FOR EACH ROW EXECUTE FUNCTION check_version();
 INSERT INTO follow_up DEFAULT VALUES;
 
 ALTER TABLE ticket

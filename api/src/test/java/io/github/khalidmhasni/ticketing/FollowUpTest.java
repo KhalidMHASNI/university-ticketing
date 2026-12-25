@@ -22,6 +22,7 @@ import io.github.khalidmhasni.ticketing.followup.FollowUpJob;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 
 /** Reminders and automatic closing. Days are counted back from today, by the calendar as it is. */
 class FollowUpTest extends ApiTest {
@@ -225,6 +226,15 @@ class FollowUpTest extends ApiTest {
         expectProblem(put("/api/settings/follow-up", admin(), body), BAD_REQUEST);
     }
 
+    @Test
+    void administratorsDoNotOverwriteEachOther() {
+        var seen = json(get("/api/settings/follow-up", admin())).get("version").asInt();
+        set("3", "10").expectStatus().isOk();
+        expectProblem(put("/api/settings/follow-up", admin(),
+                withVersion("{\"remindAfterDays\": null, \"closeAfterDays\": null}", seen)), CONFLICT);
+        assertThat(json(get("/api/settings/follow-up", admin())).get("closeAfterDays").asInt()).isEqualTo(10);
+    }
+
     /** Moves the beginning so far back that this many working days have begun since. */
     private void begin(String column, int workingDays) {
         jdbc.sql("""
@@ -242,8 +252,9 @@ class FollowUpTest extends ApiTest {
     }
 
     private ResponseSpec set(String remind, String close) {
+        var version = json(get("/api/settings/follow-up", admin())).get("version").asInt();
         return put("/api/settings/follow-up", admin(),
-                "{\"remindAfterDays\": %s, \"closeAfterDays\": %s}".formatted(remind, close));
+                withVersion("{\"remindAfterDays\": %s, \"closeAfterDays\": %s}".formatted(remind, close), version));
     }
 
     private void write(String token, String text) {

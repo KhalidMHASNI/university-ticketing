@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, startTransition, useActionState, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
+import { type FormEvent, memo, startTransition, useActionState, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge, StatusTrack } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export function Board({ columns, hrefs }: BoardProps) {
   const [closedToast, setClosedToast] = useState(0);
   const lastMoved = useRef<number>(undefined);
 
-  function move(card: Card, to: Status) {
+  const move = useCallback((card: Card, to: Status) => {
     const form = new FormData();
     form.set("number", String(card.number));
     form.set("version", String(card.version));
@@ -57,12 +57,12 @@ export function Board({ columns, hrefs }: BoardProps) {
       showMove({ number: card.number, to });
       send(form);
     });
-  }
-
-  function endDrag() {
+  }, [send, showMove]);
+  const ask = useCallback((card: Card, to: Status) => (to === "CLOSED" ? setClosing(card) : move(card, to)), [move]);
+  const endDrag = useCallback(() => {
     setDragged(undefined);
     setOver(undefined);
-  }
+  }, []);
 
   // A card that changes column is a new element: whoever moved it with the keyboard stays on it
   useEffect(() => {
@@ -116,8 +116,7 @@ export function Board({ columns, hrefs }: BoardProps) {
                 event.preventDefault();
                 // The card may be gone from its column before it can tell that the drag ended
                 endDrag();
-                if (status === "CLOSED") setClosing(dragged);
-                else move(dragged, status);
+                ask(dragged, status);
               }}
             >
               {/* The line that a ticket travels: a stop per status */}
@@ -143,7 +142,7 @@ export function Board({ columns, hrefs }: BoardProps) {
                       card={card}
                       isDragged={dragged?.number === card.number}
                       send={send}
-                      onMove={(to) => (to === "CLOSED" ? setClosing(card) : move(card, to))}
+                      onMove={ask}
                       onDrag={setDragged}
                       onDragEnd={endDrag}
                     />
@@ -188,12 +187,13 @@ interface TicketCardProps {
   card: Card;
   isDragged: boolean;
   send: (form: FormData) => void;
-  onMove: (to: Status) => void;
+  onMove: (card: Card, to: Status) => void;
   onDrag: (card: Card) => void;
   onDragEnd: () => void;
 }
 
-function TicketCard({ card, isDragged, send, onMove, onDrag, onDragEnd }: TicketCardProps) {
+/** Only the cards that change are drawn again: a move has to show at once on a slow PC too. */
+const TicketCard = memo(function TicketCard({ card, isDragged, send, onMove, onDrag, onDragEnd }: TicketCardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const moves = card.moving ? [] : staffMoves[card.status];
@@ -258,14 +258,14 @@ function TicketCard({ card, isDragged, send, onMove, onDrag, onDragEnd }: Ticket
       </div>
     </li>
   );
-}
+});
 
 function MoveForm({ card, moves, send, onMove }: Pick<TicketCardProps, "card" | "send" | "onMove"> & { moves: Status[] }) {
   const t = useTranslations();
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const { submitter } = event.nativeEvent as SubmitEvent;
-    onMove((submitter as HTMLButtonElement).value as Status);
+    onMove(card, (submitter as HTMLButtonElement).value as Status);
   }
   return (
     <form action={send} onSubmit={handleSubmit}>
@@ -287,7 +287,7 @@ function MoveForm({ card, moves, send, onMove }: Pick<TicketCardProps, "card" | 
             aria-haspopup="dialog"
             onClick={(event) => {
               event.preventDefault();
-              onMove(status);
+              onMove(card, status);
             }}
             className="menu-item"
           >

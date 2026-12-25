@@ -27,7 +27,7 @@ class AnnouncementRepository {
     /** Most serious first, then newest. Without the hidden ones, only those shown now. */
     List<ForCaller> findAll(Caller caller, boolean includeHidden) {
         return jdbc.sql("""
-                        SELECT a.id, a.level, a.text_fr, a.text_ar, a.text_en, a.starts_at, a.ends_at,
+                        SELECT a.id, a.level, a.text_fr, a.text_ar, a.text_en, a.starts_at, a.ends_at, a.version,
                             CASE WHEN :staff THEN a.main_number END AS main_number,
                             NOT :staff AND :attached AND mine.number IS NULL
                                 AND main.status IN ('NEW', 'IN_PROGRESS', 'WAITING') AND main.main_number IS NULL AS can_report,
@@ -35,7 +35,7 @@ class AnnouncementRepository {
                         FROM announcement a LEFT JOIN ticket main ON main.number = a.main_number
                         LEFT JOIN LATERAL (
                             SELECT min(number) AS number FROM ticket
-                            WHERE requester_id = :callerId AND entity_id = :entityId
+                            WHERE requester_id = :callerId
                                 AND (announcement_id = a.id OR main_number = a.main_number OR number = a.main_number)
                         ) AS mine ON NOT :staff
                         WHERE :includeHidden OR (starts_at <= now() AND (ends_at IS NULL OR ends_at > now()))
@@ -45,7 +45,6 @@ class AnnouncementRepository {
                 .param("staff", caller.isStaff())
                 .param("attached", caller.entityId() != null)
                 .param("callerId", caller.id())
-                .param("entityId", caller.entityId(), Types.OTHER)
                 .query((row, rowNumber) -> new ForCaller(ANNOUNCEMENT.mapRow(row, rowNumber),
                         row.getBoolean("can_report"), row.getObject("ticket_number", Long.class)))
                 .list();
@@ -86,7 +85,7 @@ class AnnouncementRepository {
     Optional<Announcement> update(UUID id, Announcement announcement) {
         return write("""
                 UPDATE announcement SET level = :level, text_fr = :textFr, text_ar = :textAr, text_en = :textEn,
-                    starts_at = :startsAt, ends_at = :endsAt, main_number = :mainNumber
+                    starts_at = :startsAt, ends_at = :endsAt, main_number = :mainNumber, version = :version
                 WHERE id = :id
                 RETURNING *
                 """, id, announcement);
@@ -102,6 +101,7 @@ class AnnouncementRepository {
                 .param("startsAt", announcement.startsAt())
                 .param("endsAt", announcement.endsAt())
                 .param("mainNumber", announcement.mainNumber(), Types.BIGINT)
+                .param("version", announcement.version())
                 .query(Announcement.class)
                 .optional();
     }

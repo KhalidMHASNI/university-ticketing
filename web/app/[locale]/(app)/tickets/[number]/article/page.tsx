@@ -43,7 +43,7 @@ export default async function ProposeArticlePage({ params, searchParams }: PageP
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,48rem)_20rem]">
         {/* The form stays, as it holds the outcome */}
-        <ActionForm key={answer?.id} action={proposeArticle.bind(null, Number(number))} done={t("proposal.sent")} active={!proposed} className="panel grid gap-4 p-5">
+        <ActionForm key={answer?.id} action={proposeArticle.bind(null, Number(number))} done={t("proposal.sent")} draft={`proposal${answer?.id ?? ""}`} active={!proposed} className="panel grid gap-4 p-5">
           <p className="text-sm text-muted">{t("proposal.check")}</p>
           <SelectField
             name="language"

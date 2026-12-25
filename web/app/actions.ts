@@ -6,11 +6,12 @@ import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { env } from "@/lib/env";
 import { isPreference, YEAR_SECONDS } from "@/lib/preferences";
+import { ASKED, pageAfterSignIn } from "@/lib/return";
 import { readTokens } from "@/lib/tokens";
 
 export async function signInWithKeycloak() {
   const locale = await getLocale();
-  await signIn("keycloak", { redirectTo: `/${locale}/home` }, { ui_locales: locale });
+  await signIn("keycloak", { redirectTo: pageAfterSignIn((await headers()).get(ASKED), locale) }, { ui_locales: locale });
 }
 
 export async function signOutEverywhere() {

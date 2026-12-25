@@ -30,18 +30,18 @@ class EntityController {
     }
 
     @GetMapping
-    List<Entity> list() {
+    List<EntityToEdit> list() {
         return entities.findAll();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Entity create(@Valid @RequestBody EntityNames names) {
+    EntityToEdit create(@Valid @RequestBody EntityNames names) {
         return entities.create(names);
     }
 
     @PutMapping("/{id}")
-    Entity update(@PathVariable UUID id, @Valid @RequestBody EntityNames names) {
+    EntityToEdit update(@PathVariable UUID id, @Valid @RequestBody EntityNames names) {
         return entities.update(id, names)
                 .orElseThrow(EntityController::unknown);
     }
@@ -62,9 +62,14 @@ class EntityController {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown entity");
     }
 
+    record EntityToEdit(UUID id, String nameFr, String nameAr, String nameEn, int version) {
+    }
+
+    /** The version of a new one is ignored. */
     record EntityNames(
             @NotBlank @Size(max = 150) String nameFr,
             @NotBlank @Size(max = 150) String nameAr,
-            @NotBlank @Size(max = 150) String nameEn) {
+            @NotBlank @Size(max = 150) String nameEn,
+            Integer version) {
     }
 }

@@ -56,8 +56,6 @@ class AttachmentService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only its author or an administrator may delete a file");
         }
         attachments.delete(id);
-        if (!attachment.internal()) {
-            tickets.touch(number);
-        }
+        tickets.addDeletedFile(caller, number, attachment.fileName(), attachment.internal());
     }
 }

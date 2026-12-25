@@ -96,7 +96,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (Boolean.TRUE.equals(neededBeforeDue) ? " AND " + NEEDED_BEFORE_DUE : "")
                 + (neededWithin == null ? "" : " AND " + NEEDED_WITHIN);
         if (!caller.isStaff()) {
-            return where + " AND t.entity_id = :entityId" + hasWords(" AND NOT internal");
+            return where + " AND (t.entity_id = :entityId OR t.requester_id = :callerId)" + hasWords(" AND NOT internal");
         }
         return where
                 + (entityId == null ? "" : " AND t.entity_id = :entityId")

@@ -9,8 +9,11 @@ info:
     Roles come from the token's `realm_access.roles`: `requester`, `agent`, `admin`.
     The highest one wins; a token with none of them gets 403 everywhere.
 
-    A requester only sees tickets of their own entity. Anything else answers 404, not 403,
+    A requester only sees tickets of their own entity, and those they opened before they changed entity: they still have
+    to answer the questions about them, while the entity keeps the ticket. Anything else answers 404, not 403,
     so that ticket numbers of other entities are not revealed.
+
+    Someone whose access an administrator closed gets 403 everywhere, at once and whatever their token says.
 
     Any operation may answer 429 with `Retry-After` when a caller sends too many requests, and 503 with
     `Retry-After` when Keycloak or the database cannot be reached. Every response carries `X-Request-Id`.
@@ -23,6 +26,7 @@ paths:
     get:
       operationId: getMe
       summary: The signed-in user. Creates or refreshes their profile from the token.
+      parameters: [{ name: Accept-Language, in: header, description: "Remembered as the language of emails to them. Anything else than these is ignored.", schema: { type: string, enum: [fr, ar, en] } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
         "401": { $ref: "#/components/responses/Problem" }
@@ -34,13 +38,13 @@ paths:
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Entity" } } } }
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EntityToEdit" } } } }
     post:
       operationId: createEntity
       summary: Admin only.
       requestBody: { $ref: "#/components/requestBodies/Entity" }
       responses:
-        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/EntityToEdit" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
   /api/entities/{id}:
@@ -48,12 +52,13 @@ paths:
     put:
       operationId: updateEntity
       summary: Admin only.
-      requestBody: { $ref: "#/components/requestBodies/Entity" }
+      requestBody: { $ref: "#/components/requestBodies/EditedEntity" }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EntityToEdit" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteEntity
       summary: Admin only. Refused while it has people or tickets.
@@ -76,7 +81,7 @@ paths:
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } }
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ManagedUser" } } } }
         "403": { $ref: "#/components/responses/Problem" }
   /api/users/{id}/entity:
     parameters: [{ $ref: "#/components/parameters/id" }]
@@ -92,14 +97,37 @@ paths:
               required: [entityId]
               properties: { entityId: { type: [string, "null"], format: uuid } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ManagedUser" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/users/{id}/active:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setUserActive
+      summary: Close somebody's access, or give it back. Admin only, and not for oneself (409).
+      description: |
+        For someone who leaves. Whatever happens in Keycloak, they are refused from the next request on. They can no longer be
+        assigned a ticket, and what becomes overdue or is answered on their open tickets is told to all agents and admins.
+        Their role is known again from their first request after the access was given back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties: { active: { type: boolean } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ManagedUser" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/agents:
     get:
       operationId: listAgents
-      summary: Users who can be assigned a ticket (role agent or admin at last sign-in). Agent and admin only.
+      summary: Users who can be assigned a ticket (role agent or admin in their last token, and access not closed). Agent and admin only.
       responses:
         "200":
           description: OK
@@ -166,7 +194,7 @@ paths:
         - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
-          description: OK. A requester without an entity gets an empty page.
+          description: OK. A requester without an entity gets only the tickets they opened before.
           content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } }
         "400": { $ref: "#/components/responses/Problem" }
     post:
@@ -210,6 +238,7 @@ paths:
               type: object
               required: [body]
               properties:
+                requestId: { type: [string, "null"], format: uuid, description: "Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says." }
                 body: { type: string, maxLength: 5000, description: Not blank unless there are points. }
                 points:
                   type: array
@@ -282,7 +311,7 @@ paths:
   /api/tickets/export:
     get:
       operationId: exportTickets
-      summary: Agent and admin only. The filtered list as CSV, at most 10000 rows.
+      summary: Agent and admin only. The filtered list as CSV, at most 10000 rows. Each export is recorded in the audit log, with its filters but without q.
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/Status" } }
         - { name: entityId, in: query, schema: { type: string, format: uuid } }
@@ -304,7 +333,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/number" }]
     put:
       operationId: setTicketClassification
-      summary: Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening.
+      summary: Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening, but not on a RESOLVED ticket.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Classification" } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
@@ -465,6 +494,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Sla" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/settings/follow-up:
     get:
       operationId: getFollowUp
@@ -480,6 +510,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FollowUp" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/calendar:
     get:
       operationId: getCalendar
@@ -576,12 +607,13 @@ paths:
     put:
       operationId: updateTemplate
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewTemplate" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewTemplate" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteTemplate
       summary: Admin only.
@@ -611,7 +643,7 @@ paths:
     put:
       operationId: updateAnnouncement
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewAnnouncement" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewAnnouncement" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Announcement" } } } }
         "400": { $ref: "#/components/responses/Problem" }
@@ -668,12 +700,13 @@ paths:
     put:
       operationId: updateService
       summary: Admin only. A service is never deleted, because tickets refer to it; active=false takes it out of the catalogue.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewService" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewService" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Service" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/articles:
     get:
       operationId: listArticles
@@ -697,12 +730,13 @@ paths:
     put:
       operationId: updateArticle
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewArticle" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewArticle" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Article" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteArticle
       summary: Admin only.
@@ -796,7 +830,7 @@ paths:
   /api/audit:
     get:
       operationId: listAudit
-      summary: Successful changes made through admin-only operations, newest first, 50 per page. Admin only.
+      summary: Successful changes made through admin-only operations and exports of the ticket list, newest first, 50 per page. Admin only.
       parameters: [{ name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
@@ -822,15 +856,10 @@ components:
   requestBodies:
     Entity:
       required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [nameFr, nameAr, nameEn]
-            properties:
-              nameFr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
-              nameAr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
-              nameEn: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+      content: { application/json: { schema: { $ref: "#/components/schemas/NewEntity" } } }
+    EditedEntity:
+      required: true
+      content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewEntity" }, { $ref: "#/components/schemas/EditedVersion" }] } } }
   responses:
     Problem:
       description: Error
@@ -840,6 +869,22 @@ components:
     Status: { type: string, enum: [NEW, IN_PROGRESS, WAITING, RESOLVED, CLOSED] }
     Priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
     Category: { type: string, enum: [ACCOUNT, NETWORK, HARDWARE, SOFTWARE, WEBSITE, OTHER] }
+    NewEntity:
+      type: object
+      required: [nameFr, nameAr, nameEn]
+      properties:
+        nameFr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+        nameAr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+        nameEn: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+    Version: { type: integer, description: "Starts at 1 and goes up with every change." }
+    EditedVersion:
+      type: object
+      required: [version]
+      properties: { version: { type: integer, description: "The one the administrator was looking at. If it is no longer current: 409." } }
+    EntityToEdit:
+      allOf:
+        - { $ref: "#/components/schemas/Entity" }
+        - { type: object, required: [version], properties: { version: { $ref: "#/components/schemas/Version" } } }
     Entity:
       type: object
       required: [id, nameFr, nameAr, nameEn]
@@ -877,6 +922,17 @@ components:
         email: { type: [string, "null"] }
         role: { $ref: "#/components/schemas/Role" }
         entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
+    ManagedUser:
+      type: object
+      required: [id, name, email, role, entity, active, openTickets]
+      properties:
+        id: { type: string, format: uuid, description: The Keycloak subject. }
+        name: { type: string }
+        email: { type: [string, "null"] }
+        role: { oneOf: [{ $ref: "#/components/schemas/Role" }, { type: "null" }], description: "Null for someone who may not use the app: their last token had no role, or their access is closed." }
+        entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
+        active: { type: boolean, description: False after an administrator closed the access. }
+        openTickets: { type: integer, description: "Assigned to them and NEW, IN_PROGRESS or WAITING." }
     Ticket:
       type: object
       required: [number, version, entity, service, category, priority, status, subject, requester, assignee, createdAt, updatedAt, dueAt, overdue, resolvedAt, widerProblem, journey, neededOn, neededBeforeDue]
@@ -920,6 +976,7 @@ components:
       type: object
       required: [category, priority, subject, description]
       properties:
+        requestId: { type: [string, "null"], format: uuid, description: "Optional. A random id for this request. Sent again for the same requester, it opens nothing and returns the first ticket as it is now, whatever the rest says." }
         category: { $ref: "#/components/schemas/Category" }
         priority: { $ref: "#/components/schemas/Priority" }
         serviceId: { type: [string, "null"], format: uuid, description: "Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count." }
@@ -938,7 +995,7 @@ components:
               description: Statuses the caller may move this ticket to now.
               items: { $ref: "#/components/schemas/Status" }
             messages: { type: array, description: Oldest first. Internal notes are left out for requesters., items: { $ref: "#/components/schemas/Message" } }
-            history: { type: array, description: Oldest first. LINKED and UNLINKED are left out for requesters., items: { $ref: "#/components/schemas/HistoryEntry" } }
+            history: { type: array, description: "Oldest first. LINKED, UNLINKED and INTERNAL_FILE_DELETED are left out for requesters.", items: { $ref: "#/components/schemas/HistoryEntry" } }
             attachments: { type: array, description: Oldest first. Internal ones are left out for requesters., items: { $ref: "#/components/schemas/Attachment" } }
             rating: { oneOf: [{ $ref: "#/components/schemas/Rating" }, { type: "null" }] }
             mainTicket: { oneOf: [{ $ref: "#/components/schemas/LinkedTicket" }, { type: "null" }], description: The ticket this one is linked to. Always null for requesters. }
@@ -992,8 +1049,8 @@ components:
       properties:
         id: { type: integer, format: int64, description: Counts from 1 within this answer. }
         actor: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: "Null for what happened by itself: REMINDED, CLOSING, and the STATUS of an automatic closing." }
-        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON, REMINDED, CLOSING] }
-        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON." }
+        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON, FILE_DELETED, INTERNAL_FILE_DELETED, REMINDED, CLOSING] }
+        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON, or the name of the deleted file." }
         to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON, or the last day to reopen the ticket for CLOSING." }
         at: { type: string, format: date-time }
     ExpectedVersion: { type: [integer, "null"], description: "The version the caller was looking at. If given and no longer current: 409." }
@@ -1030,18 +1087,20 @@ components:
         createdAt: { type: string, format: date-time }
     Sla:
       type: object
-      required: [URGENT, HIGH, NORMAL, LOW]
+      required: [URGENT, HIGH, NORMAL, LOW, version]
       properties:
         URGENT: { type: integer, minimum: 1, maximum: 2000 }
         HIGH: { type: integer, minimum: 1, maximum: 2000 }
         NORMAL: { type: integer, minimum: 1, maximum: 2000 }
         LOW: { type: integer, minimum: 1, maximum: 2000 }
+        version: { type: integer, description: "Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current." }
     FollowUp:
       type: object
-      required: [remindAfterDays, closeAfterDays]
+      required: [remindAfterDays, closeAfterDays, version]
       properties:
         remindAfterDays: { type: [integer, "null"], minimum: 1, maximum: 30, description: "The requester of a WAITING ticket gets a REMINDER, once for each wait. Null, as at first: never." }
         closeAfterDays: { type: [integer, "null"], minimum: 3, maximum: 60, description: "A RESOLVED ticket is closed, never without CLOSING_SOON two working days before, and not while a message of the requester is the last word. Null, as at first: never." }
+        version: { type: integer, description: "Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current." }
     Calendar:
       type: object
       required: [version, schedule, periods, daysOff]
@@ -1177,11 +1236,12 @@ components:
         body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
     Template:
       type: object
-      required: [id, title, body]
+      required: [id, title, body, version]
       properties:
         id: { type: string, format: uuid }
         title: { type: string, minLength: 1, maxLength: 100, description: Not blank. }
         body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+        version: { $ref: "#/components/schemas/Version" }
     NewAnnouncement:
       type: object
       required: [level, textFr, textAr, textEn, startsAt, endsAt]
@@ -1192,10 +1252,10 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
-        mainNumber: { type: [integer, "null"], format: int64, description: "The ticket it is about. Open and not linked to another (409), unless it was there before. Null or left out: none." }
+        mainNumber: { type: [integer, "null"], format: int64, description: "The ticket it is about. Open and not linked to another (400), unless it was there before. Null or left out: none." }
     Announcement:
       type: object
-      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, mainNumber]
+      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, mainNumber, version]
       properties:
         id: { type: string, format: uuid }
         level: { type: string, enum: [INFO, WARNING, OUTAGE] }
@@ -1205,6 +1265,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
         mainNumber: { type: [integer, "null"], format: int64, description: The ticket it is about. Always null for requesters. }
+        version: { $ref: "#/components/schemas/Version" }
     ShownAnnouncement:
       allOf:
         - $ref: "#/components/schemas/Announcement"
@@ -1243,7 +1304,7 @@ components:
         active: { type: boolean }
     Service:
       type: object
-      required: [id, nameFr, nameAr, nameEn, descriptionFr, descriptionAr, descriptionEn, hintFr, hintAr, hintEn, category, priority, icon, position, active]
+      required: [id, nameFr, nameAr, nameEn, descriptionFr, descriptionAr, descriptionEn, hintFr, hintAr, hintEn, category, priority, icon, position, active, version]
       properties:
         id: { type: string, format: uuid }
         nameFr: { type: string, minLength: 1, maxLength: 100, description: Not blank. }
@@ -1260,6 +1321,7 @@ components:
         icon: { $ref: "#/components/schemas/ServiceIcon" }
         position: { type: integer, minimum: 0, maximum: 1000, description: Lowest first. }
         active: { type: boolean }
+        version: { $ref: "#/components/schemas/Version" }
     NewArticle:
       type: object
       required: [category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published]
@@ -1274,7 +1336,7 @@ components:
         published: { type: boolean }
     Article:
       type: object
-      required: [id, category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published]
+      required: [id, category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published, version]
       properties:
         id: { type: string, format: uuid }
         category: { $ref: "#/components/schemas/Category" }
@@ -1285,6 +1347,7 @@ components:
         bodyAr: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
         bodyEn: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
         published: { type: boolean }
+        version: { $ref: "#/components/schemas/Version" }
     Language: { type: string, enum: [fr, ar, en] }
     NewArticleProposal:
       type: object

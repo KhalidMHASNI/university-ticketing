@@ -15,6 +15,7 @@ const { api, page, forms } = vi.hoisted(() => ({
 vi.mock("@/lib/api", () => ({
   api,
   getMe: async () => ({ ok: true, data: page.me }),
+  getRole: async () => (page.me as User).role,
   getTicket: async () => ({ ok: true, data: page.ticket }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
@@ -112,6 +113,7 @@ async function messageForms(me: User) {
   for (const { html, action } of written) {
     const data = new FormData();
     data.set("body", "x");
+    api.mockResolvedValue({ ok: true, data: { messages: [] } });
     await action(emptyForm, data);
     results.push({ html, sent: api.mock.lastCall });
   }
@@ -125,12 +127,12 @@ test("what an agent is told about a message is what happens to it", async () => 
   const [reply, note, ...others] = await messageForms(agent);
   expect(others).toEqual([]);
 
-  expect(reply!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "x", internal: false } }]);
+  expect(reply!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: null, body: "x", internal: false } }]);
   for (const words of replyWords) expect(reply!.html).toContain(words);
   for (const words of noteWords) expect(reply!.html).not.toContain(words);
   expect(reply!.html).not.toContain("internal-note");
 
-  expect(note!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "x", internal: true } }]);
+  expect(note!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: null, body: "x", internal: true } }]);
   for (const words of noteWords) expect(note!.html).toContain(words);
   for (const words of replyWords) expect(note!.html).not.toContain(words);
   expect(note!.html).toContain("internal-note");
@@ -138,7 +140,7 @@ test("what an agent is told about a message is what happens to it", async () => 
 
 test("a requester gets the reply form only", async () => {
   const written = await messageForms({ ...agent, role: "REQUESTER" });
-  expect(written.map(({ sent }) => sent![1]!.body)).toEqual([{ body: "x", internal: false }]);
+  expect(written.map(({ sent }) => sent![1]!.body)).toEqual([{ requestId: null, body: "x", internal: false }]);
 });
 
 test("a reply can wait for the answer or resolve, in one step, where that makes sense", async () => {
@@ -179,16 +181,20 @@ test("a ticket that an agent typed for a caller says so, to everybody", async ()
 const point = { textFr: "La salle", textAr: "القاعة", textEn: "The room" };
 
 test("an agent asks for the points of the service, and the ticket waits", async () => {
-  const [ask] = (await render(agent, "NEW", [], { servicePoints: [point], version: 3 })).filter(({ html }) => html.includes('name="points"'));
+  const [ask] = (await render(agent, "NEW", [], { servicePoints: [point], version: 3 })).filter(({ html }) => html.includes('name="point La salle"'));
   expect(ask!.html).toContain("The room");
   const data = new FormData();
   expect(await ask!.action(emptyForm, data)).toMatchObject({ errors: { points: { text: "none" } } });
   expect(api).not.toHaveBeenCalled();
-  data.append("points", "La salle");
+  data.set("point La salle", "on");
+  data.set("requestId", "one");
   data.set("version", "3");
-  await ask!.action(emptyForm, data);
-  expect(api.mock.lastCall).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "", status: "WAITING", points: ["La salle"], version: 3 } }]);
-  for (const status of ["RESOLVED", "CLOSED"] as const) expect(await renderPage(agent, status, [], { servicePoints: [point] })).not.toContain('name="points"');
+  api.mockResolvedValue({ ok: false, failure: "unavailable" });
+  expect((await ask!.action(emptyForm, data)).values).toMatchObject({ "point La salle": "on", requestId: "one" });
+  api.mockResolvedValue({ ok: true, data: { status: "WAITING", messages: [{ body: "", internal: false, points: [point] }] } });
+  expect(await ask!.action(emptyForm, data)).toMatchObject({ done: true });
+  expect(api.mock.lastCall).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: "one", body: "", internal: false, points: ["La salle"], status: "WAITING", version: 3 } }]);
+  for (const status of ["RESOLVED", "CLOSED"] as const) expect(await renderPage(agent, status, [], { servicePoints: [point] })).not.toContain('name="point La salle"');
 });
 
 test("an automatic closing is announced with its last day", async () => {

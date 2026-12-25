@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, FormDetails, OneFormAtATime, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, FormDetails, OneFormAtATime, RequestId, SelectField, SubmitButton, TextField } from "@/components/form";
 import { AskedPoints, MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
@@ -12,6 +12,7 @@ import { LinkedTickets } from "@/components/ticket/linked-tickets";
 import { PointsField } from "@/components/ticket/points-field";
 import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
+import { TicketNews } from "@/components/ticket/ticket-news";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { api, getMe, getTicket, type Person, type Template } from "@/lib/api";
+import { api, getMe, getRole, getTicket, type Person, type Template } from "@/lib/api";
 import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
@@ -30,6 +31,7 @@ import { formatDay, formatNumber, formatRelative, isolate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { daysFromNow, neededDays } from "@/lib/needed";
 import { openedFrom, ticketHref, ticketsHref } from "@/lib/ticket-query";
+import { ticketState } from "@/lib/ticket-state";
 import { addNote, askForPoints, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
@@ -50,18 +52,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TicketPage(props: Props) {
-  const [me, result] = await Promise.all([getMe(), loadTicket(props)]);
+  const isRequester = (await getRole()) === "REQUESTER";
+  const [me, result, ...lists] = await Promise.all([
+    getMe(),
+    loadTicket(props),
+    isRequester ? null : api<Person[]>("/api/agents"),
+    isRequester ? null : api<Template[]>("/api/templates"),
+  ]);
   if (!me.ok) return <FailureMessage failure={me.failure} />;
   if (!result.ok) return <FailureMessage failure={result.failure} />;
 
   const ticket = result.data;
-  const isRequester = me.data.role === "REQUESTER";
   const isClosed = ticket.status === "CLOSED";
   const canRate = me.data.id === ticket.requester.id && (isClosed || ticket.status === "RESOLVED");
-  const [agents, templates] =
-    isRequester || isClosed
-      ? [null, null]
-      : await Promise.all([api<Person[]>("/api/agents"), api<Template[]>("/api/templates")]);
+  const [agents, templates] = isClosed ? [null, null] : lists;
   const t = await getTranslations();
   const locale = await getLocale();
   const searchParams = await props.searchParams;
@@ -142,6 +146,8 @@ export default async function TicketPage(props: Props) {
           {t("linked.widerText")}
         </Notice>
       )}
+
+      {!isClosed && <TicketNews number={ticket.number} seen={ticketState(ticket)} />}
 
       {!isRequester && ticket.neededBeforeDue && ticket.neededOn && (
         <Notice tone="warning" className="mb-6" title={t("needed.tooSoon", { when: daysFromNow(ticket.neededOn, locale), due: formatRelative(ticket.dueAt, locale) })}>
@@ -370,6 +376,7 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={rateTicket.bind(null, ticket.number)}
               done={t("rating.saved")}
+              draft="rating"
               active={canRate}
               className="panel mt-6 p-5"
             >
@@ -387,9 +394,11 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={sendReply.bind(null, ticket.number)}
               done={t("ticket.replySent")}
+              draft="reply"
               active={!isClosed}
               className="panel mt-6 p-5"
             >
+              <RequestId value={crypto.randomUUID()} />
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg">{t("ticket.reply")}</h3>
                 {templates?.ok && templates.data.length > 0 && <ReplyTemplates templates={templates.data} />}
@@ -423,7 +432,8 @@ export default async function TicketPage(props: Props) {
           </div>
           {/* Not for requesters: the API gives them no points */}
           {ticket.servicePoints.length > 0 && (
-            <ActionForm action={askForPoints.bind(null, ticket.number)} done={t("ask.sent")} active={isOpen} className="panel mt-5 p-5">
+            <ActionForm action={askForPoints.bind(null, ticket.number)} done={t("ask.sent")} draft="ask" active={isOpen} className="panel mt-5 p-5">
+              <RequestId value={crypto.randomUUID()} />
               {version}
               <FormDetails summary={t("ask.title")} className="text-accent">
                 <div className="mt-3 grid gap-4">
@@ -449,9 +459,11 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={addNote.bind(null, ticket.number)}
               done={t("ticket.noteSaved")}
+              draft="note"
               active={!isClosed}
               className="internal-note mt-5"
             >
+              <RequestId value={crypto.randomUUID()} />
               {/* Closed at first: writing a note is a choice, and the reply form is not next to a twin */}
               <FormDetails summary={t("ticket.addNote")} className="text-note">
                 <div className="mt-2">

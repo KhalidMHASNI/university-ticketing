@@ -80,7 +80,8 @@
       "tell": "Le ticket doit donner votre nom complet, votre service et un poste où vous joindre.",
       "receive": "Un agent du pôle vérifie votre identité, puis vous remet un mot de passe provisoire."
     },
-    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas."
+    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas.",
+    "signInFirst": "Connectez-vous pour continuer. Si vous étiez déjà connecté, votre session a pris fin. Vous arriverez ensuite sur la page demandée."
   },
   "nav": {
     "label": "Navigation principale",
@@ -242,7 +243,9 @@
       "NORMAL": "je peux travailler, mais moins bien",
       "HIGH": "je ne peux plus faire une partie de mon travail",
       "URGENT": "tout un service ou un examen est bloqué"
-    }
+    },
+    "alreadyOpened": "Une première version de ce texte a déjà ouvert le ticket n° {number}. Pour la compléter, répondez dans ce ticket. Pour ouvrir quand même un second ticket, envoyez à nouveau.",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : si le ticket a déjà été enregistré, il ne sera pas ouvert deux fois."
   },
   "ticket": {
     "title": "Ticket n° {number}",
@@ -279,7 +282,13 @@
     "backToList": "Retour à la liste",
     "closedForRequester": "Ce ticket est clos et n’accepte plus de message. Si le problème revient, ouvrez un nouveau ticket en rappelant ce numéro.",
     "question": "{name} attend votre réponse",
-    "answer": "Répondre maintenant"
+    "answer": "Répondre maintenant",
+    "newMessages": "{count, plural, one {Un nouveau message.} other {{n} nouveaux messages.}}",
+    "changed": "Ce ticket vient de changer.",
+    "showNews": "Afficher",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : le même texte ne sera pas enregistré deux fois.",
+    "alreadySent": "Une première version de ce texte a déjà été enregistrée : elle est dans les échanges ci-dessus. Pour envoyer aussi celle-ci, envoyez à nouveau.",
+    "alreadySentOnly": "Votre réponse avait déjà été envoyée, mais le statut du ticket n’a pas été changé. Changez-le à part."
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",
@@ -323,7 +332,9 @@
     "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}.",
     "STATUS_BY_ITSELF": "Le statut est passé automatiquement de « {from} » à « {to} ».",
     "REMINDED": "Le demandeur a été relancé automatiquement.",
-    "CLOSING": "Fermeture automatique annoncée, après le {to}."
+    "CLOSING": "Fermeture automatique annoncée, après le {to}.",
+    "FILE_DELETED": "{actor} a supprimé le fichier « {from} ».",
+    "INTERNAL_FILE_DELETED": "{actor} a supprimé le fichier interne « {from} »."
   },
   "entities": {
     "title": "Entités",
@@ -359,7 +370,15 @@
     "show": "Personnes affichées",
     "all": "Tous",
     "waiting": "{count, plural, one {{n} personne ne peut pas encore ouvrir de ticket. Choisissez son entité.} other {{n} personnes ne peuvent pas encore ouvrir de ticket. Choisissez leur entité.}}",
-    "count": "{count, plural, =0 {Personne ne correspond à cette recherche.} one {{n} personne} other {{n} personnes}}"
+    "count": "{count, plural, =0 {Personne ne correspond à cette recherche.} one {{n} personne} other {{n} personnes}}",
+    "access": "Accès",
+    "noAccess": "Sans accès",
+    "openTickets": "{count, plural, one {{n} ticket ouvert assigné} other {{n} tickets ouverts assignés}}",
+    "closeAccess": "Fermer l’accès",
+    "giveAccess": "Rendre l’accès",
+    "accessOf": "de {name}",
+    "accessClosed": "Accès fermé.",
+    "accessGiven": "Accès rendu. Le rôle s’affichera à sa prochaine connexion."
   },
   "admin": {
     "languages": {
@@ -371,7 +390,8 @@
     "previewEmpty": "Le texte s’affichera ici tel qu’il sera lu.",
     "delete": "Supprimer",
     "save": "Enregistrer",
-    "deleteForGood": "Supprimer définitivement"
+    "deleteForGood": "Supprimer définitivement",
+    "conflict": "Quelqu’un d’autre a modifié cet élément entre-temps : rien n’a été enregistré. Votre saisie est toujours là. Ouvrez cette page dans un autre onglet pour lire l’autre version. Si vous enregistrez à nouveau, la vôtre la remplacera."
   },
   "templates": {
     "title": "Réponses types",
@@ -490,9 +510,9 @@
   },
   "audit": {
     "title": "Journal d’audit",
-    "intro": "Modifications faites par les administrateurs, de la plus récente à la plus ancienne. Heures du Maroc.",
-    "none": "Aucune modification pour le moment",
-    "noneText": "Chaque ajout, modification ou suppression dans l’administration apparaîtra ici.",
+    "intro": "Modifications faites par les administrateurs et exports de la liste des tickets, du plus récent au plus ancien. Heures du Maroc.",
+    "none": "Rien dans le journal pour le moment",
+    "noneText": "Chaque ajout, modification ou suppression dans l’administration et chaque export apparaîtront ici.",
     "raw": "Détail technique",
     "entry": "Entrée",
     "request": "Requête",
@@ -522,14 +542,17 @@
       "entityDeleted": "{actor} a supprimé une entité.",
       "proposalRefused": "{actor} a écarté une proposition d’article.",
       "missedSettled": "{actor} a retiré une recherche sans résultat de la liste.",
-      "ticketsMoved": "{actor} a confié des tickets à une autre personne."
+      "ticketsMoved": "{actor} a confié des tickets à une autre personne.",
+      "accessChanged": "{actor} a fermé ou rendu un accès.",
+      "ticketsExported": "{actor} a exporté une liste de tickets."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
       "userAttached": "{actor} a modifié le rattachement de {name}.",
       "templateChanged": "{actor} a modifié la réponse type « {name} ».",
       "articleChanged": "{actor} a modifié l’article d’aide « {name} ».",
-      "serviceChanged": "{actor} a modifié le service « {name} »."
+      "serviceChanged": "{actor} a modifié le service « {name} ».",
+      "accessChanged": "{actor} a fermé ou rendu l’accès de {name}."
     }
   },
   "help": {
@@ -567,7 +590,10 @@
       "conflict": "Le ticket a changé entre-temps et votre action n’a pas été appliquée. La page montre maintenant son état actuel.",
       "busy": "Trop de demandes à la fois. Rien n’a été enregistré : attendez une minute, puis réessayez.",
       "unavailable": "Le service n’a pas répondu. Avant de recommencer, vérifiez dans un autre onglet que l’action n’a pas déjà été enregistrée."
-    }
+    },
+    "restored": "Le texte que vous n’aviez pas encore envoyé est de retour.",
+    "discard": "L’effacer",
+    "signIn": "Se connecter dans un nouvel onglet"
   },
   "ticketList": {
     "statusAndPriority": "Statut et priorité",
@@ -637,7 +663,8 @@
         "title": "Rien n’attend votre réponse",
         "text": "Quand un agent a besoin de vous, le ticket apparaît ici."
       }
-    }
+    },
+    "skip": "Aller aux tickets"
   },
   "board": {
     "description": "Glissez une carte vers son prochain statut ou utilisez son menu. Les échéances les plus proches sont en haut, ainsi que les derniers tickets résolus et clos.",

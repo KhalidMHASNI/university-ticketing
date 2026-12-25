@@ -28,10 +28,14 @@ class TemplateRepository {
     }
 
     Optional<Template> update(UUID id, Template template) {
-        return jdbc.sql("UPDATE template SET title = :title, body = :body WHERE id = :id RETURNING *")
+        return jdbc.sql("""
+                        UPDATE template SET title = :title, body = :body, version = :version WHERE id = :id
+                        RETURNING *
+                        """)
                 .param("id", id)
                 .param("title", template.title())
                 .param("body", template.body())
+                .param("version", template.version())
                 .query(Template.class)
                 .optional();
     }

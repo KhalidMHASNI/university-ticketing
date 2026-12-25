@@ -48,7 +48,7 @@ class ArticleRepository {
     Optional<Article> update(UUID id, Article article) {
         return write("""
                 UPDATE article SET category = :category, title_fr = :titleFr, title_ar = :titleAr, title_en = :titleEn,
-                    body_fr = :bodyFr, body_ar = :bodyAr, body_en = :bodyEn, published = :published
+                    body_fr = :bodyFr, body_ar = :bodyAr, body_en = :bodyEn, published = :published, version = :version
                 WHERE id = :id
                 RETURNING *
                 """, id, article);
@@ -65,6 +65,7 @@ class ArticleRepository {
                 .param("bodyAr", article.bodyAr())
                 .param("bodyEn", article.bodyEn())
                 .param("published", article.published())
+                .param("version", article.version())
                 .query(Article.class)
                 .optional();
     }

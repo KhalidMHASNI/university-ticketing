@@ -116,7 +116,7 @@ class ArticleProposalTest extends ApiTest {
         assertThat(counted.get("notHelpful").asInt()).isEqualTo(1);
         assertThat(counted.propertyNames()).containsExactlyInAnyOrder("articleId", "helpful", "notHelpful");
 
-        put("/api/articles/" + article, admin(), ARTICLE.replace("true", "false")).expectStatus().isOk();
+        put("/api/articles/" + article, admin(), withVersion(ARTICLE.replace("true", "false"), 1)).expectStatus().isOk();
         expectProblem(put(path, requester, "{\"helpful\": true}"), NOT_FOUND);
         call(DELETE, "/api/articles/" + article, admin(), null).expectStatus().isNoContent();
     }

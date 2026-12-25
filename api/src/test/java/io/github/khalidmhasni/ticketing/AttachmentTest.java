@@ -249,7 +249,19 @@ class AttachmentTest extends ApiTest {
         delete(ticket, second, admin()).expectStatus().isNoContent();
 
         expectProblem(get(files(ticket) + "/" + first, requester), NOT_FOUND);
-        assertThat(json(get(path(ticket), requester)).get("attachments")).isEmpty();
+        var seen = json(get(path(ticket), requester));
+        assertThat(seen.get("attachments")).isEmpty();
+        assertThat(seen.get("history").valueStream().map(entry -> entry.get("type").asString() + " " + entry.get("from").asString()))
+                .endsWith("FILE_DELETED a.txt", "FILE_DELETED a.txt");
+    }
+
+    @Test
+    void staffSeeWhoDeletedAnInternalFile() {
+        var id = json(uploadInternal(ticket, agent)).get("attachments").get(0).get("id").asString();
+        delete(ticket, id, agent).expectStatus().isNoContent();
+
+        assertThat(json(get(path(ticket), agent)).get("history").valueStream().map(entry -> entry.get("type").asString()))
+                .endsWith("INTERNAL_FILE_DELETED");
     }
 
     @Test
@@ -348,8 +360,9 @@ class AttachmentTest extends ApiTest {
         assertThat(time(second, "at")).isAfter(time(first, "at"));
         assertThat(json(get(path(ticket), agent)).get("rating")).isEqualTo(second);
 
+        // It stays their ticket when they change entity
         attach(requesterId, requester, newEntity());
-        expectProblem(rate(requester, "{\"score\": 1}"), NOT_FOUND);
+        rate(requester, "{\"score\": 1}").expectStatus().isOk();
     }
 
     private static final String NEW_TICKET = """

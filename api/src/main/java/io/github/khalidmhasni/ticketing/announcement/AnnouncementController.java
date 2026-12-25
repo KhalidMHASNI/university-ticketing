@@ -85,7 +85,7 @@ class AnnouncementController {
 
     private void rejectOtherThanMain(UUID id, Announcement announcement) {
         if (announcement.mainNumber() != null && !announcements.canBeAbout(id, announcement.mainNumber())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The main ticket must be open and not linked to another");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The main ticket must be open and not linked to another");
         }
     }
 

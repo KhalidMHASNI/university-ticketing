@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
-import { signOutEverywhere } from "@/app/actions";
+import { SignOutForm } from "@/components/drafts";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -52,12 +52,12 @@ export function UserMenu({ user, theme }: { user?: User; theme: Theme }) {
           <LanguageSwitcher />
         </div>
       </div>
-      <form action={signOutEverywhere} className="mt-1.5">
+      <SignOutForm className="mt-1.5">
         <button className="menu-item">
           <Icon name="signOut" />
           {t("nav.signOut")}
         </button>
-      </form>
+      </SignOutForm>
     </Menu>
   );
 }

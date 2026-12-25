@@ -20,7 +20,8 @@ public record Caller(UUID id, Role role, UUID entityId) {
         return role != Role.REQUESTER;
     }
 
+    /** The entity keeps its tickets when someone leaves it. Whoever opened one still has to answer the questions about it. */
     boolean canSee(Ticket ticket) {
-        return isStaff() || ticket.entity().id().equals(entityId);
+        return isStaff() || ticket.entity().id().equals(entityId) || ticket.requester().id().equals(id);
     }
 }

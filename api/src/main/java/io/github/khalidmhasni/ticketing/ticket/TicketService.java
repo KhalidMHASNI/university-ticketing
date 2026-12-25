@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -16,6 +17,7 @@ import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
+import io.github.khalidmhasni.ticketing.email.EmailRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
 import io.github.khalidmhasni.ticketing.service.Point;
@@ -29,6 +31,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketRepository.Refusal;
 import io.github.khalidmhasni.ticketing.ticket.WorkloadController.Move;
+import io.github.khalidmhasni.ticketing.user.Person;
 import io.github.khalidmhasni.ticketing.user.Requester;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
@@ -43,20 +46,19 @@ public class TicketService {
     private final NotificationRepository notifications;
     private final AttachmentRepository attachments;
     private final ServiceRepository services;
+    private final EmailRepository emails;
 
     TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications,
-            AttachmentRepository attachments, ServiceRepository services) {
+            AttachmentRepository attachments, ServiceRepository services, EmailRepository emails) {
         this.tickets = tickets;
         this.users = users;
         this.notifications = notifications;
         this.attachments = attachments;
         this.services = services;
+        this.emails = emails;
     }
 
     TicketPage list(Caller caller, TicketFilter filter, int page) {
-        if (!caller.isStaff() && caller.entityId() == null) {
-            return new TicketPage(List.of(), page, 0, 0);
-        }
         var total = tickets.count(caller, filter);
         return new TicketPage(tickets.findPage(caller, filter, PAGE_SIZE, (long) page * PAGE_SIZE),
                 page, (int) Math.ceilDiv(total, PAGE_SIZE), total);
@@ -80,9 +82,7 @@ public class TicketService {
     @Transactional
     TicketDetail createFor(Caller caller, UUID requesterId, NewTicket ticket) {
         findRequester(requesterId);
-        var created = create(caller, requesterId, ticket);
-        notifications.add(Notification.Type.OPENED_FOR_YOU, created.ticket().number(), caller.id());
-        return created;
+        return create(caller, requesterId, ticket);
     }
 
     /**
@@ -106,8 +106,8 @@ public class TicketService {
         var main = tickets.find(mainNumber).orElseThrow();
         var service = main.service() == null || !services.isActive(main.service().id()) ? null : main.service().id();
         var subject = text.lines().findFirst().orElseThrow();
-        var number = add(caller, caller.id(), new NewTicket(service, main.category(), Priority.NORMAL,
-                subject.length() <= 150 ? subject : subject.substring(0, 149) + "…", text, null));
+        var number = add(caller, caller.id(), new NewTicket(null, service, main.category(), Priority.NORMAL,
+                subject.length() <= 150 ? subject : subject.substring(0, 149) + "…", text, null)).orElseThrow(TicketService::notAttached);
         tickets.setAnnouncement(number, announcementId);
         tickets.link(mainNumber, caller.id(), number);
         return get(caller, number);
@@ -123,18 +123,31 @@ public class TicketService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
         rejectImpossibleDay(ticket.neededOn());
-        var number = add(caller, requesterId, ticket);
+        var opened = add(caller, requesterId, ticket);
+        if (opened.isEmpty()) {
+            return get(caller, tickets.findOpened(requesterId, ticket.requestId()).orElseThrow(TicketService::notAttached));
+        }
+        var number = opened.get();
         notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
+        if (!requesterId.equals(caller.id())) {
+            notifications.add(Notification.Type.OPENED_FOR_YOU, number, caller.id());
+        }
         return get(caller, number);
     }
 
-    private long add(Caller caller, UUID requesterId, NewTicket ticket) {
+    /** Empty if the requester has no entity, or if this request already opened one. */
+    private Optional<Long> add(Caller caller, UUID requesterId, NewTicket ticket) {
         tickets.keepCalendar();
-        var number = tickets.create(requesterId, ticket).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet"));
-        tickets.updateDueDate(number);
-        tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
-        return number;
+        var opened = tickets.create(requesterId, ticket);
+        opened.ifPresent(number -> {
+            tickets.updateDueDate(number);
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
+        });
+        return opened;
+    }
+
+    private static ResponseStatusException notAttached() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet");
     }
 
     @Transactional
@@ -154,6 +167,10 @@ public class TicketService {
         }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
+        // Before the other checks: the first one raised the version, and may have resolved the ticket.
+        if (tickets.isWritten(number, caller.id(), message.requestId())) {
+            return get(caller, number);
+        }
         rejectIfOutdated(ticket, message.version());
         rejectIfClosed(ticket);
         if (message.status() != null && ticket.status() == Status.RESOLVED) {
@@ -261,14 +278,7 @@ public class TicketService {
         rejectIfClosed(ticket);
         var current = ticket.assignee();
         if (!Objects.equals(assigneeId, current == null ? null : current.id())) {
-            var assignee = assigneeId == null ? null : users.findAgents().stream()
-                    .filter(agent -> agent.id().equals(assigneeId))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown agent"));
-            tickets.setAssignee(number, assigneeId);
-            tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
-                    current == null ? null : current.name(), assignee == null ? null : assignee.name());
-            notifications.add(Notification.Type.ASSIGNED, number, caller.id());
+            assign(caller, ticket, findAgent(assigneeId));
         }
         return get(caller, number);
     }
@@ -276,15 +286,33 @@ public class TicketService {
     /** Hands tickets over from one person, or nobody, to another. Returns how many moved. */
     @Transactional
     int move(Caller caller, Move move) {
-        if (Objects.equals(move.from(), move.to())
-                || move.to() != null && users.findAgents().stream().noneMatch(agent -> agent.id().equals(move.to()))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not an agent, or the same person");
+        // Somebody whose access is closed, or who has no role, is no agent
+        findAgent(move.to());
+        if (Objects.equals(move.from(), move.to())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The tickets are theirs already");
         }
         var numbers = move.numbers().toArray(Long[]::new);
         tickets.lock(numbers);
         var moved = tickets.move(move.from(), move.to(), caller.id(), numbers);
         moved.forEach(number -> notifications.add(Notification.Type.ASSIGNED, number, caller.id()));
         return moved.size();
+    }
+
+    /** Null for null: nobody. */
+    private Person findAgent(UUID id) {
+        return id == null ? null : users.findAgents().stream()
+                .filter(agent -> agent.id().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown agent"));
+    }
+
+    private void assign(Caller caller, Ticket ticket, Person assignee) {
+        var number = ticket.number();
+        var current = ticket.assignee();
+        tickets.setAssignee(number, assignee == null ? null : assignee.id());
+        tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE,
+                current == null ? null : current.name(), assignee == null ? null : assignee.name());
+        notifications.add(Notification.Type.ASSIGNED, number, caller.id());
     }
 
     @Transactional
@@ -302,7 +330,10 @@ public class TicketService {
                     ticket.category().name(), change.category().name());
         }
         if (newPriority) {
-            tickets.updateDueDate(number);
+            // Once it is resolved, the statistics compare that moment with the date that applied then.
+            if (ticket.status() != Status.RESOLVED) {
+                tickets.updateDueDate(number);
+            }
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.PRIORITY,
                     ticket.priority().name(), change.priority().name());
         }
@@ -356,6 +387,15 @@ public class TicketService {
         tickets.touch(number);
     }
 
+    /** The file is gone, but who deleted it stays in the history: for requesters only if they could see the file. */
+    public void addDeletedFile(Caller caller, long number, String fileName, boolean internal) {
+        tickets.addHistory(number, caller.id(),
+                internal ? HistoryEntry.Type.INTERNAL_FILE_DELETED : HistoryEntry.Type.FILE_DELETED, fileName, null);
+        if (!internal) {
+            tickets.touch(number);
+        }
+    }
+
     private void changeStatus(Caller caller, Ticket ticket, Status status, Long... followers) {
         var numbers = Stream.concat(Stream.of(ticket.number()), Stream.of(followers)).toArray(Long[]::new);
         tickets.addWaitingTime(numbers).forEach(tickets::updateDueDate);
@@ -366,6 +406,9 @@ public class TicketService {
             tickets.unlink(ticket.number(), caller.id());
         }
         tickets.setStatus(status, caller.id(), numbers);
+        if (status == Status.WAITING || status == Status.RESOLVED) {
+            emails.addAbout(status.name(), caller.id(), numbers);
+        }
     }
 
     private static boolean isFollowed(Caller caller, Status status) {

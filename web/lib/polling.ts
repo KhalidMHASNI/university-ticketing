@@ -8,8 +8,15 @@ export function delay(failures: number, random = Math.random()): number {
   return MINUTE * 2 ** Math.min(failures, 4) * (0.9 + random * 0.2);
 }
 
-/** Asks again and again while somebody is there to see it, until it answers false. Returns the way to stop it. */
-export function poll(ask: () => Promise<boolean>): () => void {
+/** From a route of this site. The status of a refusal is the cause of the error. */
+export async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { signal: AbortSignal.timeout(15_000) });
+  if (!response.ok) throw new Error(String(response.status), { cause: response.status });
+  return response.json();
+}
+
+/** Asks again and again while somebody is there to see it. Returns the way to stop it. */
+export function poll(ask: () => Promise<void>): () => void {
   const end = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -25,10 +32,12 @@ export function poll(ask: () => Promise<boolean>): () => void {
     if (Date.now() - seenAt > IDLE) return;
     asking = true;
     try {
-      if (!(await ask())) end.abort();
+      await ask();
       failures = 0;
-    } catch {
+    } catch (error) {
       failures++;
+      // Signed out, or no longer theirs to see: nothing more to ask for
+      if ([401, 404].includes((error as Error).cause as number)) end.abort();
     }
     asking = false;
     dueAt = Date.now() + delay(failures);

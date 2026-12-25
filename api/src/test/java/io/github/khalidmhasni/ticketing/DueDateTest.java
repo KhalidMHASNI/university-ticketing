@@ -156,7 +156,7 @@ class DueDateTest extends ApiTest {
         var existing = create("URGENT");
         try {
             var changed = DEFAULT_SLA.replace(" 4,", " 2,").replace("24", "2000");
-            put("/api/settings/sla", admin(), changed).expectStatus().isOk().expectBody().json(changed);
+            put("/api/settings/sla", admin(), withVersion(changed, slaVersion())).expectStatus().isOk().expectBody().json(changed);
             get("/api/settings/sla", agent).expectStatus().isOk().expectBody().json(changed);
 
             assertThat(reload(existing).get("dueAt")).isEqualTo(existing.get("dueAt"));
@@ -166,12 +166,16 @@ class DueDateTest extends ApiTest {
             assertThat(time(urgent, "dueAt")).isEqualTo(time(created, "createdAt").plusHours(2));
 
             for (var hours : List.of("0", "2001", "null", "\"soon\"")) {
-                expectProblem(put("/api/settings/sla", admin(), DEFAULT_SLA.replace("24", hours)), BAD_REQUEST);
+                expectProblem(put("/api/settings/sla", admin(), withVersion(DEFAULT_SLA.replace("24", hours), slaVersion())), BAD_REQUEST);
             }
             get("/api/settings/sla", agent).expectBody().json(changed);
         } finally {
-            put("/api/settings/sla", admin(), DEFAULT_SLA).expectStatus().isOk();
+            put("/api/settings/sla", admin(), withVersion(DEFAULT_SLA, slaVersion())).expectStatus().isOk();
         }
+    }
+
+    private int slaVersion() {
+        return json(get("/api/settings/sla", agent)).get("version").asInt();
     }
 
     /** One ticket waited 10 hours before it was reopened and 3 hours after; another one is waiting now. */

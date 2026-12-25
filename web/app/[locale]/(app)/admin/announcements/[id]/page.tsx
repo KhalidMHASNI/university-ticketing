@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { AnnouncementPreview, PeriodPreview } from "@/components/admin/previews";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, SelectField, SubmitButton, TextField, VersionField } from "@/components/form";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { routing } from "@/i18n/routing";
@@ -50,8 +50,10 @@ export default async function AnnouncementPage({ params }: Props) {
       <ActionForm
         action={saveAnnouncement.bind(null, announcement?.id ?? null)}
         done={t("announcements.saved")}
+        draft="announcement"
         className="grid max-w-6xl gap-6"
       >
+        {announcement && <VersionField version={announcement.version} />}
         <Panel title={t("announcements.period")} description={t("announcements.periodHint")}>
           <div className="grid items-end gap-5 sm:grid-cols-3">
             <TextField name="startsAt" type="datetime-local" dir="ltr" label={t("announcements.startsAt")} value={startsAt} />

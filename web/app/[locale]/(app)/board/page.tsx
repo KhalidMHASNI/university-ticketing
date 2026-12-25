@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { api, type Entity, getMe, type Person, type Service, type Status, type TicketPage } from "@/lib/api";
+import { api, type Entity, getMe, getRole, type Person, type Service, type Status, type TicketPage } from "@/lib/api";
 import { statusValues } from "@/lib/api-schema";
 import type { Column } from "@/lib/board";
 import { forRequester, parseTicketQuery, type TicketQuery, ticketsApiPath, ticketsHref } from "@/lib/ticket-query";
@@ -16,29 +16,32 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("board") };
 }
 
+/** Of the 20 that the API gives: each card costs time on a slow PC, and the list of the column has them all. */
+const CARDS = 15;
+
 /** Open tickets by due date. For the others it has passed, and what matters is what was done last. */
 const isDone = (status: Status) => status === "RESOLVED" || status === "CLOSED";
 
 export default async function BoardPage({ searchParams }: PageProps<"/[locale]/board">) {
   const parsed = parseTicketQuery(await searchParams);
   if (!parsed) notFound();
-  const me = await getMe();
-  if (!me.ok) return <FailureMessage failure={me.failure} />;
   // The API would answer with the tickets of their entity, but none of the moves
-  if (me.data.role === "REQUESTER") notFound();
+  if ((await getRole()) === "REQUESTER") notFound();
 
   // The columns are the status, each with its first page in a set order
   const query: TicketQuery = { ...forRequester(parsed, false), status: undefined, sort: undefined, page: 1 };
-  const [entities, agents, services, ...pages] = await Promise.all([
+  const [me, entities, agents, services, ...pages] = await Promise.all([
+    getMe(),
     api<Entity[]>("/api/entities"),
     api<Person[]>("/api/agents"),
     api<Service[]>("/api/services"),
     ...statusValues.map((status) => api<TicketPage>(ticketsApiPath({ ...query, status, sort: isDone(status) ? undefined : "DUE" }))),
   ]);
+  if (!me.ok) return <FailureMessage failure={me.failure} />;
   const columns: Column[] = [];
   for (const [index, page] of pages.entries()) {
     if (!page.ok) return <FailureMessage failure={page.failure} />;
-    columns.push({ status: statusValues[index]!, cards: page.data.items, total: page.data.totalItems });
+    columns.push({ status: statusValues[index]!, cards: page.data.items.slice(0, CARDS), total: page.data.totalItems });
   }
 
   const t = await getTranslations();

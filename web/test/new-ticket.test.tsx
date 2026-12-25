@@ -20,7 +20,7 @@ vi.mock("next-intl/server", () => ({
 const id = (last: number) => `10000000-0000-4000-8000-00000000000${last}`;
 const service = (last: number, changes: Partial<Service>): Service => ({
   id: id(last), nameFr: "f", nameAr: "a", nameEn: `Service ${last}`, descriptionFr: "f", descriptionAr: "a", descriptionEn: `About ${last}`,
-  hintFr: "f", hintAr: "a", hintEn: "First point\r\n\nSecond point", category: "OTHER", priority: "LOW", icon: "OTHER", position: last, active: true,
+  hintFr: "f", hintAr: "a", hintEn: "First point\r\n\nSecond point", category: "OTHER", priority: "LOW", icon: "OTHER", position: last, active: true, version: 1,
   ...changes,
 });
 const services = [service(1, { category: "NETWORK", priority: "HIGH", icon: "NETWORK" }), service(2, {})];
@@ -53,6 +53,8 @@ test("a new ticket starts with the services, each one an address", async () => {
 test("the chosen service brings its points, category and priority", async () => {
   const { html, ...fields } = await render({ service: id(1) });
   expect(fields).toEqual({ hasForm: true, serviceId: id(1), category: "NETWORK", priority: "HIGH", asksCategory: false });
+  // In the page itself, for browsers without JavaScript
+  expect(html).toMatch(/<input type="hidden" name="requestId" value="[0-9a-f-]{36}"/);
   for (const meaning of Object.values(messages.newTicket.priorities)) expect(html).toContain(meaning);
   // An empty line is not a point
   expect([...html.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, point]) => point)).toEqual(["First point", "Second point"]);
@@ -91,7 +93,7 @@ function answer(answers: Record<string, unknown>) {
 test("an agent first says whose ticket it is", async () => {
   answer({ "/api/services": services, "/api/requesters?q=a+%26+b": [caller] });
   const first = await render({ category: "NETWORK" });
-  expect(api).not.toHaveBeenCalled();
+  expect(api.mock.calls).toEqual([["/api/services"]]);
   expect(first.html).toContain('name="name"');
   expect(first.html).not.toContain(messages.forCaller.nobody);
   const { html, hasForm } = await render({ name: " a & b ", category: "NETWORK" });

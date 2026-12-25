@@ -80,7 +80,8 @@
       "tell": "The ticket has to give your full name, your department and an extension where you can be reached.",
       "receive": "An agent of the unit checks who you are, then gives you a temporary password."
     },
-    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it."
+    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it.",
+    "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for."
   },
   "nav": {
     "label": "Main navigation",
@@ -242,7 +243,9 @@
       "NORMAL": "I can work, but not as well",
       "HIGH": "I can no longer do part of my work",
       "URGENT": "a whole department or an exam is blocked"
-    }
+    },
+    "alreadyOpened": "An earlier version of this text already opened ticket no. {number}. To add to it, reply in that ticket. To open a second ticket anyway, send again.",
+    "sendAgain": "The service did not answer. Send again: if the ticket was already saved, it will not be opened twice."
   },
   "ticket": {
     "title": "Ticket no. {number}",
@@ -279,7 +282,13 @@
     "backToList": "Back to the list",
     "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
     "question": "{name} is waiting for your answer",
-    "answer": "Answer now"
+    "answer": "Answer now",
+    "newMessages": "{count, plural, one {One new message.} other {{n} new messages.}}",
+    "changed": "This ticket has just changed.",
+    "showNews": "Show",
+    "sendAgain": "The service did not answer. Send again: the same text will not be saved twice.",
+    "alreadySent": "An earlier version of this text was already saved: it is in the conversation above. To send this one too, send again.",
+    "alreadySentOnly": "Your reply had already been sent, but the status of the ticket was not changed. Change it separately."
   },
   "moves": {
     "NEW": "Move back to new",
@@ -323,7 +332,9 @@
     "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}.",
     "STATUS_BY_ITSELF": "The status changed automatically from “{from}” to “{to}”.",
     "REMINDED": "The requester was reminded automatically.",
-    "CLOSING": "Automatic closing announced, after {to}."
+    "CLOSING": "Automatic closing announced, after {to}.",
+    "FILE_DELETED": "{actor} deleted the file “{from}”.",
+    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”."
   },
   "entities": {
     "title": "Entities",
@@ -359,7 +370,15 @@
     "show": "People shown",
     "all": "All",
     "waiting": "{count, plural, one {{n} person cannot open tickets yet. Choose their entity.} other {{n} people cannot open tickets yet. Choose their entity.}}",
-    "count": "{count, plural, =0 {Nobody matches this search.} one {{n} person} other {{n} people}}"
+    "count": "{count, plural, =0 {Nobody matches this search.} one {{n} person} other {{n} people}}",
+    "access": "Access",
+    "noAccess": "No access",
+    "openTickets": "{count, plural, one {{n} open ticket assigned} other {{n} open tickets assigned}}",
+    "closeAccess": "Close access",
+    "giveAccess": "Give access back",
+    "accessOf": "of {name}",
+    "accessClosed": "Access closed.",
+    "accessGiven": "Access given back. The role is shown again after the next sign-in."
   },
   "admin": {
     "languages": {
@@ -371,7 +390,8 @@
     "previewEmpty": "The text will appear here as people will read it.",
     "delete": "Delete",
     "save": "Save",
-    "deleteForGood": "Delete for good"
+    "deleteForGood": "Delete for good",
+    "conflict": "Somebody else changed this in the meantime: nothing was saved. What you typed is still here. Open this page in another tab to read the other version. If you save again, yours will replace it."
   },
   "templates": {
     "title": "Ready-made replies",
@@ -490,9 +510,9 @@
   },
   "audit": {
     "title": "Audit log",
-    "intro": "Changes made by administrators, newest first. Moroccan time.",
-    "none": "No changes yet",
-    "noneText": "Everything added, changed or deleted in the administration will appear here.",
+    "intro": "Changes made by administrators and exports of the ticket list, newest first. Moroccan time.",
+    "none": "Nothing in the log yet",
+    "noneText": "Every addition, change or deletion in the administration and every export will appear here.",
     "raw": "Technical detail",
     "entry": "Entry",
     "request": "Request",
@@ -522,14 +542,17 @@
       "followUpChanged": "{actor} changed the reminders and automatic closing.",
       "proposalRefused": "{actor} dismissed a proposed article.",
       "missedSettled": "{actor} removed a search that found nothing from the list.",
-      "ticketsMoved": "{actor} handed tickets over to somebody else."
+      "ticketsMoved": "{actor} handed tickets over to somebody else.",
+      "accessChanged": "{actor} closed somebody’s access or gave it back.",
+      "ticketsExported": "{actor} exported a list of tickets."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
       "userAttached": "{actor} changed which entity {name} belongs to.",
       "templateChanged": "{actor} changed the ready-made reply “{name}”.",
       "articleChanged": "{actor} changed the help article “{name}”.",
-      "serviceChanged": "{actor} changed the service “{name}”."
+      "serviceChanged": "{actor} changed the service “{name}”.",
+      "accessChanged": "{actor} closed the access of {name} or gave it back."
     }
   },
   "help": {
@@ -567,7 +590,10 @@
       "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
       "busy": "Too many requests at once. Nothing was saved: wait a minute, then try again.",
       "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
-    }
+    },
+    "restored": "The text that you had not sent yet is back.",
+    "discard": "Discard it",
+    "signIn": "Sign in in a new tab"
   },
   "ticketList": {
     "statusAndPriority": "Status and priority",
@@ -637,7 +663,8 @@
         "title": "Nothing is waiting for you",
         "text": "When an agent needs something from you, the ticket appears here."
       }
-    }
+    },
+    "skip": "Skip to the tickets"
   },
   "board": {
     "description": "Drag a card to its next status, or use its menu. Tickets due soonest come first, and the latest resolved and closed ones.",

@@ -30,7 +30,8 @@ public record TicketDetail(@JsonUnwrapped Ticket ticket, String description, Lis
     public record HistoryEntry(long id, Person actor, Type type, String from, String to, OffsetDateTime at) {
 
         public enum Type {
-            CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON, REMINDED, CLOSING
+            CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON,
+            FILE_DELETED, INTERNAL_FILE_DELETED, REMINDED, CLOSING
         }
     }
 }

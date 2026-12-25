@@ -11,10 +11,10 @@ const { api, redirect } = vi.hoisted(() => ({ api: vi.fn(), redirect: vi.fn() })
 vi.mock("@/lib/api", () => ({ api }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslations: async () => (key: string) => key }));
-vi.mock("@/i18n/navigation", () => ({ redirect, Link: ({ href, children }: { href: string; children: string }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ redirect, usePathname: () => "/home", Link: ({ href, children }: { href: string; children: string }) => <a href={href}>{children}</a> }));
 
 const id = "10000000-0000-4000-8000-000000000001";
-const outage = { id, level: "OUTAGE", textFr: "f", textAr: "a", textEn: "e", startsAt: "", endsAt: null, mainNumber: null, canReport: false, ticketNumber: null } as const;
+const outage = { id, level: "OUTAGE", textFr: "f", textAr: "a", textEn: "e", startsAt: "", endsAt: null, mainNumber: null, version: 1, canReport: false, ticketNumber: null } as const;
 const show = (fields: Partial<Announcement>) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages}>

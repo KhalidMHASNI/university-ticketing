@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ServicePreview } from "@/components/admin/previews";
 import { ServiceIconField } from "@/components/admin/service-icon-field";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, SelectField, SubmitButton, TextField, VersionField } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -41,7 +41,8 @@ export default async function ServicePage({ params }: Props) {
           service && <Badge tone={service.active ? "success" : "neutral"}>{t(service.active ? "services.on" : "services.off")}</Badge>
         }
       />
-      <ActionForm action={saveService.bind(null, service?.id ?? null)} done={t("services.saved")} className="grid gap-6">
+      <ActionForm action={saveService.bind(null, service?.id ?? null)} done={t("services.saved")} draft="service" className="grid gap-6">
+        {service && <VersionField version={service.version} />}
         <Panel>
           <div className="grid gap-5">
             <ServiceIconField value={service?.icon ?? "OTHER"} />

@@ -36,12 +36,9 @@ class FollowUpRepository {
              WHERE ticket_number = ticket.number AND NOT internal AND created_at > ticket.resolved_at
              ORDER BY id DESC LIMIT 1) IS NOT FALSE""";
 
-    /** For the requester, unless they have moved to another entity and no longer see the ticket. */
     private static final String NOTIFY = """
             INSERT INTO notification (recipient_id, ticket_number, type)
-            SELECT u.id, changed.number, '%s'
-            FROM changed JOIN app_user u ON u.id = changed.requester_id
-                AND (u.role <> 'REQUESTER' OR u.entity_id = changed.entity_id)""";
+            SELECT requester_id, number, '%s' FROM changed""";
 
     private final JdbcClient jdbc;
 
@@ -50,15 +47,16 @@ class FollowUpRepository {
     }
 
     FollowUp find() {
-        return jdbc.sql("SELECT remind_after_days, close_after_days FROM follow_up").query(FollowUp.class).single();
+        return jdbc.sql("SELECT remind_after_days, close_after_days, version FROM follow_up").query(FollowUp.class).single();
     }
 
     /** Without automatic closing, what was announced no longer holds, also if it is switched on again later. */
     @Transactional
     void save(FollowUp followUp) {
-        jdbc.sql("UPDATE follow_up SET remind_after_days = :remind, close_after_days = :close")
+        jdbc.sql("UPDATE follow_up SET remind_after_days = :remind, close_after_days = :close, version = :version")
                 .param("remind", followUp.remindAfterDays(), Types.INTEGER)
                 .param("close", followUp.closeAfterDays(), Types.INTEGER)
+                .param("version", followUp.version(), Types.INTEGER)
                 .update();
         if (followUp.closeAfterDays() == null) {
             jdbc.sql("""
@@ -78,7 +76,7 @@ class FollowUpRepository {
                                 WHERE status = 'WAITING' AND reminded_for IS DISTINCT FROM waiting_since AND """
                         + WORKING_DAYS_SINCE.formatted("waiting_since") + """
                                 FOR UPDATE SKIP LOCKED))
-                            RETURNING number, requester_id, entity_id
+                            RETURNING number, requester_id
                         ),
                         history AS (
                             INSERT INTO ticket_history (ticket_number, type, at)
@@ -100,7 +98,7 @@ class FollowUpRepository {
                                 WHERE status = 'RESOLVED' AND closes_on IS NULL AND """
                         + NOTHING_TO_READ + " AND " + WORKING_DAYS_SINCE.formatted("resolved_at") + """
                                 FOR UPDATE SKIP LOCKED))
-                            RETURNING number, requester_id, entity_id, closes_on
+                            RETURNING number, requester_id, closes_on
                         ),
                         history AS (
                             INSERT INTO ticket_history (ticket_number, type, new_value, at)

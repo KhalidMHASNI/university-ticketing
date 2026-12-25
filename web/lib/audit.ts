@@ -8,6 +8,7 @@ const routes = {
   "PUT /api/entities/{id}": "entityChanged",
   "DELETE /api/entities/{id}": "entityDeleted",
   "PUT /api/users/{id}/entity": "userAttached",
+  "PUT /api/users/{id}/active": "accessChanged",
   "POST /api/templates": "templateAdded",
   "PUT /api/templates/{id}": "templateChanged",
   "DELETE /api/templates/{id}": "templateDeleted",
@@ -27,11 +28,14 @@ const routes = {
   "PUT /api/calendar/days-off": "daysOffChanged",
   "PUT /api/settings/sla": "slaChanged",
   "PUT /api/settings/follow-up": "followUpChanged",
+  "GET /api/tickets/export": "ticketsExported",
 } as const;
 
 /** What an entry of the log says, and the id of what it is about. Null for a route this version does not know. */
 export function describeAudit({ method, path }: Pick<AuditEntry, "method" | "path">) {
-  const id = UUID.exec(path)?.[0];
-  const route = `${method} ${path.replace(UUID, "{id}")}`;
+  // The filters of an export follow a question mark
+  const [resource = ""] = path.split("?");
+  const id = UUID.exec(resource)?.[0];
+  const route = `${method} ${resource.replace(UUID, "{id}")}`;
   return route in routes ? { sentence: routes[route as keyof typeof routes], id } : null;
 }

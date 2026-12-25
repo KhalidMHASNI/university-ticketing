@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SlaFields } from "@/components/admin/sla-fields";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, SubmitButton, TextField, VersionField } from "@/components/form";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -45,12 +45,14 @@ export default async function SlaPage() {
         </Notice>
         <Panel>
           <ActionForm action={saveSla} done={t("saved")}>
+            <VersionField version={sla.data.version} />
             <SlaFields sla={sla.data} schedule={schedule} />
             <SubmitButton>{t("save")}</SubmitButton>
           </ActionForm>
         </Panel>
         <Panel title={auto("title")} description={auto("intro")}>
           <ActionForm action={saveFollowUp} done={auto("saved")} className="grid gap-5">
+            <VersionField version={followUp.data.version} />
             {(["remindAfterDays", "closeAfterDays"] as const).map((name) => (
               <TextField key={name} name={name} type="number" dir="ltr" required={false} label={auto(name)} hint={auto(`${name}Hint`)} value={followUp.data[name]?.toString()} />
             ))}

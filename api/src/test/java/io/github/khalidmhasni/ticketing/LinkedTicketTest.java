@@ -185,8 +185,8 @@ class LinkedTicketTest extends ApiTest {
         var linked = create(other);
         link(main, linked).expectStatus().isOk();
         for (var wrong : List.of(linked, 0L)) {
-            expectProblem(post("/api/announcements", admin(), announcement(wrong, "2026-01-01T00:00:00Z")), CONFLICT);
-            expectProblem(put("/api/announcements/" + announcement, admin(), announcement(wrong, "2026-01-01T00:00:00Z")), CONFLICT);
+            expectProblem(post("/api/announcements", admin(), announcement(wrong, "2026-01-01T00:00:00Z")), BAD_REQUEST);
+            expectProblem(edit(announcement, announcement(wrong, "2026-01-01T00:00:00Z")), BAD_REQUEST);
         }
         var stranger = KEYCLOAK.token(UUID.randomUUID(), "Demandeur C", "requester");
         assertThat(shown(announcement, stranger).get("canReport").asBoolean()).isFalse();
@@ -196,17 +196,23 @@ class LinkedTicketTest extends ApiTest {
         assertThat(shown(announcement, requester).get("canReport").asBoolean()).isFalse();
         expectProblem(report(announcement, requester), CONFLICT);
         // Its text can still be changed
-        put("/api/announcements/" + announcement, admin(), announcement(main, "2026-01-01T00:00:00Z")).expectStatus().isOk();
+        edit(announcement, announcement(main, "2026-01-01T00:00:00Z")).expectStatus().isOk();
         force(main, "NEW");
-        put("/api/announcements/" + announcement, admin(), announcement(main, "2099-01-01T00:00:00Z")).expectStatus().isOk();
+        edit(announcement, announcement(main, "2099-01-01T00:00:00Z")).expectStatus().isOk();
         expectProblem(report(announcement, requester), NOT_FOUND);
-        put("/api/announcements/" + announcement, admin(), announcement(null, "2026-01-01T00:00:00Z")).expectStatus().isOk();
+        edit(announcement, announcement(null, "2026-01-01T00:00:00Z")).expectStatus().isOk();
         expectProblem(report(announcement, requester), NOT_FOUND);
         assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isZero();
     }
 
     private String announce(long main) {
         return json(post("/api/announcements", admin(), announcement(main, "2026-01-01T00:00:00Z"))).get("id").asString();
+    }
+
+    private ResponseSpec edit(String id, String announcement) {
+        var version = json(get("/api/announcements?all=true", admin())).valueStream()
+                .filter(one -> one.get("id").asString().equals(id)).findFirst().orElseThrow().get("version").asInt();
+        return put("/api/announcements/" + id, admin(), withVersion(announcement, version));
     }
 
     private static String announcement(Long main, String startsAt) {
@@ -344,6 +350,22 @@ class LinkedTicketTest extends ApiTest {
 
         whileHolding(() -> jdbc.sql("SELECT number FROM ticket WHERE number = ? FOR UPDATE").param(low)
                 .query(Long.class).single(), "transactionid", request, main);
+    }
+
+    /**
+     * PostgreSQL holds the main ticket like this for whoever changes a linked one twice, as a reply to a waiting ticket
+     * does. If the two had to wait for each other, one of them would fail.
+     */
+    @Test
+    void mainTicketIsResolvedWhileSomethingHappensOnALinkedOne() {
+        var main = create(other);
+        link(main, create(requester)).expectStatus().isOk();
+        move(main, agent, "IN_PROGRESS");
+
+        transaction.executeWithoutResult(held -> {
+            jdbc.sql("SELECT number FROM ticket WHERE number = ? FOR KEY SHARE").param(main).query(Long.class).single();
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () -> move(main, agent, "RESOLVED"));
+        });
     }
 
     /** An administrator who changes the calendar holds it and then needs the tickets. */

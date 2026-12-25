@@ -47,6 +47,7 @@ Later additions
 - After signing out, a copied session cookie works until its access token expires, 5 minutes at most
 - Uploaded files are not scanned for viruses
 - The average time to resolve is in clock time, the due dates are in working time
+- Reminders to requesters and notices before automatic closing appear in the app only, not by email
 - Not tried: Firefox, Safari, a real phone, a screen reader
 
 ## Kept for later stages
@@ -72,6 +73,7 @@ Later additions
 |---|---|
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | api |
 | `OIDC_ISSUER_URI` = `http://localhost:8081/realms/ticketing` | api |
+| `SPRING_MAIL_HOST`, `APP_EMAIL_FROM`, `APP_EMAIL_APP_URL`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`: optional, for emails | api |
 | `API_URL`, `AUTH_URL`, `AUTH_SECRET`, `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET`, `AUTH_KEYCLOAK_ISSUER` | web |
 
 Secrets have no default in the code. The README lists what goes into `.env`.

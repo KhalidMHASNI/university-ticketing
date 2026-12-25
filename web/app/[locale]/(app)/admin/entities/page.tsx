@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, FormDetails, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, FormDetails, SubmitButton, TextField, VersionField } from "@/components/form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { routing } from "@/i18n/routing";
 import { adminApi } from "@/lib/admin";
-import type { Entity } from "@/lib/api";
+import type { EntityToEdit } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
 import { deleteEntity, saveEntity } from "../actions";
@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EntitiesPage() {
-  const entities = await adminApi<Entity[]>("/api/entities");
+  const entities = await adminApi<EntityToEdit[]>("/api/entities");
   if (!entities.ok) return <FailureMessage failure={entities.failure} />;
 
   const t = await getTranslations("entities");
@@ -78,10 +78,11 @@ export default async function EntitiesPage() {
   );
 }
 
-function EntityFields({ entity }: { entity?: Entity }) {
+function EntityFields({ entity }: { entity?: EntityToEdit }) {
   const t = useTranslations("entities");
   return (
     <div className="mb-3 grid items-end gap-3 md:grid-cols-3">
+      {entity && <VersionField version={entity.version} />}
       <TextField name="nameFr" label={t("nameFr")} value={entity?.nameFr} lang="fr" />
       <TextField name="nameAr" label={t("nameAr")} value={entity?.nameAr} lang="ar" />
       <TextField name="nameEn" label={t("nameEn")} value={entity?.nameEn} lang="en" />

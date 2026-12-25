@@ -41,7 +41,7 @@ class EntityTest extends ApiTest {
         var id = jdbc.sql("SELECT id FROM entity WHERE name_en = 'Institution Z'").query(UUID.class).single();
 
         var renamed = INSTITUTION.replace("Institution Z", "Institution Y");
-        put("/api/entities/" + id, admin(), renamed).expectStatus().isOk()
+        put("/api/entities/" + id, admin(), withVersion(renamed, 1)).expectStatus().isOk()
                 .expectBody().json(renamed).jsonPath("$.id").isEqualTo(id.toString());
     }
 
@@ -99,7 +99,7 @@ class EntityTest extends ApiTest {
         get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
         assertThat(setup().get("unattached").asInt()).isEqualTo(before + 1);
 
-        put("/api/entities/" + newEntity(), admin(), INSTITUTION.replace("Institution Z", "Institution X"))
+        put("/api/entities/" + newEntity(), admin(), withVersion(INSTITUTION.replace("Institution Z", "Institution X"), 1))
                 .expectStatus().isOk();
         jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity LIMIT 1) WHERE id = ?").param(user).update();
 

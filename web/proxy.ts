@@ -4,6 +4,7 @@ import { handlers } from "./auth";
 import { routing } from "./i18n/routing";
 import { contentSecurityPolicy } from "./lib/csp";
 import { env } from "./lib/env";
+import { ASKED } from "./lib/return";
 import { isExpired, readTokens } from "./lib/tokens";
 
 const localize = createMiddleware(routing);
@@ -13,6 +14,7 @@ export default async function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(btoa(crypto.randomUUID()));
   // Next takes the nonce for its scripts from here
   request.headers.set("content-security-policy", policy);
+  request.headers.set(ASKED, request.nextUrl.pathname + request.nextUrl.search);
   const response = await withFreshTokens(request);
   // What is set here replaces what a route says, and a download has a stricter policy of its own
   if (!download.test(request.nextUrl.pathname)) response.headers.set("content-security-policy", policy);
@@ -41,4 +43,4 @@ async function withFreshTokens(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-export const config = { matcher: "/((?!api/|healthz$|_next/|icon\\.svg$).*)" };
+export const config = { matcher: "/((?!api/|healthz$|readyz$|_next/|icon\\.svg$).*)" };

@@ -15,7 +15,7 @@ import io.github.khalidmhasni.ticketing.ticket.Priority;
 
 /**
  * Something the pôle de digitalisation can be asked for. The hint says what to write in the ticket; category and
- * priority are only suggested. The id is ignored in requests.
+ * priority are only suggested. The id is ignored in requests, and so is the version of a new one.
  */
 record Service(
         UUID id,
@@ -32,7 +32,8 @@ record Service(
         @NotNull Priority priority,
         @NotNull ServiceSummary.Icon icon,
         @NotNull @Min(0) @Max(1000) Integer position,
-        @NotNull Boolean active) {
+        @NotNull Boolean active,
+        Integer version) {
 
     /** One for each line of the hint. Empty if the languages do not have as many lines, as could be saved in the past. */
     List<Point> points() {

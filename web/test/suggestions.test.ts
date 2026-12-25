@@ -7,7 +7,7 @@ import { GET } from "@/app/[locale]/(app)/tickets/new/suggestions/route";
 const api = vi.hoisted(() => vi.fn<(path: string) => Promise<unknown>>());
 vi.mock("@/lib/api", () => ({ api }));
 
-const article = (id: string, titleFr: string, published = true): Article => ({ id, category: "OTHER", titleFr, titleAr: `${id} ar`, titleEn: `${id} en`, bodyFr: "f", bodyAr: "a", bodyEn: "e", published });
+const article = (id: string, titleFr: string, published = true): Article => ({ id, category: "OTHER", titleFr, titleAr: `${id} ar`, titleEn: `${id} en`, bodyFr: "f", bodyAr: "a", bodyEn: "e", published, version: 1 });
 
 test("articles are found by the telling words of the subject, the best fit first", async () => {
   const data = [article("library", "Horaires de la bibliothèque"), article("printer", "L’imprimante de la bibliothèque"), article("draft", "Imprimante", false), article("vpn", "Le VPN")];

@@ -26,7 +26,7 @@ const { api, user } = vi.hoisted(() => ({
   api: vi.fn<(path: string, init?: unknown) => Promise<unknown>>(),
   user: { role: "ADMIN" as Role },
 }));
-vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }) }));
+vi.mock("@/lib/api", () => ({ api, getMe: async () => ({ ok: true, data: { id: "u", name: "Imane", email: null, entity: null, role: user.role } }), getRole: async () => user.role }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
@@ -89,6 +89,7 @@ const article: Article = {
   bodyAr: "ar",
   bodyEn: "<img src=x onerror=alert(1)>\n\n- <b>one</b>",
   published: true,
+  version: 1,
 };
 const draft = { ...article, id: id.replace("1", "2"), titleEn: "Unfinished", published: false };
 
@@ -187,4 +188,19 @@ test("the audit log names what still exists and keeps the request as it was", as
   expect(text).toContain("Karim made another change.");
   expect(text).toContain(`PUT ${path}`);
   expect(text).toContain("PATCH /api/later");
+});
+
+test("somebody without access is shown with the tickets they still have, and nobody can shut themselves out", async () => {
+  user.role = "ADMIN";
+  const person = { id, name: "Agent B", email: null, role: null, entity: null, active: false, openTickets: 3 };
+  api.mockImplementation(async (asked) => ({
+    ok: true,
+    data: asked === "/api/users" ? [person, { ...person, id: "u", name: "Imane", role: "ADMIN", active: true, openTickets: 0 }] : [],
+  }));
+  const text = show(await UsersPage());
+  expect(text).toContain("No access");
+  expect(text).toContain("3 open tickets assigned");
+  expect(text).toContain(`/admin/workload/${id}`);
+  expect(text).toContain("Give access back");
+  expect(text).not.toContain("Close access");
 });

@@ -21,6 +21,9 @@ export interface FormState {
   values: Record<string, string | undefined>;
 }
 
+/** Before the French text of a point, in the name of its box: each has its own, so that a draft keeps all of them. */
+export const POINT = "point ";
+
 export const emptyForm: FormState = { attempt: 0, errors: {}, values: {} };
 
 /** For ids and choices that the pages never send: somebody changed the request. */
