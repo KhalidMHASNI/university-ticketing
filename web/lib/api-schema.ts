@@ -769,6 +769,12 @@ export interface components {
             resolvedAt: string | null;
             /** @description Linked to a main ticket, or a main ticket itself. This is all that requesters learn about it. */
             widerProblem: boolean;
+            /** @description The statuses the ticket has had, oldest first. The first is NEW, the last is the present one. */
+            journey: {
+                status: components["schemas"]["Status"];
+                /** Format: date-time */
+                at: string;
+            }[];
         };
         TicketPage: {
             items: components["schemas"]["Ticket"][];
@@ -994,7 +1000,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
              * @enum {string}
              */
             type: "NEW_TICKET" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";

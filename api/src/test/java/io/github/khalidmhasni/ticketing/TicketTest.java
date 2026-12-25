@@ -106,6 +106,15 @@ class TicketTest extends ApiTest {
                 "Amina STATUS RESOLVED IN_PROGRESS",
                 "Karim STATUS IN_PROGRESS RESOLVED",
                 "Karim STATUS RESOLVED CLOSED");
+
+        var journey = ticket.get("journey");
+        assertThat(journey.valueStream().map(step -> step.get("status").asString())).containsExactly(
+                "NEW", "IN_PROGRESS", "WAITING", "IN_PROGRESS", "RESOLVED", "IN_PROGRESS", "RESOLVED", "CLOSED");
+        assertThat(journey.valueStream().map(step -> step.get("at"))).containsExactlyElementsOf(
+                ticket.get("history").valueStream().filter(entry -> !entry.get("type").asString().equals("ASSIGNEE"))
+                        .map(entry -> entry.get("at")).toList());
+        assertThat(json(get("/api/tickets", requester)).get("items").valueStream()
+                .filter(item -> item.get("number").asLong() == number).findFirst().orElseThrow().get("journey")).isEqualTo(journey);
     }
 
     @ParameterizedTest

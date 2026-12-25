@@ -77,7 +77,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     history: [],
     attachments: [],
     rating: null,
-    widerProblem: false,
+    widerProblem: false, journey: [],
     mainTicket: null,
     linkedTickets: [],
     ...change,

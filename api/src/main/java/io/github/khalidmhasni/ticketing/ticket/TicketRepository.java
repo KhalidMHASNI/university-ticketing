@@ -2,10 +2,13 @@ package io.github.khalidmhasni.ticketing.ticket;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -40,7 +43,11 @@ class TicketRepository {
                    t.assignee_id, assignee.name AS assignee_name,
                    t.service_id, service.name_fr AS service_name_fr, service.name_ar AS service_name_ar,
                    service.name_en AS service_name_en, service.icon AS service_icon,
-                   t.main_number IS NOT NULL OR EXISTS (SELECT FROM ticket WHERE main_number = t.number) AS wider_problem
+                   t.main_number IS NOT NULL OR EXISTS (SELECT FROM ticket WHERE main_number = t.number) AS wider_problem,
+                   ARRAY(SELECT new_value FROM ticket_history
+                         WHERE ticket_number = t.number AND type IN ('CREATED', 'STATUS') ORDER BY id) AS journey_statuses,
+                   ARRAY(SELECT at FROM ticket_history
+                         WHERE ticket_number = t.number AND type IN ('CREATED', 'STATUS') ORDER BY id) AS journey_times
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
@@ -382,7 +389,15 @@ class TicketRepository {
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
                 toTime(row, "created_at"), toTime(row, "updated_at"),
                 toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"),
-                row.getBoolean("wider_problem"));
+                row.getBoolean("wider_problem"), toJourney(row));
+    }
+
+    private static List<Ticket.Step> toJourney(ResultSet row) throws SQLException {
+        var statuses = (String[]) row.getArray("journey_statuses").getArray();
+        var times = (Timestamp[]) row.getArray("journey_times").getArray();
+        return IntStream.range(0, statuses.length)
+                .mapToObj(i -> new Ticket.Step(Status.valueOf(statuses[i]), times[i].toInstant().atOffset(ZoneOffset.UTC)))
+                .toList();
     }
 
     private static Entity toEntity(ResultSet row) throws SQLException {
