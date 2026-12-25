@@ -58,6 +58,7 @@
     "intro": "Open a ticket, talk to the agent handling it and follow it until it is resolved.",
     "signIn": "Sign in",
     "failed": "Sign-in did not complete. Try again; if it keeps failing, contact the digitalisation unit.",
+    "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for.",
     "who": "Who it is for",
     "whoText": "Staff of the institutions and central services.",
     "account": "Which account to use",

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
 import type { components } from "./api-schema";
 import { env } from "./env";
+import { ASKED, askedPage } from "./return";
 import { readTokens } from "./tokens";
 
 type Schemas = components["schemas"];
@@ -59,11 +60,13 @@ export interface Write {
 
 /** Calls the API as the signed-in user. Without a session, a page sends the user to the sign-in page. */
 export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
-  const tokens = await readTokens(await headers());
+  const received = await headers();
+  const tokens = await readTokens(received);
   if (!tokens) {
     // A redirect would throw away what the user typed
     if (init) return { ok: false, failure: "unauthorized" };
-    return redirect({ href: "/", locale: await getLocale() });
+    const next = askedPage(received.get(ASKED));
+    return redirect({ href: { pathname: "/", query: next && { next } }, locale: await getLocale() });
   }
 
   // Without the query, which holds what the user searched for

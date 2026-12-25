@@ -43,6 +43,8 @@ test("without a session the API is not called and the user goes to the sign-in p
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   await expect(api("/api/me")).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/ar;/) });
+  request.headers = new Headers({ "x-asked": "/ar/tickets/7?missing=1" });
+  await expect(api("/api/me")).rejects.toMatchObject({ digest: expect.stringContaining(";/ar?next=%2Ftickets%2F7%3Fmissing%3D1;") });
   // What the user typed must survive, so a write says it instead of leaving the page
   expect(await api("/api/tickets", { method: "POST", body: {} })).toEqual({ ok: false, failure: "unauthorized" });
   expect(fetch).not.toHaveBeenCalled();

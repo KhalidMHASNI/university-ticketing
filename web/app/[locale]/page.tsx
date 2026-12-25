@@ -1,18 +1,20 @@
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { signInWithKeycloak } from "@/app/actions";
 import { Frame } from "@/components/shell/frame";
 import { Notice } from "@/components/ui/notice";
 import { Courtyard, Star } from "@/components/zellige";
-import { redirect } from "@/i18n/navigation";
 import { readPreference } from "@/lib/preferences";
+import { ASKED, pageAfterSignIn } from "@/lib/return";
 import { readTokens } from "@/lib/tokens";
 
 export default async function LandingPage({ searchParams }: PageProps<"/[locale]">) {
-  if (await readTokens(await headers())) redirect({ href: "/home", locale: await getLocale() });
+  const received = await headers();
+  if (await readTokens(received)) redirect(pageAfterSignIn(received.get(ASKED), await getLocale()));
   const t = await getTranslations("landing");
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
 
   return (
     <Frame theme={readPreference("theme", (await cookies()).get("theme")?.value)} aside={<Journey />}>
@@ -22,6 +24,11 @@ export default async function LandingPage({ searchParams }: PageProps<"/[locale]
         {error && (
           <Notice tone="danger" role="alert" className="mt-6">
             {t("failed")}
+          </Notice>
+        )}
+        {next && !error && (
+          <Notice role="status" className="mt-6">
+            {t("signInFirst")}
           </Notice>
         )}
         <form action={signInWithKeycloak} className="mt-8">

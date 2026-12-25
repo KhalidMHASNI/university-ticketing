@@ -58,6 +58,7 @@
     "intro": "Ouvrez un ticket, échangez avec l’agent qui le traite et suivez‑le jusqu’à sa résolution.",
     "signIn": "Se connecter",
     "failed": "La connexion n’a pas abouti. Réessayez ; si le problème persiste, contactez le pôle de digitalisation.",
+    "signInFirst": "Connectez-vous pour continuer. Si vous étiez déjà connecté, votre session a pris fin. Vous arriverez ensuite sur la page demandée.",
     "who": "Pour qui",
     "whoText": "Le personnel des établissements et des services centraux.",
     "account": "Quel compte utiliser",

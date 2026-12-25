@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
 
 function Shell({ user, theme, children }: { user?: User; theme: Theme; children: React.ReactNode }) {
   const t = useTranslations();
-  const links = user ? navigation(user.role) : [];
+  const links = navigation(user?.role);
   return (
     <div className="lg:flex">
       <a href="#content" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2">
