@@ -54,6 +54,21 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteEntity
+      summary: Admin only. Refused while it has people or tickets.
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/setup:
+    get:
+      operationId: getSetup
+      summary: Which first steps an administrator has done; what the database is delivered with does not count. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Setup" } } } }
+        "403": { $ref: "#/components/responses/Problem" }
   /api/users:
     get:
       operationId: listUsers
@@ -463,8 +478,10 @@ paths:
   /api/stats:
     get:
       operationId: getStats
-      summary: Figures over the last days. A requester gets those of their entity, with byEntity empty.
-      parameters: [{ name: days, in: query, schema: { type: integer, minimum: 7, maximum: 365, default: 30 } }]
+      summary: Figures of a calendar month or of the last days, and of the period before. A requester gets those of their entity, with byEntity empty.
+      parameters:
+        - { name: days, in: query, description: Including today. Ignored with a month., schema: { type: integer, minimum: 7, maximum: 365, default: 30 } }
+        - { name: month, in: query, description: "Such as 2026-11, in Africa/Casablanca. Until today when it is the current one; a later one is refused.", schema: { type: string, pattern: "^20\\d\\d-(0[1-9]|1[0-2])$" } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Stats" } } } }
         "400": { $ref: "#/components/responses/Problem" }
@@ -633,7 +650,7 @@ components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     number: { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
-    q: { name: q, in: query, description: "Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
+    q: { name: q, in: query, description: "Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity.", schema: { type: string, maxLength: 100 } }
     priority: { name: priority, in: query, schema: { $ref: "#/components/schemas/Priority" } }
     category: { name: category, in: query, schema: { $ref: "#/components/schemas/Category" } }
     serviceId: { name: serviceId, in: query, description: "Also finds tickets of a service that is no longer active.", schema: { type: string, format: uuid } }
@@ -904,9 +921,19 @@ components:
       required: [version, daysOff]
       properties: { version: { type: integer }, daysOff: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/DayOff" } } }
     Count: { type: object, required: [key, count], properties: { key: { type: string, description: "Every value of the enum is present, also with 0." }, count: { type: integer, format: int64 } } }
+    Setup:
+      type: object
+      required: [entities, people, calendar, timeLimits, article, unattached]
+      properties:
+        entities: { type: boolean, description: An entity was added or changed. }
+        people: { type: boolean, description: A requester has an entity. }
+        calendar: { type: boolean, description: "The hours, the periods or the days off were changed." }
+        timeLimits: { type: boolean }
+        article: { type: boolean }
+        unattached: { type: integer, description: Requesters without an entity. }
     Stats:
       type: object
-      required: [open, unassigned, waiting, overdue, created, resolved, averageResolutionHours, resolvedInTimePercent, averageRating, byStatus, byPriority, byCategory, byEntity, perDay]
+      required: [open, unassigned, waiting, overdue, created, resolved, averageResolutionHours, resolvedInTimePercent, averageRating, previous, byStatus, byPriority, byCategory, byService, byEntity, perDay]
       properties:
         open: { type: integer, description: "Now, not CLOSED or RESOLVED." }
         unassigned: { type: integer, description: "Now, among open." }
@@ -917,11 +944,35 @@ components:
         averageResolutionHours: { type: [number, "null"], description: Tickets resolved in the period. }
         resolvedInTimePercent: { type: [number, "null"], description: Share resolved before dueAt. }
         averageRating: { type: [number, "null"] }
+        previous:
+          type: object
+          description: "The whole month before a month, or as many days before the last ones."
+          required: [from, to, created, resolved, averageResolutionHours, resolvedInTimePercent, averageRating]
+          properties:
+            from: { type: string, format: date }
+            to: { type: string, format: date }
+            created: { type: integer }
+            resolved: { type: integer }
+            averageResolutionHours: { type: [number, "null"] }
+            resolvedInTimePercent: { type: [number, "null"] }
+            averageRating: { type: [number, "null"] }
         byStatus: { type: array, description: Now., items: { $ref: "#/components/schemas/Count" } }
         byPriority: { type: array, description: Open tickets now., items: { $ref: "#/components/schemas/Count" } }
-        byCategory: { type: array, description: Created in the period., items: { $ref: "#/components/schemas/Count" } }
-        byEntity: { type: array, description: "Created in the period, highest first, at most 10.", items: { type: object, required: [entity, count], properties: { entity: { $ref: "#/components/schemas/Entity" }, count: { type: integer } } } }
-        perDay: { type: array, description: "One entry per day in Africa/Casablanca, oldest first, today included.", items: { type: object, required: [date, created, resolved], properties: { date: { type: string, format: date }, created: { type: integer }, resolved: { type: integer } } } }
+        byCategory: { type: array, description: Created in the period and in the one before., items: { type: object, required: [key, count, previous], properties: { key: { type: string, description: "Every category is present, also with 0." }, count: { type: integer }, previous: { type: integer } } } }
+        byService:
+          type: array
+          description: "Those with tickets in the period or the one before, the most created first."
+          items:
+            type: object
+            required: [service, created, previousCreated, resolved, resolvedInTimePercent]
+            properties:
+              service: { oneOf: [{ $ref: "#/components/schemas/ServiceSummary" }, { type: "null" }], description: Null for tickets opened without one. }
+              created: { type: integer }
+              previousCreated: { type: integer }
+              resolved: { type: integer }
+              resolvedInTimePercent: { type: [number, "null"] }
+        byEntity: { type: array, description: "Created in the period, highest first, at most 10.", items: { type: object, required: [entity, count, previous], properties: { entity: { $ref: "#/components/schemas/Entity" }, count: { type: integer }, previous: { type: integer } } } }
+        perDay: { type: array, description: "One entry per day of the period in Africa/Casablanca, oldest first, today at most.", items: { type: object, required: [date, created, resolved], properties: { date: { type: string, format: date }, created: { type: integer }, resolved: { type: integer } } } }
     Notification:
       type: object
       required: [id, type, ticketNumber, subject, actor, at, read]

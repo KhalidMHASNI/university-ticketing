@@ -111,5 +111,5 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   await expect(admin.getByText(en.ticket.closed)).toBeVisible();
 
   expect(await received(requester)).not.toContain(secret);
-  await expect(requester.getByText(en.ticket.closed)).toBeVisible();
+  await expect(requester.getByText(en.ticket.closedForRequester)).toBeVisible();
 });

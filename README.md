@@ -24,7 +24,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Feature | What it does |
 |---|---|
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
-| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
+| Help articles | Searchable in French, Arabic and English, with a question as people type it; drafts are visible to admins only |
 | Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
@@ -33,16 +33,17 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |
 | Classification | Agents correct the category and the priority; the history shows it |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
-| Statistics | Open, overdue, resolved in time, per day and per entity; requesters see only their own entity |
-| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF |
+| Statistics | Open, overdue, resolved in time, per day, service and entity, for a calendar month or the last days, each figure beside the period before; requesters see only their own entity |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |
 | Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer, all kept by administrators with the year at a glance |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count |
-| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note |
+| Search and filters | By words in any order, in subjects, descriptions, messages and the names of the requester and the entity, however accents, hyphens or a final ة are typed; requesters never find a ticket through an internal note |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed |
 | Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work |
+| First steps | A new administrator sees what is left to do, ticked only when somebody did it; an entity without people and tickets can be deleted |
 | Audit log | Who changed what through admin-only operations; the database refuses to alter it |
 | Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics |
 
@@ -118,6 +119,13 @@ you chose for `DEV_USER_PASSWORD`. A requester must sign in once, and then be at
 before opening a ticket.
 
 ![Sign-in page in Arabic, laid out from right to left](docs/images/landing-ar.png)
+
+## Upgrade
+
+The API updates the database by itself when it starts. Back it up first: there is no way back but the backup.
+
+- `V17`, the search that finds words in any order, rewrites every ticket and message, and nobody can read or write tickets
+  meanwhile. It took 37 seconds for 100,000 tickets with 180,000 messages on a laptop, so upgrade outside working hours.
 
 ## Test it
 

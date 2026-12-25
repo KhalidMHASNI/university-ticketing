@@ -29,6 +29,14 @@ class ArticleTest extends ApiTest {
     }
 
     @Test
+    void theFirstArticlesCallTheStaffWhatTheAppCallsThem() {
+        var body = get("/api/articles", requester()).expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+
+        assertThat(body).contains("المكلفين بمعالجة الطلبات").doesNotContain("العون ", "أعوان", "الأعوان");
+    }
+
+    @Test
     void onlyAdminsKnowAboutDrafts() {
         var word = UUID.randomUUID().toString();
         var draft = VPN.replace("Remote access", word);

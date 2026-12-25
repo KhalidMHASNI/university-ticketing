@@ -1,6 +1,6 @@
 import type { Article, Category } from "./api";
 import { categoryValues } from "./api-schema";
-import { fold, matches } from "./text-search";
+import { fold, keywords } from "./text-search";
 
 export interface HelpQuery {
   q?: string;
@@ -23,12 +23,23 @@ export function helpSearch({ q, category }: HelpQuery): string {
 }
 
 /**
- * Published articles with these words in a title or a text of any language. An admin gets drafts from the API too, but
- * here everybody reads the same. Not the search of the API: that one wants every accent and the right apostrophe.
+ * Published articles, for a question in any language, the best first: those with all its words. With `some`, for a
+ * sentence nobody wrote as a search, a word in a title is enough, or two of them anywhere. A word in a title says more
+ * than any number in the text. An admin gets drafts from the API too, but here everybody
+ * reads the same.
  */
-export function searchArticles(articles: Article[], query = ""): Article[] {
-  return articles.filter(
-    ({ published, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn }) =>
-      published && matches(fold([titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn].join("\n")), query),
-  );
+export function searchArticles(articles: Article[], query = "", some = false): Article[] {
+  const words = keywords(query).filter((word) => !some || word.length > 2);
+  return articles
+    .filter(({ published }) => published)
+    .map((article) => {
+      const titles = fold([article.titleFr, article.titleAr, article.titleEn].join("\n"));
+      const bodies = fold([article.bodyFr, article.bodyAr, article.bodyEn].join("\n"));
+      const inTitle = words.filter((word) => titles.includes(word)).length;
+      const found = words.filter((word) => titles.includes(word) || bodies.includes(word)).length;
+      return { article, fits: some ? inTitle > 0 || found > 1 : found === words.length, score: inTitle * (words.length + 1) + found };
+    })
+    .filter(({ fits }) => fits)
+    .sort((a, b) => b.score - a.score)
+    .map(({ article }) => article);
 }

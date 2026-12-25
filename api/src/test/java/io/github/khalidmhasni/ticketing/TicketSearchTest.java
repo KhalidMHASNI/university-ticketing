@@ -79,6 +79,54 @@ class TicketSearchTest extends ApiTest {
     }
 
     @Test
+    void eachWordIsFoundOnItsOwnAndSpeltTheWayPeopleType() {
+        var cable = create("Câble réseau coupé");
+        var printer = create("الطابعة معطلة في المستشفى");
+        var wifi = create("Wi-Fi de l’amphi");
+        say(cable, "Bâtiment Ouest", false);
+
+        for (var words : List.of("reseau cable", "cable reseau", "OUEST  réseau", "coup ouest câble")) {
+            assertThat(numbers("q=" + words, requester)).as(words).containsExactly(cable);
+        }
+        assertThat(search("cable amphi")).isEmpty();
+        for (var words : List.of("الطابعه", "معطله الطابعه", "المستشفي")) {
+            assertThat(search(words)).as(words).containsExactly(printer);
+        }
+        for (var words : List.of("wifi", "wi-fi", "WIFI l'amphi", "wi\u2011fi")) {
+            assertThat(search(words)).as(words).containsExactly(wifi);
+        }
+    }
+
+    @Test
+    void findsTheTicketsOfAPersonAndOfAnEntity() {
+        var ticket = create("Écran noir");
+        set("entity", "name_fr = 'Unité Ibn-Sina', name_ar = 'وحدة الدراسة'", "id = '%s'".formatted(entity));
+
+        for (var words : List.of("amina", "écran Amina", "ibnsina ecran", "الدراسه", "unite amina noir")) {
+            assertThat(search(words)).as(words).containsExactly(ticket);
+        }
+        assertThat(search("amina clavier")).isEmpty();
+
+        var strangerId = UUID.randomUUID();
+        var stranger = KEYCLOAK.token(strangerId, "Youssef", "requester");
+        attach(strangerId, stranger);
+        for (var words : List.of("amina", "ibn-sina", "écran amina")) {
+            assertThat(numbers("q=" + words, stranger)).as(words).isEmpty();
+        }
+    }
+
+    @Test
+    void aSecondWordTellsARequesterNothingAboutNotesEither() {
+        var ticket = create("Imprimante");
+        say(ticket, "Matériel volé", true);
+
+        for (var words : List.of("imprimante volé", "volé amina", "matériel volé")) {
+            assertThat(numbers("q=" + words, agent)).as(words).containsExactly(ticket);
+            assertThat(numbers("q=" + words, requester)).as(words).isEmpty();
+        }
+    }
+
+    @Test
     void requesterOnlySearchesTheirEntity() {
         create("Imprimante");
         var strangerId = UUID.randomUUID();

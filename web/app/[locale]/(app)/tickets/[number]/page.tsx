@@ -75,6 +75,7 @@ export default async function TicketPage(props: Props) {
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
+  const question = ticket.messages.findLast(({ fromStaff, internal }) => fromStaff && !internal);
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
   const isOpen = !isClosed && ticket.status !== "RESOLVED";
@@ -137,6 +138,19 @@ export default async function TicketPage(props: Props) {
       {!isRequester && ticket.neededBeforeDue && ticket.neededOn && (
         <Notice tone="warning" className="mb-6" title={t("needed.tooSoon", { when: daysFromNow(ticket.neededOn, locale), due: formatRelative(ticket.dueAt, locale) })}>
           {t("needed.decide")}
+        </Notice>
+      )}
+
+      {/* Before everything else: on a phone the conversation is far down */}
+      {me.data.id === ticket.requester.id && ticket.status === "WAITING" && question && (
+        <Notice tone="warning" className="mb-6" title={t("ticket.question", { name: isolate(question.author.name) })}>
+          <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+            {question.body}
+          </p>
+          <a href="#reply" className="button mt-3">
+            <Icon name="reply" />
+            {t("ticket.answer")}
+          </a>
         </Notice>
       )}
 
@@ -325,7 +339,7 @@ export default async function TicketPage(props: Props) {
             requesterId={ticket.requester.id}
           />
 
-          {isClosed && <Notice className="mt-6">{t("ticket.closed")}</Notice>}
+          {isClosed && <Notice className="mt-6">{t(isRequester ? "ticket.closedForRequester" : "ticket.closed")}</Notice>}
           {me.data.id === ticket.requester.id && (
             <ActionForm
               action={rateTicket.bind(null, ticket.number)}

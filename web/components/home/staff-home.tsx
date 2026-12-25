@@ -25,12 +25,13 @@ const SHOWN = 6;
 export function StaffHome({ attention, needed, due, stats, setup, unused }: StaffData) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
-  const firstSteps = setup && !setup.ready && <Setup steps={setup.steps} unattached={setup.unattached} />;
+  const ready = setup?.entities && setup.people && setup.calendar;
+  const firstSteps = setup && !ready && <Setup done={setup} />;
   if (firstSteps && unused) return firstSteps;
   return (
     <div className="grid gap-6">
       {firstSteps}
-      {setup?.ready && setup.unattached > 0 && (
+      {setup && ready && setup.unattached > 0 && (
         <Notice tone="info" title={t("unattached", { count: setup.unattached, n: formatNumber(setup.unattached, locale) })}>
           <Link href="/admin/users" className="font-semibold underline underline-offset-4">
             {t("attach")}

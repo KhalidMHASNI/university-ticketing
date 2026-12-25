@@ -1,4 +1,4 @@
-import { api, type Entity, type Result, type Role, type Ticket, type TicketPage, type User } from "./api";
+import { api, type Entity, type Result, type Role, type Setup, type Ticket, type TicketPage } from "./api";
 import type { components } from "./api-schema";
 import type { Stats } from "./stats";
 
@@ -42,15 +42,14 @@ export type StaffData = Awaited<ReturnType<typeof loadStaffHome>>;
 /** Everything at once; each part can fail by itself. The statistics count overdue and waiting tickets as the list does. */
 export async function loadStaffHome(role: Role) {
   const isAdmin = role === "ADMIN";
-  const [needed, unassigned, assignedToMe, dueNew, dueInProgress, stats, entities, users] = await Promise.all([
+  const [needed, unassigned, assignedToMe, dueNew, dueInProgress, stats, setup] = await Promise.all([
     tickets("neededBeforeDue"),
     tickets("unassigned"),
     tickets("assignedToMe"),
     tickets("dueNew"),
     tickets("dueInProgress"),
     api<Stats>("/api/stats?days=14"),
-    isAdmin ? api<Entity[]>("/api/entities") : null,
-    isAdmin ? api<User[]>("/api/users") : null,
+    isAdmin ? api<Setup>("/api/setup") : null,
   ]);
   const listed = (page: Result<TicketPage>) => (page.ok ? page.data.totalItems : null);
   return {
@@ -64,17 +63,10 @@ export async function loadStaffHome(role: Role) {
     needed,
     due: join([dueNew, dueInProgress], byDue),
     stats,
-    setup: entities?.ok && users?.ok ? setup(entities.data, users.data) : null,
+    setup: setup?.ok ? setup.data : null,
     /** There is nothing to show yet: only the first steps make sense */
     unused: stats.ok && stats.data.byStatus.every(({ count }) => count === 0),
   };
-}
-
-/** What an admin has to do before anyone can open a ticket, and who is waiting for them. */
-export function setup(entities: Entity[], users: Pick<User, "role" | "entity">[]) {
-  const requesters = users.filter(({ role }) => role === "REQUESTER");
-  const steps = { entity: entities.length > 0, person: requesters.some(({ entity }) => entity) };
-  return { steps, ready: steps.entity && steps.person, unattached: requesters.filter(({ entity }) => !entity).length };
 }
 
 export type RequesterData = Awaited<ReturnType<typeof loadRequesterHome>>;

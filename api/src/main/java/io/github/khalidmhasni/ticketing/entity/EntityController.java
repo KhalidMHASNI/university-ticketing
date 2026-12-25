@@ -6,7 +6,9 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,7 +43,23 @@ class EntityController {
     @PutMapping("/{id}")
     Entity update(@PathVariable UUID id, @Valid @RequestBody EntityNames names) {
         return entities.update(id, names)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown entity"));
+                .orElseThrow(EntityController::unknown);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        try {
+            if (!entities.delete(id)) {
+                throw unknown();
+            }
+        } catch (DataIntegrityViolationException inUse) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The entity still has people or tickets");
+        }
+    }
+
+    private static ResponseStatusException unknown() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown entity");
     }
 
     record EntityNames(

@@ -128,6 +128,64 @@ class StatsTest extends ApiTest {
                         """).param(entity).query(String.class).list());
     }
 
+    /** Morocco was an hour ahead of UTC on 31 January 2025, and level with it in March, which was Ramadan. */
+    @Test
+    void aMonthIsThatOfMoroccoAndStandsBesideTheOneBefore() {
+        for (var created : List.of("2025-01-31 22:30Z", "2025-01-31 23:30Z", "2025-02-28 22:30Z", "2025-02-28 23:30Z",
+                "2025-03-01 00:30Z", "2025-03-31 22:30Z", "2025-03-31 23:30Z")) {
+            insert(entity, "NEW", "LOW", "NETWORK", false, "'" + created + "'", "now()", "NULL");
+        }
+        // Resolved in time in February; in March one of two
+        insert(entity, "CLOSED", "LOW", "OTHER", true, "'2024-12-01'", "'2025-02-11'", "'2025-02-10'");
+        insert(entity, "CLOSED", "LOW", "OTHER", true, "'2025-03-10 00:00Z'", "'2025-03-10 05:00Z'", "'2025-03-10 04:00Z'");
+        insert(entity, "CLOSED", "LOW", "OTHER", true, "'2025-03-10 00:00Z'", "'2025-03-10 05:00Z'", "'2025-03-10 08:00Z'");
+        jdbc.sql("UPDATE ticket SET service_id = (SELECT id FROM service ORDER BY position LIMIT 1) WHERE entity_id = ? AND category = 'OTHER'")
+                .param(entity).update();
+
+        var stats = json("/api/stats?month=2025-03", requester);
+
+        var previous = stats.get("previous");
+        assertThat(stats.get("created").asInt()).isEqualTo(5);
+        assertThat(previous.get("created").asInt()).isEqualTo(3);
+        assertThat(previous.get("from").asString() + " " + previous.get("to").asString()).isEqualTo("2025-02-01 2025-02-28");
+        assertThat(stats.get("resolved").asInt()).isEqualTo(2);
+        assertThat(stats.get("resolvedInTimePercent").asDouble()).isEqualTo(50);
+        assertThat(stats.get("averageResolutionHours").asDouble()).isCloseTo(6, within(0.001));
+        assertThat(previous.get("resolved").asInt()).isEqualTo(1);
+        assertThat(previous.get("resolvedInTimePercent").asDouble()).isEqualTo(100);
+        assertThat(previous.get("averageRating").isNull()).isTrue();
+        assertThat(stats.get("perDay")).hasSize(31);
+        assertThat(stats.get("perDay").valueStream().mapToInt(day -> day.get("created").asInt()).sum()).isEqualTo(5);
+        assertThat(stats.get("byCategory").get(1).get("previous").asInt()).isEqualTo(3);
+
+        var services = stats.get("byService").valueStream().toList();
+        assertThat(services).hasSize(2);
+        assertThat(services).filteredOn(item -> item.get("service").isNull()).singleElement()
+                .satisfies(item -> assertThat(item.get("previousCreated").asInt()).isEqualTo(3));
+        assertThat(services).filteredOn(item -> !item.get("service").isNull()).singleElement().satisfies(item -> {
+            assertThat(item.get("created").asInt()).isEqualTo(2);
+            assertThat(item.get("resolvedInTimePercent").asDouble()).isEqualTo(50);
+        });
+    }
+
+    @Test
+    void theCurrentMonthEndsTodayAndTheNextOneIsRefused() {
+        insert(entity, "NEW", "LOW", "OTHER", false, "now()", "now()", "NULL");
+        insert(entity, "NEW", "LOW", "OTHER", false, START + " - interval '1 second'", "now()", "NULL");
+        var month = "SELECT to_char(now() AT TIME ZONE 'Africa/Casablanca' + make_interval(months => ?), 'YYYY-MM')";
+
+        var stats = json("/api/stats?month=" + jdbc.sql(month).param(0).query(String.class).single(), requester);
+
+        assertThat(stats.get("perDay")).hasSize(jdbc.sql(
+                "SELECT extract(day FROM now() AT TIME ZONE 'Africa/Casablanca')::int").query(Integer.class).single());
+        assertThat(stats.get("perDay").valueStream().toList().getLast().get("created").asInt()).isEqualTo(1);
+        assertThat(stats(requester, 7).get("previous").get("created").asInt()).isEqualTo(1);
+        expectProblem(get("/api/stats?month=" + jdbc.sql(month).param(1).query(String.class).single(), requester), BAD_REQUEST);
+        for (var wrong : List.of("2025-13", "2025-3", "1999-01", "2025-03-01", "x")) {
+            expectProblem(get("/api/stats?month=" + wrong, requester), BAD_REQUEST);
+        }
+    }
+
     /** The rating of 1 is too old, and the one of 5 from another entity only counts for the staff. */
     @Test
     void averageRatingIsThatOfThePeriodAndTheEntity() {

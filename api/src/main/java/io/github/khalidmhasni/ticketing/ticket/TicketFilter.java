@@ -1,6 +1,9 @@
 package io.github.khalidmhasni.ticketing.ticket;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,13 +42,32 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
              AND t.needed_on::timestamp AT TIME ZONE 'Africa/Casablanca' < t.due_at
              AND t.needed_on >= (t.due_from AT TIME ZONE 'Africa/Casablanca')::date)""";
 
-    // An array, not a plain IN: each statement searches the texts once, whatever plan is chosen for the rest.
+    private static final String PEOPLE = "(SELECT id FROM app_user WHERE search LIKE searchable(:word))";
+    private static final String ENTITIES = """
+            (SELECT id FROM entity
+             WHERE searchable(concat_ws(E'\\n', name_fr, name_ar, name_en)) LIKE searchable(:word))""";
+
+    // An array, not a plain IN: each statement searches all texts once, whatever plan is chosen for the rest.
     // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
-    private static final String IN_TICKET = " AND " + """
+    private static final String FIRST_WORD = " AND " + """
             t.number = ANY (ARRAY(
-                SELECT number FROM ticket WHERE search LIKE searchable(:pattern)
+                SELECT number FROM ticket WHERE search LIKE searchable(:word)
                 UNION ALL
-                SELECT ticket_number FROM ticket_message WHERE search LIKE searchable(:pattern)""";
+                SELECT ticket_number FROM ticket_message WHERE search LIKE searchable(:word)%s
+                UNION ALL
+                SELECT number FROM ticket WHERE requester_id IN {people}
+                UNION ALL
+                SELECT number FROM ticket WHERE entity_id IN {entities}))
+            """.replace("{people}", PEOPLE).replace("{entities}", ENTITIES);
+
+    /** Only looked for in the tickets that have the first one. */
+    private static final String NEXT_WORD = " AND " + """
+            (t.search LIKE searchable(:word) OR t.requester_id IN {people} OR t.entity_id IN {entities}
+                OR EXISTS (SELECT FROM ticket_message
+                    WHERE ticket_number = t.number AND search LIKE searchable(:word)%s))
+            """.replace("{people}", PEOPLE).replace("{entities}", ENTITIES);
+
+    private static final int MAX_WORDS = 8;
 
     TicketFilter {
         // An empty parameter is an empty form field, so no filter.
@@ -65,14 +87,30 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "")
                 + (Boolean.TRUE.equals(neededBeforeDue) ? " AND " + NEEDED_BEFORE_DUE : "");
         if (!caller.isStaff()) {
-            return where + " AND t.entity_id = :entityId" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
+            return where + " AND t.entity_id = :entityId" + hasWords(" AND NOT internal");
         }
         return where
                 + (entityId == null ? "" : " AND t.entity_id = :entityId")
                 + (assignee == null ? "" : assignee.equals("none")
                         ? " AND t.assignee_id IS NULL" : " AND t.assignee_id = :assigneeId")
                 + (mainNumber == null ? "" : " AND t.main_number = :mainNumber")
-                + (q == null ? "" : IN_TICKET + "))");
+                + hasWords("");
+    }
+
+    /** Each word somewhere in the ticket, in any order. */
+    private String hasWords(String readable) {
+        var sql = new StringBuilder();
+        for (int i = 0; i < words().size(); i++) {
+            sql.append((i == 0 ? FIRST_WORD : NEXT_WORD).formatted(readable).replace(":word", ":word" + i));
+        }
+        return sql.toString();
+    }
+
+    /** The longest first, as it is found in the fewest tickets. */
+    // shortcut: a long sentence is found by its longest words only, each one costs a search of its own
+    private List<String> words() {
+        return q == null ? List.of() : Arrays.stream(q.split("(?U)\\s+")).distinct()
+                .sorted(Comparator.comparingInt(String::length).reversed()).limit(MAX_WORDS).toList();
     }
 
     String orderBy() {
@@ -90,7 +128,9 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
         params.put("entityId", caller.isStaff() ? entityId : caller.entityId());
         params.put("assigneeId", assignee == null || assignee.equals("none") ? null
                 : assignee.equals("me") ? caller.id() : UUID.fromString(assignee));
-        params.put("pattern", q == null ? null : "%" + q.replaceAll("[\\\\%_]", "\\\\$0") + "%");
+        for (int i = 0; i < words().size(); i++) {
+            params.put("word" + i, "%" + words().get(i).replaceAll("[\\\\%_]", "\\\\$0") + "%");
+        }
         return params;
     }
 }
