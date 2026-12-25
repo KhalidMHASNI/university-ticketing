@@ -128,7 +128,8 @@ class TicketController {
             LocalDate neededOn) {
     }
 
-    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal) {
+    /** The status and the version may be null. */
+    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal, Status status, Integer version) {
 
         NewMessage {
             internal = internal != null && internal;

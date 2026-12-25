@@ -95,12 +95,24 @@ class NotificationTest extends ApiTest {
         assertThat(types(requester)).containsExactly("REPLY");
         assertThat(types(admin)).isEmpty();
 
-        move(agent, "IN_PROGRESS");
+        assign(agent, null);
         move(agent, "RESOLVED");
         clear();
         move(requester, "IN_PROGRESS");
         assertThat(types(agent)).containsExactly("STATUS");
         assertThat(types(admin)).containsExactly("STATUS");
+    }
+
+    @Test
+    void replyThatAlsoMovesTheTicketIsOneNotification() {
+        for (var status : List.of("WAITING", "RESOLVED")) {
+            clear();
+            json(post("/api/tickets/%d/messages".formatted(number), agent,
+                    "{\"body\": \"Voilà\", \"status\": \"%s\"}".formatted(status)));
+            assertThat(types(requester)).containsExactly("REPLY");
+            assertThat(types(agent)).isEmpty();
+            assertThat(types(admin)).isEmpty();
+        }
     }
 
     @Test

@@ -162,6 +162,11 @@ export interface paths {
         /**
          * Reply, or write an internal note (agent and admin only, 403 for a requester).
          * @description A requester's reply to a WAITING ticket moves it to IN_PROGRESS in the same transaction.
+         *     A reply by an agent or admin takes a ticket that nobody has, and starts it if it is NEW. A NEW ticket that they
+         *     have already is started too.
+         *     With `status` the reply and the move happen together or not at all, and the requester gets one REPLY notification
+         *     for both. It works from NEW, IN_PROGRESS and WAITING; a RESOLVED ticket is 409. Linked tickets are resolved along
+         *     with their main ticket, as with setTicketStatus.
          *     A CLOSED ticket takes no more messages (409).
          */
         post: operations["addMessage"];
@@ -1561,6 +1566,12 @@ export interface operations {
                     body: string;
                     /** @default false */
                     internal?: boolean;
+                    /**
+                     * @description Agent and admin only (403), and not with an internal note (400).
+                     * @enum {string|null}
+                     */
+                    status?: "WAITING" | "RESOLVED" | null;
+                    version?: components["schemas"]["ExpectedVersion"];
                 };
             };
         };

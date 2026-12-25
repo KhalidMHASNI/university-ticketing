@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -31,6 +32,7 @@ import io.github.khalidmhasni.ticketing.user.UserRepository;
 public class TicketService {
 
     private static final int PAGE_SIZE = 20;
+    private static final Set<Status> REPLY_STATUSES = Set.of(Status.WAITING, Status.RESOLVED);
 
     private final TicketRepository tickets;
     private final UserRepository users;
@@ -81,36 +83,64 @@ public class TicketService {
         if (message.internal() && !caller.isStaff()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Internal notes are for agents");
         }
-        var ticket = lockVisible(caller, number);
-        rejectIfClosed(ticket);
-        tickets.addMessage(number, caller, message);
-        if (!caller.isStaff() && ticket.status() == Status.WAITING) {
-            changeStatus(caller, ticket, Status.IN_PROGRESS);
-        } else if (!message.internal()) {
-            tickets.touch(number);
+        if (message.status() != null && !caller.isStaff()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only agents decide on the status along with a reply");
         }
-        notifications.add(message.internal() ? Notification.Type.INTERNAL_NOTE : Notification.Type.REPLY,
-                number, caller.id());
+        if (message.status() != null && (message.internal() || !REPLY_STATUSES.contains(message.status()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a reply can wait for the requester or resolve");
+        }
+        lockWithLinked(caller, number, message.status());
+        var ticket = lockVisible(caller, number);
+        rejectIfOutdated(ticket, message.version());
+        rejectIfClosed(ticket);
+        if (message.status() != null && ticket.status() == Status.RESOLVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is resolved");
+        }
+        tickets.addMessage(number, caller, message);
+        if (message.internal()) {
+            notifications.add(Notification.Type.INTERNAL_NOTE, number, caller.id());
+            return get(caller, number);
+        }
+        if (caller.isStaff() && ticket.assignee() == null) {
+            var name = users.find(caller.id()).orElseThrow().name();
+            tickets.setAssignee(number, caller.id());
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.ASSIGNEE, null, name);
+        }
+        var status = statusAfterReply(caller, ticket, message.status());
+        var followers = new Long[0];
+        if (status == ticket.status()) {
+            tickets.touch(number);
+        } else {
+            followers = findFollowers(caller, number, status);
+            changeStatus(caller, ticket, status, followers);
+        }
+        // One for both: the reply says more than the status that came with it.
+        notifications.add(Notification.Type.REPLY, number, caller.id(), followers);
         return get(caller, number);
+    }
+
+    /** An agent who answers has begun: a new ticket that is theirs, or nobody's until now, is then in progress. */
+    private static Status statusAfterReply(Caller caller, Ticket ticket, Status asked) {
+        if (!caller.isStaff()) {
+            return ticket.status() == Status.WAITING ? Status.IN_PROGRESS : ticket.status();
+        }
+        if (asked != null) {
+            return asked;
+        }
+        var theirs = ticket.assignee() == null || ticket.assignee().id().equals(caller.id());
+        return theirs && ticket.status() == Status.NEW ? Status.IN_PROGRESS : ticket.status();
     }
 
     @Transactional
     TicketDetail setStatus(Caller caller, long number, Status status, Integer expectedVersion) {
-        var followed = caller.isStaff() && (status == Status.RESOLVED || status == Status.CLOSED);
-        if (followed) {
-            findVisible(caller, number);
-            tickets.keepLinks(number);
-            var linked = tickets.findLinked(number).stream().map(LinkedTicket::number);
-            tickets.keepCalendar();
-            tickets.lock(Stream.concat(Stream.of(number), linked).toArray(Long[]::new));
-        }
+        lockWithLinked(caller, number, status);
         var ticket = lockVisible(caller, number);
         rejectIfOutdated(ticket, expectedVersion);
         if (!ticket.status().nextFor(caller.role()).contains(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The ticket cannot go from %s to %s".formatted(ticket.status(), status));
         }
-        var followers = followed ? tickets.findFollowers(number, status) : new Long[0];
+        var followers = findFollowers(caller, number, status);
         changeStatus(caller, ticket, status, followers);
         notifications.add(Notification.Type.STATUS, number, caller.id(), followers);
         return get(caller, number);
@@ -235,6 +265,25 @@ public class TicketService {
             tickets.unlink(ticket.number(), caller.id());
         }
         tickets.setStatus(status, caller.id(), numbers);
+    }
+
+    private static boolean isFollowed(Caller caller, Status status) {
+        return caller.isStaff() && (status == Status.RESOLVED || status == Status.CLOSED);
+    }
+
+    /** Before lockVisible: linked tickets follow their main ticket into these statuses. */
+    private void lockWithLinked(Caller caller, long number, Status status) {
+        if (isFollowed(caller, status)) {
+            findVisible(caller, number);
+            tickets.keepLinks(number);
+            var linked = tickets.findLinked(number).stream().map(LinkedTicket::number);
+            tickets.keepCalendar();
+            tickets.lock(Stream.concat(Stream.of(number), linked).toArray(Long[]::new));
+        }
+    }
+
+    private Long[] findFollowers(Caller caller, long number, Status status) {
+        return isFollowed(caller, status) ? tickets.findFollowers(number, status) : new Long[0];
     }
 
     /** Changes to one ticket wait for each other, so each one is checked against the result of the one before. */
