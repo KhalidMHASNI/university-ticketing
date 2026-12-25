@@ -26,7 +26,7 @@ const show = (visible: boolean) => {
 };
 
 test("asks every minute, and less and less often while it fails", async () => {
-  const ask = vi.fn(async () => true);
+  const ask = vi.fn(async () => {});
   stop = poll(ask);
   await pass(3);
   expect(ask).toHaveBeenCalledTimes(3);
@@ -37,7 +37,7 @@ test("asks every minute, and less and less often while it fails", async () => {
 });
 
 test("a hidden page asks nothing, and catches up once when it is shown again", async () => {
-  const ask = vi.fn(async () => true);
+  const ask = vi.fn(async () => {});
   stop = poll(ask);
   show(false);
   await pass(60);
@@ -55,7 +55,7 @@ test("a hidden page asks nothing, and catches up once when it is shown again", a
 });
 
 test("a page left alone stops asking, so that the session can end", async () => {
-  const ask = vi.fn(async () => true);
+  const ask = vi.fn(async () => {});
   stop = poll(ask);
   await pass(120);
   expect(ask.mock.calls.length).toBeLessThanOrEqual(10);
@@ -65,8 +65,8 @@ test("a page left alone stops asking, so that the session can end", async () => 
   expect(ask).toHaveBeenCalledTimes(before + 1);
 });
 
-test("signed out: never again", async () => {
-  const ask = vi.fn(async () => false);
+test.each([401, 404])("signed out or gone (%i): never again", async (cause) => {
+  const ask = vi.fn().mockRejectedValue(new Error("", { cause }));
   stop = poll(ask);
   await pass(5);
   show(false);

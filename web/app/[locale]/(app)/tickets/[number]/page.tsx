@@ -11,6 +11,7 @@ import { JourneyLine } from "@/components/ticket/journey-line";
 import { LinkedTickets } from "@/components/ticket/linked-tickets";
 import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
+import { TicketNews } from "@/components/ticket/ticket-news";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
 import { formatNumber } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
+import { ticketState } from "@/lib/ticket-state";
 import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
@@ -116,6 +118,7 @@ export default async function TicketPage(props: Props) {
         </Notice>
       )}
 
+      {!isClosed && <TicketNews number={ticket.number} seen={ticketState(ticket)} />}
       <JourneyLine ticket={ticket} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)] lg:grid-rows-[auto_1fr] xl:gap-8">
