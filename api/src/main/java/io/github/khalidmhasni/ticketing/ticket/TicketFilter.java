@@ -11,12 +11,13 @@ import jakarta.validation.constraints.Size;
 record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
         Category category,
         @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
-        Long mainNumber, Boolean mine, Boolean overdue, Sort sort) {
+        Long mainNumber, Boolean mine, Boolean overdue, Boolean neededBeforeDue, Sort sort) {
 
     enum Sort {
         UPDATED("t.updated_at DESC"),
         CREATED("t.created_at DESC"),
         DUE("t.due_at NULLS LAST"),
+        NEEDED("t.needed_on NULLS LAST, t.due_at"),
         PRIORITY("array_position(ARRAY['URGENT', 'HIGH', 'NORMAL', 'LOW'], t.priority), t.updated_at DESC");
 
         private final String columns;
@@ -28,6 +29,15 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
 
     /** The statistics and the notifications follow the same rule. */
     static final String OVERDUE = "(t.status IN ('NEW', 'IN_PROGRESS') AND t.due_at < now())";
+
+    /**
+     * Without somebody's decision it will not be done before the day for which it is needed. Once that day has passed,
+     * a reopening starts a period to which it no longer means anything.
+     */
+    static final String NEEDED_BEFORE_DUE = """
+            (t.status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+             AND t.needed_on::timestamp AT TIME ZONE 'Africa/Casablanca' < t.due_at
+             AND t.needed_on >= (t.due_from AT TIME ZONE 'Africa/Casablanca')::date)""";
 
     // An array, not a plain IN: each statement searches the texts once, whatever plan is chosen for the rest.
     // shortcut: a list needs two statements, count and page; search once if words found in thousands of tickets get slow
@@ -52,7 +62,8 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
                 + (priority == null ? "" : " AND t.priority = :priority")
                 + (category == null ? "" : " AND t.category = :category")
                 + (Boolean.TRUE.equals(mine) ? " AND t.requester_id = :callerId" : "")
-                + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "");
+                + (Boolean.TRUE.equals(overdue) ? " AND " + OVERDUE : "")
+                + (Boolean.TRUE.equals(neededBeforeDue) ? " AND " + NEEDED_BEFORE_DUE : "");
         if (!caller.isStaff()) {
             return where + " AND t.entity_id = :entityId" + (q == null ? "" : IN_TICKET + " AND NOT internal))");
         }

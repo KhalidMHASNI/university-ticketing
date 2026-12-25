@@ -105,6 +105,7 @@ paths:
         - { $ref: "#/components/parameters/mine" }
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
+        - { $ref: "#/components/parameters/neededBeforeDue" }
         - { $ref: "#/components/parameters/sort" }
         - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -128,6 +129,7 @@ paths:
                 serviceId: { type: [string, "null"], format: uuid, description: "Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count." }
                 subject: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
                 description: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+                neededOn: { type: [string, "null"], format: date, description: "Optional. The day for which it is needed: today in Morocco or later, within a year (400 otherwise). See Ticket.dueAt." }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
         "400": { $ref: "#/components/responses/Problem" }
@@ -230,6 +232,7 @@ paths:
         - { $ref: "#/components/parameters/assignee" }
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
+        - { $ref: "#/components/parameters/neededBeforeDue" }
         - { $ref: "#/components/parameters/sort" }
       responses:
         "200": { description: UTF-8 with byte order mark. Cells that a spreadsheet would run as a formula are neutralised., content: { text/csv: { schema: { type: string } } } }
@@ -243,6 +246,30 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Classification" } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/needed-on:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    put:
+      operationId: setTicketNeededOn
+      summary: Correct the day for which the ticket is needed, or take it away with null. Agent and admin only.
+      description: |
+        Today in Morocco or later, within a year (400 otherwise). Sets a new dueAt. Not on a RESOLVED or CLOSED ticket (409),
+        because it would change afterwards whether the ticket was resolved in time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [neededOn]
+              properties:
+                neededOn: { type: [string, "null"], format: date }
+                version: { $ref: "#/components/schemas/ExpectedVersion" }
+      responses:
+        "200": { description: The updated ticket, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
@@ -576,7 +603,8 @@ components:
     mainNumber: { name: mainNumber, in: query, description: "Only tickets linked to this main ticket. Ignored for requesters.", schema: { type: integer, format: int64 } }
     mine: { name: mine, in: query, description: Only tickets opened by the caller., schema: { type: boolean, default: false } }
     overdue: { name: overdue, in: query, schema: { type: boolean, default: false } }
-    sort: { name: sort, in: query, description: "UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first.", schema: { type: string, enum: [UPDATED, CREATED, DUE, PRIORITY], default: UPDATED } }
+    neededBeforeDue: { name: neededBeforeDue, in: query, description: Only tickets whose neededBeforeDue is true., schema: { type: boolean, default: false } }
+    sort: { name: sort, in: query, description: "UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first.", schema: { type: string, enum: [UPDATED, CREATED, DUE, NEEDED, PRIORITY], default: UPDATED } }
   requestBodies:
     Entity:
       required: true
@@ -623,10 +651,10 @@ components:
         entity: { oneOf: [{ $ref: "#/components/schemas/Entity" }, { type: "null" }] }
     Ticket:
       type: object
-      required: [number, version, entity, service, category, priority, status, subject, requester, assignee, createdAt, updatedAt, dueAt, overdue, resolvedAt, widerProblem, journey]
+      required: [number, version, entity, service, category, priority, status, subject, requester, assignee, createdAt, updatedAt, dueAt, overdue, resolvedAt, widerProblem, journey, neededOn, neededBeforeDue]
       properties:
         number: { type: integer, format: int64 }
-        version: { type: integer, description: "Goes up when status, assignee, category or priority change, and only then." }
+        version: { type: integer, description: "Goes up when status, assignee, category, priority or neededOn change, and only then." }
         entity: { $ref: "#/components/schemas/Entity" }
         service: { oneOf: [{ $ref: "#/components/schemas/ServiceSummary" }, { type: "null" }], description: "Null if none was chosen. Stays when the service is no longer active, with its present name." }
         category: { $ref: "#/components/schemas/Category" }
@@ -637,7 +665,9 @@ components:
         assignee: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }] }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time, description: "Not changed by an internal note, which requesters must not notice." }
-        dueAt: { type: string, format: date-time, description: "Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. Changes with the calendar while the ticket is not RESOLVED or CLOSED." }
+        dueAt: { type: string, format: date-time, description: "Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. If neededOn is set, it is never before the last closing time ahead of that day: a day can postpone it, and never brings it forward. Changes with the calendar while the ticket is not RESOLVED or CLOSED." }
+        neededOn: { type: [string, "null"], format: date, description: "The day in Morocco for which it is needed: it is to be done before that day begins." }
+        neededBeforeDue: { type: boolean, description: "Not resolved, and dueAt is after the beginning of neededOn: an agent has to decide on the priority. False again if the ticket is reopened after that day." }
         overdue: { type: boolean, description: "NEW or IN_PROGRESS, and dueAt has passed." }
         resolvedAt: { type: [string, "null"], format: date-time, description: Null again after reopening. }
         widerProblem: { type: boolean, description: "Linked to a main ticket, or a main ticket itself. This is all that requesters learn about it." }
@@ -714,9 +744,9 @@ components:
       properties:
         id: { type: integer, format: int64, description: Counts from 1 within this answer. }
         actor: { $ref: "#/components/schemas/Person" }
-        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED] }
-        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED." }
-        to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED." }
+        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON] }
+        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON." }
+        to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON." }
         at: { type: string, format: date-time }
     ExpectedVersion: { type: [integer, "null"], description: "The version the caller was looking at. If given and no longer current: 409." }
     Classification:

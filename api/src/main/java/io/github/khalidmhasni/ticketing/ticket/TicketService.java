@@ -1,5 +1,6 @@
 package io.github.khalidmhasni.ticketing.ticket;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -64,6 +65,7 @@ public class TicketService {
         if (ticket.serviceId() != null && !services.isActive(ticket.serviceId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
+        rejectImpossibleDay(ticket.neededOn());
         tickets.keepCalendar();
         var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
@@ -181,6 +183,25 @@ public class TicketService {
         return get(caller, number);
     }
 
+    /** Null takes the day away. Not once the ticket is resolved: that would change afterwards whether it was in time. */
+    @Transactional
+    TicketDetail setNeededOn(Caller caller, long number, LocalDate day, Integer expectedVersion) {
+        var ticket = lockVisible(caller, number);
+        rejectIfOutdated(ticket, expectedVersion);
+        if (ticket.status() == Status.RESOLVED || ticket.status() == Status.CLOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is resolved");
+        }
+        // The same day stays possible when it has passed.
+        if (!Objects.equals(day, ticket.neededOn())) {
+            rejectImpossibleDay(day);
+            tickets.setNeededOn(number, day);
+            tickets.updateDueDate(number);
+            tickets.addHistory(number, caller.id(), HistoryEntry.Type.NEEDED_ON,
+                    Objects.toString(ticket.neededOn(), null), Objects.toString(day, null));
+        }
+        return get(caller, number);
+    }
+
     @Transactional
     TicketDetail rate(Caller caller, long number, NewRating rating) {
         var ticket = lockVisible(caller, number);
@@ -238,6 +259,12 @@ public class TicketService {
                 tickets.findMessages(number, staff), tickets.findHistory(number, staff),
                 attachments.findAll(number, staff), tickets.findRating(number).orElse(null),
                 staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of());
+    }
+
+    private void rejectImpossibleDay(LocalDate day) {
+        if (day != null && !tickets.canBeNeededOn(day)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The day must be today or within a year from now");
+        }
     }
 
     /** The expected version may be null: then the caller accepts whatever others changed. */

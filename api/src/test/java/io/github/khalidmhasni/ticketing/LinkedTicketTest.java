@@ -182,7 +182,7 @@ class LinkedTicketTest extends ApiTest {
         assertThat(json(get("/api/tickets?mainNumber=" + main, agent)).get("totalItems").asInt()).isEqualTo(100);
         var csv = get("/api/tickets/export?mainNumber=" + main, agent).expectStatus().isOk()
                 .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(csv.lines().skip(1)).hasSize(100).allMatch(row -> row.endsWith(";\"" + main + "\""));
+        assertThat(csv.lines().skip(1)).hasSize(100).allMatch(row -> row.endsWith(";\"" + main + "\";"));
         expectProblem(get("/api/tickets?mainNumber=x", agent), BAD_REQUEST);
     }
 

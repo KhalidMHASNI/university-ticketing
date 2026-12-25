@@ -259,6 +259,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{number}/needed-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct the day for which the ticket is needed, or take it away with null. Agent and admin only.
+         * @description Today in Morocco or later, within a year (400 otherwise). Sets a new dueAt. Not on a RESOLVED or CLOSED ticket (409),
+         *     because it would change afterwards whether the ticket was resolved in time.
+         */
+        put: operations["setTicketNeededOn"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{number}/linked": {
         parameters: {
             query?: never;
@@ -737,7 +760,7 @@ export interface components {
         Ticket: {
             /** Format: int64 */
             number: number;
-            /** @description Goes up when status, assignee, category or priority change, and only then. */
+            /** @description Goes up when status, assignee, category, priority or neededOn change, and only then. */
             version: number;
             entity: components["schemas"]["Entity"];
             /** @description Null if none was chosen. Stays when the service is no longer active, with its present name. */
@@ -757,9 +780,16 @@ export interface components {
             updatedAt: string;
             /**
              * Format: date-time
-             * @description Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. Changes with the calendar while the ticket is not RESOLVED or CLOSED.
+             * @description Creation plus the working hours for the priority, so always within working time. Working time spent WAITING is added when it ends. Reopening starts a new period. If neededOn is set, it is never before the last closing time ahead of that day: a day can postpone it, and never brings it forward. Changes with the calendar while the ticket is not RESOLVED or CLOSED.
              */
             dueAt: string;
+            /**
+             * Format: date
+             * @description The day in Morocco for which it is needed: it is to be done before that day begins.
+             */
+            neededOn: string | null;
+            /** @description Not resolved, and dueAt is after the beginning of neededOn: an agent has to decide on the priority. False again if the ticket is reopened after that day. */
+            neededBeforeDue: boolean;
             /** @description NEW or IN_PROGRESS, and dueAt has passed. */
             overdue: boolean;
             /**
@@ -837,10 +867,10 @@ export interface components {
             id: number;
             actor: components["schemas"]["Person"];
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED";
-            /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED. */
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON";
+            /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON. */
             from: string | null;
-            /** @description New status, or new assignee's name, or the main ticket's number for LINKED. */
+            /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON. */
             to: string | null;
             /** Format: date-time */
             at: string;
@@ -1218,8 +1248,10 @@ export interface components {
         /** @description Only tickets opened by the caller. */
         mine: boolean;
         overdue: boolean;
-        /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
-        sort: "UPDATED" | "CREATED" | "DUE" | "PRIORITY";
+        /** @description Only tickets whose neededBeforeDue is true. */
+        neededBeforeDue: boolean;
+        /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
+        sort: "UPDATED" | "CREATED" | "DUE" | "NEEDED" | "PRIORITY";
     };
     requestBodies: {
         Entity: {
@@ -1422,7 +1454,9 @@ export interface operations {
                 /** @description Only tickets linked to this main ticket. Ignored for requesters. */
                 mainNumber?: components["parameters"]["mainNumber"];
                 overdue?: components["parameters"]["overdue"];
-                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
+                /** @description Only tickets whose neededBeforeDue is true. */
+                neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
                 /** @description Starts at 0. */
                 page?: number;
@@ -1466,6 +1500,11 @@ export interface operations {
                     subject: string;
                     /** @description Not blank. */
                     description: string;
+                    /**
+                     * Format: date
+                     * @description Optional. The day for which it is needed: today in Morocco or later, within a year (400 otherwise). See Ticket.dueAt.
+                     */
+                    neededOn?: string | null;
                 };
             };
         };
@@ -1623,7 +1662,9 @@ export interface operations {
                 /** @description Only tickets linked to this main ticket. Ignored for requesters. */
                 mainNumber?: components["parameters"]["mainNumber"];
                 overdue?: components["parameters"]["overdue"];
-                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, PRIORITY most urgent first. */
+                /** @description Only tickets whose neededBeforeDue is true. */
+                neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
             };
             header?: never;
@@ -1661,6 +1702,40 @@ export interface operations {
         };
         responses: {
             /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setTicketNeededOn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    neededOn: string | null;
+                    version?: components["schemas"]["ExpectedVersion"];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated ticket */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2510,10 +2585,10 @@ export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["sche
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
 export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON"];
 export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];
-export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "PRIORITY"];
+export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "NEEDED", "PRIORITY"];

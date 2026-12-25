@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -36,7 +37,8 @@ class TicketRepository {
 
     private static final String SELECT_TICKET = """
             SELECT t.number, t.version, t.category, t.priority, t.status, t.subject, t.created_at, t.updated_at,
-                   t.due_at, t.resolved_at, """ + TicketFilter.OVERDUE + """
+                   t.due_at, t.resolved_at, t.needed_on, """ + TicketFilter.NEEDED_BEFORE_DUE + """
+                    AS needed_before_due, """ + TicketFilter.OVERDUE + """
                     AS overdue,
                    t.entity_id, e.name_fr, e.name_ar, e.name_en,
                    t.requester_id, requester.name AS requester_name,
@@ -122,8 +124,8 @@ class TicketRepository {
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
                         INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            due_at, due_hours)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, now(),
+                                            needed_on, due_at, due_hours)
+                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, :neededOn, now(),
                                (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
                         RETURNING number
@@ -134,6 +136,7 @@ class TicketRepository {
                 .param("priority", ticket.priority().name())
                 .param("subject", ticket.subject())
                 .param("description", ticket.description())
+                .param("neededOn", ticket.neededOn())
                 .query(Long.class)
                 .optional();
     }
@@ -323,6 +326,25 @@ class TicketRepository {
                 .update();
     }
 
+    /** Today or later, within a year. Asked of the database: the time zones of a Java runtime may be too old for Morocco. */
+    boolean canBeNeededOn(LocalDate day) {
+        return jdbc.sql("""
+                        SELECT :day BETWEEN today AND today + interval '1 year'
+                        FROM (SELECT (now() AT TIME ZONE 'Africa/Casablanca')::date AS today) AS clock
+                        """)
+                .param("day", day)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** To be followed by updateDueDate. */
+    void setNeededOn(long number, LocalDate day) {
+        jdbc.sql("UPDATE ticket SET needed_on = :day::date, updated_at = clock_timestamp() WHERE number = :number")
+                .param("number", number)
+                .param("day", day)
+                .update();
+    }
+
     void setAssignee(long number, UUID assigneeId) {
         jdbc.sql("UPDATE ticket SET assignee_id = :assigneeId, updated_at = clock_timestamp() WHERE number = :number")
                 .param("number", number)
@@ -388,7 +410,8 @@ class TicketRepository {
                 Status.valueOf(row.getString("status")),
                 row.getString("subject"), toPerson(row, "requester"), toPerson(row, "assignee"),
                 toTime(row, "created_at"), toTime(row, "updated_at"),
-                toTime(row, "due_at"), row.getBoolean("overdue"), toTime(row, "resolved_at"),
+                toTime(row, "due_at"), row.getObject("needed_on", LocalDate.class), row.getBoolean("needed_before_due"),
+                row.getBoolean("overdue"), toTime(row, "resolved_at"),
                 row.getBoolean("wider_problem"), toJourney(row));
     }
 
