@@ -5,12 +5,13 @@ import { ViewTransition } from "react";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, FormDetails, OneFormAtATime, RequestId, SelectField, SubmitButton, TextField } from "@/components/form";
-import { MessageList } from "@/components/message-list";
+import { AskedPoints, MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
 import { JourneyLine } from "@/components/ticket/journey-line";
 import { JourneyStar } from "@/components/ticket/journey-star";
 import { LinkedTickets } from "@/components/ticket/linked-tickets";
+import { PointsField } from "@/components/ticket/points-field";
 import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
 import { TicketNews } from "@/components/ticket/ticket-news";
@@ -33,7 +34,7 @@ import { inLanguage } from "@/lib/languages";
 import { daysFromNow, neededDays } from "@/lib/needed";
 import { openedFrom, ticketHref, ticketsHref } from "@/lib/ticket-query";
 import { ticketState } from "@/lib/ticket-state";
-import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
+import { addNote, askForPoints, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
 
@@ -81,7 +82,8 @@ export default async function TicketPage(props: Props) {
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
-  const question = ticket.messages.findLast(({ fromStaff, internal }) => fromStaff && !internal);
+  const answers = ticket.messages.filter(({ fromStaff, internal }) => fromStaff && !internal);
+  const question = answers.at(-1);
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
   const isOpen = !isClosed && ticket.status !== "RESOLVED";
@@ -121,6 +123,12 @@ export default async function TicketPage(props: Props) {
                 {t("receipt.link")}
                 <LinkPending />
               </ButtonLink>
+              {!isRequester && answers.some(({ points }) => points.length === 0) && !isOpen && (
+                <ButtonLink href={`/tickets/${ticket.number}/article`} variant="quiet" icon="book">
+                  {t("proposal.link")}
+                  <LinkPending />
+                </ButtonLink>
+              )}
               {!isClosed && (
                 <a href="#reply" className="button-secondary">
                   <Icon name="reply" />
@@ -159,13 +167,22 @@ export default async function TicketPage(props: Props) {
         {/* Before everything else: on a phone the conversation is far down */}
         {me.data.id === ticket.requester.id && ticket.status === "WAITING" && question && (
           <Notice tone="warning" className="mb-6" title={t("ticket.question", { name: isolate(question.author.name) })}>
-            <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
-              {question.body}
-            </p>
+            {question.points.length > 0 && <AskedPoints points={question.points} />}
+            {question.body && (
+              <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+                {question.body}
+              </p>
+            )}
             <a href="#reply" className="button mt-3">
               <Icon name="reply" />
               {t("ticket.answer")}
             </a>
+          </Notice>
+        )}
+
+        {ticket.closesOn && (
+          <Notice className="mb-6" title={t("followUp.closing", { when: formatDay(ticket.closesOn, locale) })}>
+            {t(isRequester ? "followUp.closingText" : "followUp.closingStaff")}
           </Notice>
         )}
 
@@ -247,7 +264,16 @@ export default async function TicketPage(props: Props) {
                 {ticket.neededOn && (
                   <div className="col-span-2">
                     <dt>{t("needed.on")}</dt>
-                    <dd>{formatDay(ticket.neededOn, locale)}</dd>
+                    <dd>
+                      {formatDay(ticket.neededOn, locale)}
+                      {isOpen && (
+                        // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
+                        <a href={`/${locale}/tickets/${ticket.number}/calendar`} className="mt-1 flex w-fit items-center gap-1.5 text-sm font-semibold text-accent hover:underline print:hidden">
+                          <Icon name="calendar" className="size-4" />
+                          {t("agenda.download")}
+                        </a>
+                      )}
+                    </dd>
                   </div>
                 )}
                 <div>
@@ -341,7 +367,7 @@ export default async function TicketPage(props: Props) {
             <MessageList
               messages={[
                 // The description is how the conversation begins
-                { id: -1, author, fromStaff: isTyped, body: ticket.description, internal: false, createdAt: ticket.createdAt },
+                { id: -1, author, fromStaff: isTyped, body: ticket.description, points: [], internal: false, createdAt: ticket.createdAt },
                 ...ticket.messages,
               ]}
               events={[
@@ -410,12 +436,12 @@ export default async function TicketPage(props: Props) {
                       {ticket.status !== "WAITING" && (
                         <SubmitButton name="status" value="WAITING" className="button-secondary">
                           <StatusIcon status="WAITING" />
-                            {t("ticket.sendAndWait")}
+                          {t("ticket.sendAndWait")}
                         </SubmitButton>
                       )}
                       <SubmitButton name="status" value="RESOLVED" className="button-secondary">
                         <StatusIcon status="RESOLVED" />
-                          {t("ticket.sendAndResolve")}
+                        {t("ticket.sendAndResolve")}
                       </SubmitButton>
                       {resolvesToo}
                     </>
@@ -423,6 +449,20 @@ export default async function TicketPage(props: Props) {
                 </div>
               </ActionForm>
             </div>
+            {/* Not for requesters: the API gives them no points */}
+            {ticket.servicePoints.length > 0 && (
+              <ActionForm action={askForPoints.bind(null, ticket.number)} done={t("ask.sent")} draft="ask" active={isOpen} className="panel mt-5 p-5 print:hidden">
+                <RequestId value={crypto.randomUUID()} />
+                {version}
+                <FormDetails summary={t("ask.title")} className="text-accent">
+                  <div className="mt-3 grid gap-4">
+                    <PointsField points={ticket.servicePoints} />
+                    <TextField name="body" label={t("ask.text")} required={false} rows={3} />
+                    <SubmitButton className="button-secondary w-fit">{t("ask.send")}</SubmitButton>
+                  </div>
+                </FormDetails>
+              </ActionForm>
+            )}
             {/* Again where the work on a ticket ends */}
             {!isRequester && (nextTicket || typeof searchParams.list === "string") && (
               <div className="mt-4 flex justify-end">

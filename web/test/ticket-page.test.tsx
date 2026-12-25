@@ -83,6 +83,8 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     widerProblem: false, journey: status === "NEW" ? [{ status, at }] : [{ status: "NEW", at }, { status, at }],
     mainTicket: null,
     linkedTickets: [],
+    servicePoints: [],
+    closesOn: null,
     ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
@@ -176,6 +178,40 @@ test("a ticket that an agent typed for a caller says so, to everybody", async ()
   }
 });
 
+const point = { textFr: "La salle", textAr: "القاعة", textEn: "The room" };
+
+test("an agent asks for the points of the service, and the ticket waits", async () => {
+  const [ask] = (await render(agent, "NEW", [], { servicePoints: [point], version: 3 })).filter(({ html }) => html.includes('name="point La salle"'));
+  expect(ask!.html).toContain("The room");
+  const data = new FormData();
+  expect(await ask!.action(emptyForm, data)).toMatchObject({ errors: { points: { text: "none" } } });
+  expect(api).not.toHaveBeenCalled();
+  data.set("point La salle", "on");
+  data.set("requestId", "one");
+  data.set("version", "3");
+  api.mockResolvedValue({ ok: false, failure: "unavailable" });
+  expect((await ask!.action(emptyForm, data)).values).toMatchObject({ "point La salle": "on", requestId: "one" });
+  api.mockResolvedValue({ ok: true, data: { status: "WAITING", messages: [{ body: "", internal: false, points: [point] }] } });
+  expect(await ask!.action(emptyForm, data)).toMatchObject({ done: true });
+  expect(api.mock.lastCall).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: "one", body: "", internal: false, points: ["La salle"], status: "WAITING", version: 3 } }]);
+  for (const status of ["RESOLVED", "CLOSED"] as const) expect(await renderPage(agent, status, [], { servicePoints: [point] })).not.toContain('name="point La salle"');
+});
+
+test("an automatic closing is announced with its last day", async () => {
+  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "RESOLVED", [], { closesOn: "2027-01-05" });
+  expect(html).toContain("Closes automatically after Tuesday, 5 January 2027");
+  expect(html).toContain(messages.followUp.closingText);
+});
+
+test("a question is read in the language of the page", async () => {
+  const at = "2026-08-22T10:00:00Z";
+  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "WAITING", [], { messages: [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "", points: [point], internal: false, createdAt: at }] });
+  expect(html).toContain(messages.ask.asked);
+  // Also in the notice above everything else
+  for (const part of html.split(messages.ticket.answer)) expect(part).toContain("The room");
+  expect(html).not.toContain("La salle");
+});
+
 test("closing for good is folded away, with a warning", async () => {
   const [move] = await render(agent, "RESOLVED", ["CLOSED", "IN_PROGRESS"]);
   const [, folded] = move!.html.split("<details");
@@ -190,7 +226,7 @@ test("whoever meets a closed ticket learns what they can do", async () => {
 });
 
 test("a ticket that waits for its requester begins with the question", async () => {
-  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, internal, createdAt: "2026-08-22T10:00:00Z" });
+  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, points: [], internal, createdAt: "2026-08-22T10:00:00Z" });
   const change = { messages: [say(1, "First"), say(2, "Which room?"), say(3, "Mine", false, false)] };
   const requester: User = { ...agent, id: "r", role: "REQUESTER" };
   const [beforeAnswer] = (await renderPage(requester, "WAITING", [], change)).split(messages.ticket.answer);
@@ -286,4 +322,13 @@ test("a linked ticket shows its main ticket and takes no others", async () => {
   expect(html).toContain("Unlink ticket no. 7");
   expect(html).not.toContain('name="numbers"');
   expect(await renderPage(agent, "CLOSED", [], { widerProblem: true, mainTicket: linked(40, "Main one") })).not.toContain("Unlink");
+});
+
+test("an answer can become a help article once the ticket is resolved, and only the unit is asked", async () => {
+  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "Restart it", points: [], internal: false, createdAt: "2026-08-22T10:00:00Z" }];
+  const link = 'href="/en/tickets/7/article"';
+  expect(await renderPage(agent, "RESOLVED", [], { messages })).toContain(link);
+  expect(await renderPage(agent, "IN_PROGRESS", [], { messages })).not.toContain(link);
+  expect(await renderPage(agent, "RESOLVED", [], { messages: [{ ...messages[0]!, internal: true }] })).not.toContain(link);
+  expect(await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "RESOLVED", [], { messages })).not.toContain(link);
 });

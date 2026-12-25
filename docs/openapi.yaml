@@ -124,24 +124,6 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
-  /api/users/{id}/open-tickets:
-    parameters: [{ $ref: "#/components/parameters/id" }]
-    put:
-      operationId: handOverTickets
-      summary: Give all open tickets (NEW, IN_PROGRESS, WAITING) of an agent to another one, or with null to nobody. Admin only.
-      description: The new assignee must be in `/api/agents` and somebody else (400 otherwise). They get one notification per ticket.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [assigneeId]
-              properties: { assigneeId: { type: [string, "null"], format: uuid } }
-      responses:
-        "204": { description: Done. Also when there was no open ticket. }
-        "400": { $ref: "#/components/responses/Problem" }
-        "403": { $ref: "#/components/responses/Problem" }
   /api/agents:
     get:
       operationId: listAgents
@@ -207,6 +189,7 @@ paths:
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
         - { $ref: "#/components/parameters/neededBeforeDue" }
+        - { $ref: "#/components/parameters/neededWithin" }
         - { $ref: "#/components/parameters/sort" }
         - { name: page, in: query, description: Starts at 0., schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -256,7 +239,14 @@ paths:
               required: [body]
               properties:
                 requestId: { type: [string, "null"], format: uuid, description: "Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says." }
-                body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+                body: { type: string, maxLength: 5000, description: Not blank unless there are points. }
+                points:
+                  type: array
+                  maxItems: 50
+                  items: { type: string }
+                  description: |
+                    Agent and admin only. What the requester should still tell: the French texts of some of
+                    `TicketDetail.servicePoints`. Only with status WAITING (400). 409 if the service no longer has one of them.
                 internal: { type: boolean, default: false }
                 status: { type: [string, "null"], enum: [WAITING, RESOLVED, null], description: "Agent and admin only (403), and not with an internal note (400)." }
                 version: { $ref: "#/components/schemas/ExpectedVersion" }
@@ -333,6 +323,7 @@ paths:
         - { $ref: "#/components/parameters/mainNumber" }
         - { $ref: "#/components/parameters/overdue" }
         - { $ref: "#/components/parameters/neededBeforeDue" }
+        - { $ref: "#/components/parameters/neededWithin" }
         - { $ref: "#/components/parameters/sort" }
       responses:
         "200": { description: UTF-8 with byte order mark. Cells that a spreadsheet would run as a formula are neutralised., content: { text/csv: { schema: { type: string } } } }
@@ -357,7 +348,7 @@ paths:
       summary: Correct the day for which the ticket is needed, or take it away with null. Agent and admin only.
       description: |
         Today in Morocco or later, within a year (400 otherwise). Sets a new dueAt. Not on a RESOLVED or CLOSED ticket (409),
-        because it would change afterwards whether the ticket was resolved in time.
+        nor to postpone one that is overdue already (400): it would change afterwards whether the ticket was in time.
       requestBody:
         required: true
         content:
@@ -370,6 +361,31 @@ paths:
                 version: { $ref: "#/components/schemas/ExpectedVersion" }
       responses:
         "200": { description: The updated ticket, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/article-draft:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    get:
+      operationId: getArticleDraft
+      summary: >-
+        The subject and the public answers of the unit, latest first, without the names, addresses and long numbers of
+        those who asked. Not for requesters.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ArticleDraft" } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/tickets/{number}/article-proposal:
+    parameters: [{ $ref: "#/components/parameters/number" }]
+    post:
+      operationId: proposeArticle
+      summary: >-
+        Proposes a help article to the admins. 400 when the text still has a name or a number of those who asked,
+        409 when the ticket is not resolved or has a proposal already. Not for requesters.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewArticleProposal" } } } }
+      responses:
+        "204": { description: Proposed }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
@@ -476,6 +492,22 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Sla" } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Sla" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/settings/follow-up:
+    get:
+      operationId: getFollowUp
+      summary: What happens by itself after so many working days. Agent and admin.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FollowUp" } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: setFollowUp
+      summary: Admin only. Also counts for tickets that are waiting or resolved already.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FollowUp" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FollowUp" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
@@ -595,7 +627,7 @@ paths:
       summary: Those shown now, most serious first. An admin may add all=true to get every one.
       parameters: [{ name: all, in: query, description: Ignored unless admin., schema: { type: boolean, default: false } }]
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } }
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ShownAnnouncement" } } } } }
         "401": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createAnnouncement
@@ -605,6 +637,7 @@ paths:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Announcement" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/announcements/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     put:
@@ -624,6 +657,28 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/announcements/{id}/tickets:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: reportSameProblem
+      summary: |
+        Requesters only. "I have the same problem": opens a ticket with the text of the announcement, linked to its main
+        ticket, or answers with the one that the caller has about it already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language: { type: string, enum: [FR, AR, EN], description: That of the text of the ticket. }
+      responses:
+        "200": { description: The ticket of the caller, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/services:
     get:
       operationId: listServices
@@ -662,12 +717,14 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createArticle
-      summary: Admin only.
+      summary: Admin only. The proposal it was made from, if any, is deleted; 409 when that is gone already.
+      parameters: [{ name: proposal, in: query, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewArticle" } } } }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Article" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/articles/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     put:
@@ -687,6 +744,89 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/articles/{id}/feedback:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: judgeArticle
+      summary: Whether a published article helped the caller. A new opinion replaces the old one.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Opinion" } } } }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/article-feedback:
+    get:
+      operationId: listArticleFeedback
+      summary: Opinions of the last 90 days, counted per article; articles without any are left out. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ArticleFeedback" } } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/article-proposals:
+    get:
+      operationId: listArticleProposals
+      summary: Articles proposed from an answer, oldest first. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ArticleProposal" } } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/article-proposals/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: refuseArticleProposal
+      summary: Admin only.
+      responses:
+        "204": { description: Refused }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/missed-searches:
+    get:
+      operationId: listMissedSearches
+      summary: The 20 searches of the help centre that found nothing most often. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MissedSearch" } } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: addMissedSearch
+      summary: Counts a search that found nothing. Who searched is not stored, nor long numbers and addresses.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewMissedSearch" } } } }
+      responses:
+        "204": { description: Counted }
+        "400": { $ref: "#/components/responses/Problem" }
+  /api/missed-searches/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: settleMissedSearch
+      summary: Admin only.
+      responses:
+        "204": { description: Settled }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/workload:
+    get:
+      operationId: listWorkload
+      summary: >-
+        Unresolved tickets of nobody, of each agent, and of whoever else still has any. One that nobody has and that is
+        linked to an unresolved main ticket is left out here and in the list below. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Load" } } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/workload/tickets:
+    get:
+      operationId: listWorkloadTickets
+      summary: At most 100 unresolved tickets of one person, or of nobody without the parameter; the first to be due first. Admin only.
+      parameters: [{ name: assignee, in: query, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Ticket" } } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/workload/moves:
+    post:
+      operationId: moveTickets
+      summary: Hands tickets over. Those that are resolved or not with "from" any more are left alone. Admin only.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Move" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Moved" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
   /api/audit:
     get:
       operationId: listAudit
@@ -711,6 +851,7 @@ components:
     mine: { name: mine, in: query, description: Only tickets opened by the caller., schema: { type: boolean, default: false } }
     overdue: { name: overdue, in: query, schema: { type: boolean, default: false } }
     neededBeforeDue: { name: neededBeforeDue, in: query, description: Only tickets whose neededBeforeDue is true., schema: { type: boolean, default: false } }
+    neededWithin: { name: neededWithin, in: query, description: "Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first.", schema: { type: integer, minimum: 1, maximum: 366 } }
     sort: { name: sort, in: query, description: "UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first.", schema: { type: string, enum: [UPDATED, CREATED, DUE, NEEDED, PRIORITY], default: UPDATED } }
   requestBodies:
     Entity:
@@ -846,7 +987,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/Ticket"
         - type: object
-          required: [description, allowedStatuses, messages, history, attachments, rating, mainTicket, linkedTickets]
+          required: [description, allowedStatuses, messages, history, attachments, rating, mainTicket, linkedTickets, servicePoints, closesOn]
           properties:
             description: { type: string }
             allowedStatuses:
@@ -859,6 +1000,8 @@ components:
             rating: { oneOf: [{ $ref: "#/components/schemas/Rating" }, { type: "null" }] }
             mainTicket: { oneOf: [{ $ref: "#/components/schemas/LinkedTicket" }, { type: "null" }], description: The ticket this one is linked to. Always null for requesters. }
             linkedTickets: { type: array, description: "The tickets linked to this one, by number. Always empty for requesters.", items: { $ref: "#/components/schemas/LinkedTicket" } }
+            servicePoints: { type: array, description: "What the service wants to know, for asking what is missing. Empty for requesters, and without a service.", items: { $ref: "#/components/schemas/Point" } }
+            closesOn: { type: [string, "null"], format: date, description: "Announced to the requester: the last day in Morocco to reopen it, after which it is closed by itself. Null again if it is reopened or the requester writes." }
     LinkedTicket:
       type: object
       required: [number, subject, status, entity]
@@ -884,23 +1027,31 @@ components:
                   reason: { type: string, enum: [UNKNOWN, SAME_TICKET, NOT_OPEN, LINKED_ELSEWHERE, HAS_LINKED_TICKETS], description: "LINKED_ELSEWHERE for the main ticket means that it is linked itself." }
     Message:
       type: object
-      required: [id, author, fromStaff, body, internal, createdAt]
+      required: [id, author, fromStaff, body, points, internal, createdAt]
       properties:
         id: { type: integer, format: int64 }
         author: { $ref: "#/components/schemas/Person" }
         fromStaff: { type: boolean, description: "The author was an agent or admin when they wrote it, whatever they are now. For messages older than this field it was worked out from what the author did, and may be wrong for someone whose role changed." }
-        body: { type: string }
+        body: { type: string, description: Empty if only points were asked for. }
+        points: { type: array, description: "What the agent asked the requester to tell, each in all languages.", items: { $ref: "#/components/schemas/Point" } }
         internal: { type: boolean }
         createdAt: { type: string, format: date-time }
+    Point:
+      type: object
+      required: [textFr, textAr, textEn]
+      properties:
+        textFr: { type: string }
+        textAr: { type: string }
+        textEn: { type: string }
     HistoryEntry:
       type: object
       required: [id, actor, type, from, to, at]
       properties:
         id: { type: integer, format: int64, description: Counts from 1 within this answer. }
-        actor: { $ref: "#/components/schemas/Person" }
-        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON, FILE_DELETED, INTERNAL_FILE_DELETED] }
+        actor: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: "Null for what happened by itself: REMINDED, CLOSING, and the STATUS of an automatic closing." }
+        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, NEEDED_ON, FILE_DELETED, INTERNAL_FILE_DELETED, REMINDED, CLOSING] }
         from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON, or the name of the deleted file." }
-        to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON." }
+        to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON, or the last day to reopen the ticket for CLOSING." }
         at: { type: string, format: date-time }
     ExpectedVersion: { type: [integer, "null"], description: "The version the caller was looking at. If given and no longer current: 409." }
     Classification:
@@ -942,6 +1093,13 @@ components:
         HIGH: { type: integer, minimum: 1, maximum: 2000 }
         NORMAL: { type: integer, minimum: 1, maximum: 2000 }
         LOW: { type: integer, minimum: 1, maximum: 2000 }
+        version: { type: integer, description: "Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current." }
+    FollowUp:
+      type: object
+      required: [remindAfterDays, closeAfterDays, version]
+      properties:
+        remindAfterDays: { type: [integer, "null"], minimum: 1, maximum: 30, description: "The requester of a WAITING ticket gets a REMINDER, once for each wait. Null, as at first: never." }
+        closeAfterDays: { type: [integer, "null"], minimum: 3, maximum: 60, description: "A RESOLVED ticket is closed, never without CLOSING_SOON two working days before, and not while a message of the requester is the last word. Null, as at first: never." }
         version: { type: integer, description: "Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current." }
     Calendar:
       type: object
@@ -1054,10 +1212,10 @@ components:
       required: [id, type, ticketNumber, subject, actor, at, read]
       properties:
         id: { type: integer, format: int64 }
-        type: { type: string, enum: [NEW_TICKET, OPENED_FOR_YOU, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE], description: "Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between." }
+        type: { type: string, enum: [NEW_TICKET, OPENED_FOR_YOU, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE, REMINDER, CLOSING_SOON], description: "Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between; REMINDER and CLOSING_SOON to the requester, see /api/settings/follow-up." }
         ticketNumber: { type: integer, format: int64 }
         subject: { type: string }
-        actor: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: Null for OVERDUE. }
+        actor: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: "Null for OVERDUE, REMINDER and CLOSING_SOON." }
         at: { type: string, format: date-time }
         read: { type: boolean }
     UnreadCount:
@@ -1094,9 +1252,10 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
+        mainNumber: { type: [integer, "null"], format: int64, description: "The ticket it is about. Open and not linked to another (400), unless it was there before. Null or left out: none." }
     Announcement:
       type: object
-      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, version]
+      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, mainNumber, version]
       properties:
         id: { type: string, format: uuid }
         level: { type: string, enum: [INFO, WARNING, OUTAGE] }
@@ -1105,7 +1264,16 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
+        mainNumber: { type: [integer, "null"], format: int64, description: The ticket it is about. Always null for requesters. }
         version: { $ref: "#/components/schemas/Version" }
+    ShownAnnouncement:
+      allOf:
+        - $ref: "#/components/schemas/Announcement"
+        - type: object
+          required: [canReport, ticketNumber]
+          properties:
+            canReport: { type: boolean, description: Whether the caller may say that they have the same problem. }
+            ticketNumber: { type: [integer, "null"], format: int64, description: The ticket that the caller has about it already. Null for agents. }
     ServiceIcon: { type: string, enum: [ACCOUNT, NETWORK, LEARNING, RECORDS, EXAM, VIDEO, EQUIPMENT, SOFTWARE, WEBSITE, PRINTING, OTHER] }
     ServiceSummary:
       type: object
@@ -1126,7 +1294,7 @@ components:
         descriptionFr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionAr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionEn: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
-        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
+        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester." }
         hintAr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         hintEn: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         category: { $ref: "#/components/schemas/Category" }
@@ -1145,7 +1313,7 @@ components:
         descriptionFr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionAr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionEn: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
-        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
+        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester." }
         hintAr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         hintEn: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         category: { $ref: "#/components/schemas/Category" }
@@ -1180,6 +1348,87 @@ components:
         bodyEn: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
         published: { type: boolean }
         version: { $ref: "#/components/schemas/Version" }
+    Language: { type: string, enum: [fr, ar, en] }
+    NewArticleProposal:
+      type: object
+      required: [language, title, body]
+      properties:
+        language: { $ref: "#/components/schemas/Language" }
+        title: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+        body: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
+    ArticleProposal:
+      type: object
+      required: [id, ticketNumber, category, language, title, body, proposedBy, at]
+      properties:
+        id: { type: string, format: uuid }
+        ticketNumber: { type: integer, format: int64 }
+        category: { $ref: "#/components/schemas/Category" }
+        language: { $ref: "#/components/schemas/Language" }
+        title: { type: string }
+        body: { type: string }
+        proposedBy: { $ref: "#/components/schemas/Person" }
+        at: { type: string, format: date-time }
+    ArticleDraft:
+      type: object
+      required: [title, proposed, answers]
+      properties:
+        title: { type: string }
+        proposed: { type: boolean, description: Whether an article was proposed from this ticket and still waits. }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [id, text, at]
+            properties:
+              id: { type: integer, format: int64 }
+              text: { type: string }
+              at: { type: string, format: date-time }
+    Opinion:
+      type: object
+      required: [helpful]
+      properties:
+        helpful: { type: boolean }
+    ArticleFeedback:
+      type: object
+      required: [articleId, helpful, notHelpful]
+      properties:
+        articleId: { type: string, format: uuid }
+        helpful: { type: integer, format: int64 }
+        notHelpful: { type: integer, format: int64 }
+    NewMissedSearch:
+      type: object
+      required: [words]
+      properties:
+        words: { type: string, minLength: 1, maxLength: 100, description: Not blank. }
+    MissedSearch:
+      type: object
+      required: [id, words, times, lastAt]
+      properties:
+        id: { type: string, format: uuid }
+        words: { type: string }
+        times: { type: integer }
+        lastAt: { type: string, format: date-time }
+    Load:
+      type: object
+      required: [person, agent, open, waiting, late]
+      properties:
+        person: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: Null for the tickets of nobody. }
+        agent: { type: boolean, description: False for nobody and for somebody who is no longer an agent. }
+        open: { type: integer, description: New or in progress. }
+        waiting: { type: integer }
+        late: { type: integer, description: Among the open ones. }
+    Move:
+      type: object
+      required: [from, to, numbers]
+      properties:
+        from: { type: [string, "null"], format: uuid, description: Null for nobody. }
+        to: { type: [string, "null"], format: uuid, description: An agent, or null for nobody. }
+        numbers: { type: array, minItems: 1, maxItems: 100, items: { type: integer, format: int64 } }
+    Moved:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer }
     AuditEntry:
       type: object
       required: [id, actor, method, path, at]

@@ -22,12 +22,14 @@
     "marked": "Marked as read.",
     "types": {
       "NEW_TICKET": "{actor} opened ticket no. {number}",
+      "OPENED_FOR_YOU": "{actor} opened ticket no. {number} for you",
       "ASSIGNED": "{actor} assigned ticket no. {number} to you",
       "REPLY": "{actor} replied on ticket no. {number}",
       "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
       "STATUS": "{actor} changed the status of ticket no. {number}",
       "OVERDUE": "Ticket no. {number} is overdue",
-      "OPENED_FOR_YOU": "{actor} opened ticket no. {number} for you"
+      "REMINDER": "Ticket no. {number} is waiting for your answer",
+      "CLOSING_SOON": "Ticket no. {number} will soon close automatically"
     }
   },
   "palette": {
@@ -59,7 +61,6 @@
     "intro": "Write to the digitalisation unit. An agent takes your request, answers you, and you always see where it stands.",
     "signIn": "Sign in",
     "failed": "Sign-in did not complete. Try again; if it keeps failing, contact the digitalisation unit.",
-    "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for.",
     "who": "Who it is for",
     "whoText": "Staff of the institutions and central services.",
     "account": "Which account to use",
@@ -120,7 +121,8 @@
       "tell": "The ticket has to give your full name, your department and an extension where you can be reached.",
       "receive": "An agent of the unit checks who you are, then gives you a temporary password."
     },
-    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it."
+    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it.",
+    "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for."
   },
   "nav": {
     "label": "Main navigation",
@@ -148,7 +150,8 @@
       "board": "Board"
     },
     "calendar": "Calendar",
-    "services": "Services"
+    "services": "Services",
+    "workload": "Workload"
   },
   "ui": {
     "trail": "Breadcrumb",
@@ -164,7 +167,11 @@
       "label": "Announcements",
       "INFO": "Information:",
       "WARNING": "Warning:",
-      "OUTAGE": "Outage:"
+      "OUTAGE": "Outage:",
+      "same": "I have the same problem",
+      "yours": "See your ticket no. {number} about this",
+      "main": "Main ticket no. {number}",
+      "over": "This problem is no longer reported as ongoing. If you still have it, open a ticket."
     },
     "due": {
       "onTime": "Due {when}",
@@ -267,15 +274,15 @@
     "description": "Description",
     "descriptionHint": "What happens, since when, and on which device or service. Never give a password.",
     "submit": "Open the ticket",
-    "alreadyOpened": "An earlier version of this text already opened ticket no. {number}. To add to it, reply in that ticket. To open a second ticket anyway, send again.",
-    "sendAgain": "The service did not answer. Send again: if the ticket was already saved, it will not be opened twice.",
     "priority": "{name}: {meaning}",
     "priorities": {
       "LOW": "an improvement, or a nuisance without consequences",
       "NORMAL": "I can work, but not as well",
       "HIGH": "I can no longer do part of my work",
       "URGENT": "a whole department or an exam is blocked"
-    }
+    },
+    "alreadyOpened": "An earlier version of this text already opened ticket no. {number}. To add to it, reply in that ticket. To open a second ticket anyway, send again.",
+    "sendAgain": "The service did not answer. Send again: if the ticket was already saved, it will not be opened twice."
   },
   "ticket": {
     "title": "Ticket no. {number}",
@@ -288,11 +295,10 @@
     "replyHintAgent": "The requester and their entity will see it.",
     "replyHintRequester": "The digitalisation unit and your entity will see it.",
     "sendToRequester": "Send to the requester",
+    "sendAndWait": "Send and wait for the answer",
+    "sendAndResolve": "Send and resolve",
     "sendToUnit": "Send to the unit",
     "replySent": "Reply sent.",
-    "newMessages": "{count, plural, one {One new message.} other {{n} new messages.}}",
-    "changed": "This ticket has just changed.",
-    "showNews": "Show",
     "addNote": "Write an internal note",
     "noteText": "Internal note",
     "noteHint": "Only the digitalisation unit will see it. The requester is not told about it.",
@@ -309,13 +315,14 @@
     "take": "I’ll take it",
     "assigned": "Assignment saved.",
     "history": "History",
-    "sendAndWait": "Send and wait for the answer",
-    "sendAndResolve": "Send and resolve",
     "next": "Next ticket ({n} more)",
     "backToList": "Back to the list",
     "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
     "question": "{name} is waiting for your answer",
     "answer": "Answer now",
+    "newMessages": "{count, plural, one {One new message.} other {{n} new messages.}}",
+    "changed": "This ticket has just changed.",
+    "showNews": "Show",
     "sendAgain": "The service did not answer. Send again: the same text will not be saved twice.",
     "alreadySent": "An earlier version of this text was already saved: it is in the conversation above. To send this one too, send again.",
     "alreadySentOnly": "Your reply had already been sent, but the status of the ticket was not changed. Change it separately."
@@ -357,11 +364,14 @@
     "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”.",
     "LINKED": "{actor} linked this ticket to main ticket no. {to}.",
     "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
-    "FILE_DELETED": "{actor} deleted the file “{from}”.",
-    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”.",
     "NEEDED_ON": "{actor} changed the day it is needed from {from} to {to}.",
     "NEEDED_ON_SET": "{actor} noted that the ticket is needed on {to}.",
-    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}."
+    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}.",
+    "STATUS_BY_ITSELF": "The status changed automatically from “{from}” to “{to}”.",
+    "REMINDED": "The requester was reminded automatically.",
+    "CLOSING": "Automatic closing announced, after {to}.",
+    "FILE_DELETED": "{actor} deleted the file “{from}”.",
+    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”."
   },
   "entities": {
     "title": "Entities",
@@ -401,11 +411,6 @@
     "access": "Access",
     "noAccess": "No access",
     "openTickets": "{count, plural, one {{n} open ticket assigned} other {{n} open tickets assigned}}",
-    "handOver": "Pass these tickets on",
-    "handOverTo": "Pass the open tickets of {name} on to",
-    "nobody": "Nobody: for anyone to take",
-    "handOverSubmit": "Pass on",
-    "handedOver": "Tickets passed on.",
     "closeAccess": "Close access",
     "giveAccess": "Give access back",
     "accessOf": "of {name}",
@@ -479,7 +484,11 @@
     "created": "Announcement added.",
     "deleted": "Announcement deleted.",
     "deleteTitle": "Delete this announcement?",
-    "deleteText": "It disappears for everyone at once. To keep a record of it, set an end date instead."
+    "deleteText": "It disappears for everyone at once. To keep a record of it, set an end date instead.",
+    "problem": "Tickets about the same problem",
+    "problemText": "With a main ticket, the announcement offers “I have the same problem”: one click opens a ticket already linked to the main ticket, only one for each person. Requesters do not see its number.",
+    "mainNumber": "Number of the main ticket (optional)",
+    "invalidMain": "Give an open ticket that is not linked to another one itself."
   },
   "articles": {
     "title": "Help articles",
@@ -509,7 +518,19 @@
     "created": "Article added.",
     "deleted": "Article deleted.",
     "deleteTitle": "Delete this article?",
-    "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft."
+    "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft.",
+    "proposals": "Proposed articles",
+    "proposalsText": "Answers that agents find useful for everybody. Open one to review, translate and publish it.",
+    "refuse": "Dismiss",
+    "fromProposal": "Proposed by {name}. Check that the text points to nobody, then fill in the other languages.",
+    "opinions": "Helped (90 days)",
+    "noOpinion": "No answers",
+    "counted": "Yes: {yes}, no: {no}",
+    "improve": "Needs work",
+    "missed": "Searches that found nothing",
+    "missedText": "What people looked for in the help centre and did not find, without saying who. A search nobody has made for 90 days disappears.",
+    "times": "{count, plural, one {{n} time} other {{n} times}}",
+    "settle": "Done"
   },
   "sla": {
     "title": "Time limits",
@@ -554,10 +575,13 @@
       "daysOffChanged": "{actor} changed the days off.",
       "serviceAdded": "{actor} added a service to the catalogue.",
       "serviceChanged": "{actor} changed a service of the catalogue.",
+      "entityDeleted": "{actor} deleted an entity.",
+      "followUpChanged": "{actor} changed the reminders and automatic closing.",
+      "proposalRefused": "{actor} dismissed a proposed article.",
+      "missedSettled": "{actor} removed a search that found nothing from the list.",
+      "ticketsMoved": "{actor} handed tickets over to somebody else.",
       "accessChanged": "{actor} closed somebody’s access or gave it back.",
-      "ticketsHandedOver": "{actor} passed on the open tickets of an agent.",
-      "ticketsExported": "{actor} exported a list of tickets.",
-      "entityDeleted": "{actor} deleted an entity."
+      "ticketsExported": "{actor} exported a list of tickets."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -565,8 +589,7 @@
       "templateChanged": "{actor} changed the ready-made reply “{name}”.",
       "articleChanged": "{actor} changed the help article “{name}”.",
       "serviceChanged": "{actor} changed the service “{name}”.",
-      "accessChanged": "{actor} closed the access of {name} or gave it back.",
-      "ticketsHandedOver": "{actor} passed on the open tickets of {name}."
+      "accessChanged": "{actor} closed the access of {name} or gave it back."
     }
   },
   "help": {
@@ -586,12 +609,13 @@
     "stillStuck": "Still stuck?",
     "stillStuckText": "Open a ticket: the category will already be chosen.",
     "openTicket": "Open a ticket",
-    "related": "In the same category"
+    "related": "In the same category",
+    "judge": "Did this help?",
+    "yes": "Yes",
+    "no": "No",
+    "judged": "Thank you, your answer is saved."
   },
   "form": {
-    "restored": "The text that you had not sent yet is back.",
-    "discard": "Discard it",
-    "signIn": "Sign in in a new tab",
     "required": "This field is required.",
     "incomplete": "Complete or correct this value.",
     "tooLong": "This text is over {max, plural, one {{n} character} other {{n} characters}}. Shorten it.",
@@ -603,10 +627,12 @@
       "conflict": "The ticket changed in the meantime and your action was not applied. The page now shows its current state.",
       "busy": "Too many requests at once. Nothing was saved: wait a minute, then try again.",
       "unavailable": "The service did not answer. Before trying again, check in another tab whether the action was already saved."
-    }
+    },
+    "restored": "The text that you had not sent yet is back.",
+    "discard": "Discard it",
+    "signIn": "Sign in in a new tab"
   },
   "ticketList": {
-    "skip": "Skip to the tickets",
     "statusAndPriority": "Status and priority",
     "number": "No. {number}",
     "viewsLabel": "Views",
@@ -627,8 +653,8 @@
       "UPDATED": "Latest activity",
       "CREATED": "Newest first",
       "DUE": "Due soonest",
-      "PRIORITY": "Most urgent",
-      "NEEDED": "Needed soonest"
+      "NEEDED": "Needed soonest",
+      "PRIORITY": "Most urgent"
     },
     "any": "Show all",
     "me": "Me",
@@ -674,7 +700,8 @@
         "title": "Nothing is waiting for you",
         "text": "When an agent needs something from you, the ticket appears here."
       }
-    }
+    },
+    "skip": "Skip to the tickets"
   },
   "board": {
     "description": "Drag a card to its next status, or use its menu. Tickets due soonest come first, and the latest resolved and closed ones.",
@@ -966,7 +993,9 @@
     "resolved": "Resolved on",
     "description": "Start of the description",
     "signature": "Signature and stamp",
-    "printed": "Printed on {when}, Moroccan time"
+    "printed": "Printed on {when}, Moroccan time",
+    "code": "QR code that leads to the ticket",
+    "scan": "The code at the top of the page leads to this request, after signing in."
   },
   "linked": {
     "title": "Same fault, several tickets",
@@ -1116,14 +1145,15 @@
     "hintFr": "What to tell us, in French",
     "hintAr": "What to tell us, in Arabic",
     "hintEn": "What to tell us, in English",
-    "hintFormat": "One point per line.",
+    "hintFormat": "One point per line, with as many lines in each language.",
     "toTell": "What to tell us in the ticket",
     "add": "Add the service",
     "addOff": "Add without offering it",
     "switchOff": "Save and switch off",
     "switchOn": "Save and offer",
     "saved": "Service saved.",
-    "created": "Service added."
+    "created": "Service added.",
+    "hintLines": "{count, plural, one {Write {n} line, as in French.} other {Write {n} lines, as in French.}}"
   },
   "needed": {
     "label": "When do you need it?",
@@ -1136,7 +1166,8 @@
     "correct": "Change the day it is needed",
     "correctHint": "A later day postpones the due date, a close one does not bring it forward. Leave it empty if there is none.",
     "save": "Save the day",
-    "saved": "Day saved."
+    "saved": "Day saved.",
+    "overdue": "This ticket is already overdue: a day can no longer postpone its due date."
   },
   "forCaller": {
     "open": "Open for someone",
@@ -1154,5 +1185,79 @@
     "openTickets": "Their open tickets",
     "openTicketsText": "If the call is about one of them, open it rather than create another.",
     "typedBy": "Ticket typed by {name}"
+  },
+  "ask": {
+    "title": "Ask for what is missing",
+    "points": "What is missing",
+    "hint": "The requester reads these points in their language, and the ticket waits for their answer.",
+    "none": "Tick at least one point.",
+    "text": "Anything to add (optional)",
+    "send": "Ask and wait for the answer",
+    "sent": "Question sent. The ticket waits for the answer.",
+    "asked": "To go on, we still need:"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "list": "List",
+    "layout": "Layout",
+    "count": "{count, plural, =0 {Nothing is needed in the next six weeks} one {{n} ticket needed in the next six weeks} other {{n} tickets needed in the next six weeks}}",
+    "limit": "The first {n} are shown, use a filter to see the others.",
+    "nothing": "Nothing is needed.",
+    "off": "Day off: {name}",
+    "otherHours": "{name}, {when}: other hours.",
+    "closure": "{name}, {when}: closed.",
+    "download": "Add to my calendar (.ics)",
+    "event": "Ticket no. {number}: {name}"
+  },
+  "followUp": {
+    "title": "Reminders and automatic closing",
+    "intro": "In working days, by the calendar. Leave a field empty to do nothing automatically.",
+    "remindAfterDays": "Remind the requester after (days)",
+    "remindAfterDaysHint": "From 1 to 30. One reminder each time a ticket waits for an answer. A waiting ticket is never closed automatically.",
+    "closeAfterDays": "Close a resolved ticket after (days)",
+    "closeAfterDaysHint": "From 3 to 60. The requester is told two working days before. If they write or reopen the ticket, it is not closed.",
+    "range": "Give a whole number of days from {from} to {to}, or leave it empty.",
+    "save": "Save",
+    "saved": "Settings saved. They also apply to tickets that are waiting or resolved already.",
+    "closing": "Closes automatically after {when}",
+    "closingText": "Is everything working? Then there is nothing to do. If not, reopen the ticket or write to us before then.",
+    "closingStaff": "The requester has been told. If they write or reopen the ticket, it is not closed."
+  },
+  "proposal": {
+    "link": "Propose a help article",
+    "intro": "An answer that helped one person may help everybody. An administrator will review, translate and publish it.",
+    "check": "The requester’s name, address and numbers are replaced with “…”. Read the text again: it must make sense without the ticket and point to nobody.",
+    "language": "Language of the text",
+    "title": "Title",
+    "body": "Text of the article",
+    "submit": "Propose the article",
+    "sent": "Article proposed to the administrators.",
+    "waiting": "An article was proposed from this ticket. It is waiting for an administrator.",
+    "personal": "The text still has the requester’s name, address or one of their numbers, or the ticket number. Remove them, then propose it again.",
+    "others": "Other answers sent",
+    "use": "Start from this answer"
+  },
+  "workload": {
+    "title": "Workload",
+    "intro": "The tickets each person still has to deal with. Before leave or a departure, open a line to hand its tickets over to a colleague. A ticket that nobody has and that is linked to a main ticket still open is not counted: it is resolved with that one.",
+    "person": "Agent",
+    "open": "To deal with",
+    "waiting": "Waiting for the requester",
+    "late": "Of which overdue",
+    "nobody": "Nobody",
+    "former": "No longer an agent",
+    "handOver": "Hand over tickets",
+    "of": "Tickets of {name}",
+    "ofNobody": "Tickets of nobody",
+    "count": "{count, plural, =0 {No ticket to deal with} one {{n} ticket to deal with or waiting} other {{n} tickets to deal with or waiting}}",
+    "to": "Hand the ticked tickets over to",
+    "choose": "Choose a person",
+    "move": "Hand over",
+    "hint": "All tickets are ticked: untick those that stay. The person you choose is told, and the history of each ticket keeps the change.",
+    "first": "{count, plural, one {Only the {n} ticket that is due first is shown.} other {Only the {n} tickets that are due first are shown.}}",
+    "picks": "Tickets to hand over",
+    "moved": "Tickets handed over.",
+    "noneTicked": "Tick at least one ticket.",
+    "someLeft": "{count, plural, one {{n} ticket was not handed over: it was resolved or given to somebody else in the meantime. Any others were.} other {{n} tickets were not handed over: they were resolved or given to somebody else in the meantime. Any others were.}}"
   }
 }

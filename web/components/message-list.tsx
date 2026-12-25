@@ -1,7 +1,8 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ViewTransition } from "react";
 import type { Message } from "@/lib/api";
 import { type TicketEvent, timeline } from "@/lib/conversation";
+import { inLanguage } from "@/lib/languages";
 import { HistoryList } from "./history-list";
 import { Avatar } from "./ui/avatar";
 import { Icon } from "./ui/icon";
@@ -22,6 +23,24 @@ const looks = {
   requester: "rounded-lg rounded-ss-xs bg-surface p-4 shadow-panel",
 };
 
+/** What an agent ticked as missing, in the language of whoever reads it. */
+export function AskedPoints({ points }: Pick<Message, "points">) {
+  const t = useTranslations("ask");
+  const locale = useLocale();
+  return (
+    <>
+      <p className="font-semibold">{t("asked")}</p>
+      <ul className="mt-1 grid list-disc gap-1 ps-5">
+        {points.map((point) => (
+          <li key={point.textFr} className="[overflow-wrap:anywhere]">
+            {inLanguage(point, "text", locale)}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function MessageList({ messages, events = [], requesterId }: MessageListProps) {
   const t = useTranslations();
   if (messages.length === 0) return <p className="text-sm text-muted">{t("ticket.noMessages")}</p>;
@@ -35,7 +54,7 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
             </li>
           );
         }
-        const { id, author, fromStaff, body, internal, createdAt } = item;
+        const { id, author, fromStaff, body, points, internal, createdAt } = item;
         return (
           <ViewTransition key={id} enter="message" default="none">
             <li
@@ -59,9 +78,16 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
                   </span>
                 </p>
               </div>
-              <p dir="auto" className="user-text mt-3">
-                {body}
-              </p>
+              {points.length > 0 && (
+                <div className="mt-3">
+                  <AskedPoints points={points} />
+                </div>
+              )}
+              {body && (
+                <p dir="auto" className="user-text mt-3">
+                  {body}
+                </p>
+              )}
             </li>
           </ViewTransition>
         );

@@ -136,28 +136,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/users/{id}/open-tickets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["id"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Give all open tickets (NEW, IN_PROGRESS, WAITING) of an agent to another one, or with null to nobody. Admin only.
-         * @description The new assignee must be in `/api/agents` and somebody else (400 otherwise). They get one notification per ticket.
-         */
-        put: operations["handOverTickets"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/agents": {
         parameters: {
             query?: never;
@@ -403,10 +381,48 @@ export interface paths {
         /**
          * Correct the day for which the ticket is needed, or take it away with null. Agent and admin only.
          * @description Today in Morocco or later, within a year (400 otherwise). Sets a new dueAt. Not on a RESOLVED or CLOSED ticket (409),
-         *     because it would change afterwards whether the ticket was resolved in time.
+         *     nor to postpone one that is overdue already (400): it would change afterwards whether the ticket was in time.
          */
         put: operations["setTicketNeededOn"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/article-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        /** The subject and the public answers of the unit, latest first, without the names, addresses and long numbers of those who asked. Not for requesters. */
+        get: operations["getArticleDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/article-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Proposes a help article to the admins. 400 when the text still has a name or a number of those who asked, 409 when the ticket is not resolved or has a proposal already. Not for requesters. */
+        post: operations["proposeArticle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -531,6 +547,24 @@ export interface paths {
         get: operations["getSla"];
         /** Admin only. Applies to tickets created, reopened or given another priority afterwards. */
         put: operations["setSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happens by itself after so many working days. Agent and admin. */
+        get: operations["getFollowUp"];
+        /** Admin only. Also counts for tickets that are waiting or resolved already. */
+        put: operations["setFollowUp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -758,6 +792,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/announcements/{id}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Requesters only. "I have the same problem": opens a ticket with the text of the announcement, linked to its main
+         *     ticket, or answers with the one that the caller has about it already.
+         */
+        post: operations["reportSameProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services": {
         parameters: {
             query?: never;
@@ -805,7 +861,7 @@ export interface paths {
         /** Help articles, ordered by French title. Only published ones, except for an admin. */
         get: operations["listArticles"];
         put?: never;
-        /** Admin only. */
+        /** Admin only. The proposal it was made from, if any, is deleted; 409 when that is gone already. */
         post: operations["createArticle"];
         delete?: never;
         options?: never;
@@ -828,6 +884,166 @@ export interface paths {
         post?: never;
         /** Admin only. */
         delete: operations["deleteArticle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/articles/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Whether a published article helped the caller. A new opinion replaces the old one. */
+        put: operations["judgeArticle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opinions of the last 90 days, counted per article; articles without any are left out. Admin only. */
+        get: operations["listArticleFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Articles proposed from an answer, oldest first. Admin only. */
+        get: operations["listArticleProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-proposals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin only. */
+        delete: operations["refuseArticleProposal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missed-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 20 searches of the help centre that found nothing most often. Admin only. */
+        get: operations["listMissedSearches"];
+        put?: never;
+        /** Counts a search that found nothing. Who searched is not stored, nor long numbers and addresses. */
+        post: operations["addMissedSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missed-searches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin only. */
+        delete: operations["settleMissedSearch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unresolved tickets of nobody, of each agent, and of whoever else still has any. One that nobody has and that is linked to an unresolved main ticket is left out here and in the list below. Admin only. */
+        get: operations["listWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** At most 100 unresolved tickets of one person, or of nobody without the parameter; the first to be due first. Admin only. */
+        get: operations["listWorkloadTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hands tickets over. Those that are resolved or not with "from" any more are left alone. Admin only. */
+        post: operations["moveTickets"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1028,6 +1244,13 @@ export interface components {
             mainTicket: components["schemas"]["LinkedTicket"] | null;
             /** @description The tickets linked to this one, by number. Always empty for requesters. */
             linkedTickets: components["schemas"]["LinkedTicket"][];
+            /** @description What the service wants to know, for asking what is missing. Empty for requesters, and without a service. */
+            servicePoints: components["schemas"]["Point"][];
+            /**
+             * Format: date
+             * @description Announced to the requester: the last day in Morocco to reopen it, after which it is closed by itself. Null again if it is reopened or the requester writes.
+             */
+            closesOn: string | null;
         };
         LinkedTicket: {
             /** Format: int64 */
@@ -1054,10 +1277,18 @@ export interface components {
             author: components["schemas"]["Person"];
             /** @description The author was an agent or admin when they wrote it, whatever they are now. For messages older than this field it was worked out from what the author did, and may be wrong for someone whose role changed. */
             fromStaff: boolean;
+            /** @description Empty if only points were asked for. */
             body: string;
+            /** @description What the agent asked the requester to tell, each in all languages. */
+            points: components["schemas"]["Point"][];
             internal: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        Point: {
+            textFr: string;
+            textAr: string;
+            textEn: string;
         };
         HistoryEntry: {
             /**
@@ -1065,12 +1296,13 @@ export interface components {
              * @description Counts from 1 within this answer.
              */
             id: number;
-            actor: components["schemas"]["Person"];
+            /** @description Null for what happened by itself: REMINDED, CLOSING, and the STATUS of an automatic closing. */
+            actor: components["schemas"]["Person"] | null;
             /** @enum {string} */
-            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON" | "FILE_DELETED" | "INTERNAL_FILE_DELETED";
+            type: "CREATED" | "STATUS" | "ASSIGNEE" | "CATEGORY" | "PRIORITY" | "LINKED" | "UNLINKED" | "NEEDED_ON" | "FILE_DELETED" | "INTERNAL_FILE_DELETED" | "REMINDED" | "CLOSING";
             /** @description Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the previous day or null for NEEDED_ON, or the name of the deleted file. */
             from: string | null;
-            /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON. */
+            /** @description New status, or new assignee's name, or the main ticket's number for LINKED, or the new day or null for NEEDED_ON, or the last day to reopen the ticket for CLOSING. */
             to: string | null;
             /** Format: date-time */
             at: string;
@@ -1112,6 +1344,14 @@ export interface components {
             HIGH: number;
             NORMAL: number;
             LOW: number;
+            /** @description Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current. */
+            version: number;
+        };
+        FollowUp: {
+            /** @description The requester of a WAITING ticket gets a REMINDER, once for each wait. Null, as at first: never. */
+            remindAfterDays: number | null;
+            /** @description A RESOLVED ticket is closed, never without CLOSING_SOON two working days before, and not while a message of the requester is the last word. Null, as at first: never. */
+            closeAfterDays: number | null;
             /** @description Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current. */
             version: number;
         };
@@ -1271,14 +1511,14 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between; REMINDER and CLOSING_SOON to the requester, see /api/settings/follow-up.
              * @enum {string}
              */
-            type: "NEW_TICKET" | "OPENED_FOR_YOU" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
+            type: "NEW_TICKET" | "OPENED_FOR_YOU" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE" | "REMINDER" | "CLOSING_SOON";
             /** Format: int64 */
             ticketNumber: number;
             subject: string;
-            /** @description Null for OVERDUE. */
+            /** @description Null for OVERDUE, REMINDER and CLOSING_SOON. */
             actor: components["schemas"]["Person"] | null;
             /** Format: date-time */
             at: string;
@@ -1321,6 +1561,11 @@ export interface components {
              * @description After startsAt.
              */
             endsAt: string | null;
+            /**
+             * Format: int64
+             * @description The ticket it is about. Open and not linked to another (400), unless it was there before. Null or left out: none.
+             */
+            mainNumber?: number | null;
         };
         Announcement: {
             /** Format: uuid */
@@ -1340,7 +1585,21 @@ export interface components {
              * @description After startsAt.
              */
             endsAt: string | null;
+            /**
+             * Format: int64
+             * @description The ticket it is about. Always null for requesters.
+             */
+            mainNumber: number | null;
             version: components["schemas"]["Version"];
+        };
+        ShownAnnouncement: components["schemas"]["Announcement"] & {
+            /** @description Whether the caller may say that they have the same problem. */
+            canReport: boolean;
+            /**
+             * Format: int64
+             * @description The ticket that the caller has about it already. Null for agents.
+             */
+            ticketNumber: number | null;
         };
         /** @enum {string} */
         ServiceIcon: "ACCOUNT" | "NETWORK" | "LEARNING" | "RECORDS" | "EXAM" | "VIDEO" | "EQUIPMENT" | "SOFTWARE" | "WEBSITE" | "PRINTING" | "OTHER";
@@ -1365,7 +1624,7 @@ export interface components {
             descriptionAr: string;
             /** @description Not blank. One or two sentences. */
             descriptionEn: string;
-            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            /** @description Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester. */
             hintFr: string;
             /** @description Not blank. What to tell us in the ticket, one point per line. */
             hintAr: string;
@@ -1393,7 +1652,7 @@ export interface components {
             descriptionAr: string;
             /** @description Not blank. One or two sentences. */
             descriptionEn: string;
-            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            /** @description Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester. */
             hintFr: string;
             /** @description Not blank. What to tell us in the ticket, one point per line. */
             hintAr: string;
@@ -1441,6 +1700,90 @@ export interface components {
             bodyEn: string;
             published: boolean;
             version: components["schemas"]["Version"];
+        };
+        /** @enum {string} */
+        Language: "fr" | "ar" | "en";
+        NewArticleProposal: {
+            language: components["schemas"]["Language"];
+            /** @description Not blank. */
+            title: string;
+            /** @description Not blank. */
+            body: string;
+        };
+        ArticleProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            ticketNumber: number;
+            category: components["schemas"]["Category"];
+            language: components["schemas"]["Language"];
+            title: string;
+            body: string;
+            proposedBy: components["schemas"]["Person"];
+            /** Format: date-time */
+            at: string;
+        };
+        ArticleDraft: {
+            title: string;
+            /** @description Whether an article was proposed from this ticket and still waits. */
+            proposed: boolean;
+            answers: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        Opinion: {
+            helpful: boolean;
+        };
+        ArticleFeedback: {
+            /** Format: uuid */
+            articleId: string;
+            /** Format: int64 */
+            helpful: number;
+            /** Format: int64 */
+            notHelpful: number;
+        };
+        NewMissedSearch: {
+            /** @description Not blank. */
+            words: string;
+        };
+        MissedSearch: {
+            /** Format: uuid */
+            id: string;
+            words: string;
+            times: number;
+            /** Format: date-time */
+            lastAt: string;
+        };
+        Load: {
+            /** @description Null for the tickets of nobody. */
+            person: components["schemas"]["Person"] | null;
+            /** @description False for nobody and for somebody who is no longer an agent. */
+            agent: boolean;
+            /** @description New or in progress. */
+            open: number;
+            waiting: number;
+            /** @description Among the open ones. */
+            late: number;
+        };
+        Move: {
+            /**
+             * Format: uuid
+             * @description Null for nobody.
+             */
+            from: string | null;
+            /**
+             * Format: uuid
+             * @description An agent
+             */
+            to: string | null;
+            numbers: number[];
+        };
+        Moved: {
+            count: number;
         };
         AuditEntry: {
             /** Format: int64 */
@@ -1495,6 +1838,8 @@ export interface components {
         overdue: boolean;
         /** @description Only tickets whose neededBeforeDue is true. */
         neededBeforeDue: boolean;
+        /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+        neededWithin: number;
         /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
         sort: "UPDATED" | "CREATED" | "DUE" | "NEEDED" | "PRIORITY";
     };
@@ -1737,35 +2082,6 @@ export interface operations {
             409: components["responses"]["Problem"];
         };
     };
-    handOverTickets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["id"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    assigneeId: string | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Done. Also when there was no open ticket. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-        };
-    };
     listAgents: {
         parameters: {
             query?: never;
@@ -1886,6 +2202,8 @@ export interface operations {
                 overdue?: components["parameters"]["overdue"];
                 /** @description Only tickets whose neededBeforeDue is true. */
                 neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+                neededWithin?: components["parameters"]["neededWithin"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
                 /** @description Starts at 0. */
@@ -1975,8 +2293,13 @@ export interface operations {
                      * @description Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says.
                      */
                     requestId?: string | null;
-                    /** @description Not blank. */
+                    /** @description Not blank unless there are points. */
                     body: string;
+                    /**
+                     * @description Agent and admin only. What the requester should still tell: the French texts of some of
+                     *     `TicketDetail.servicePoints`. Only with status WAITING (400). 409 if the service no longer has one of them.
+                     */
+                    points?: string[];
                     /** @default false */
                     internal?: boolean;
                     /**
@@ -2088,6 +2411,8 @@ export interface operations {
                 overdue?: components["parameters"]["overdue"];
                 /** @description Only tickets whose neededBeforeDue is true. */
                 neededBeforeDue?: components["parameters"]["neededBeforeDue"];
+                /** @description Only tickets that are not RESOLVED or CLOSED and are needed on one of so many days, of which today is the first. */
+                neededWithin?: components["parameters"]["neededWithin"];
                 /** @description UPDATED and CREATED newest first, DUE soonest first with none last, NEEDED the earliest neededOn first with none last, PRIORITY most urgent first. */
                 sort?: components["parameters"]["sort"];
             };
@@ -2167,6 +2492,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TicketDetail"];
                 };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getArticleDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDraft"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    proposeArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArticleProposal"];
+            };
+        };
+        responses: {
+            /** @description Proposed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
@@ -2395,6 +2772,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sla"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    setFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUp"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -2712,7 +3137,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Announcement"][];
+                    "application/json": components["schemas"]["ShownAnnouncement"][];
                 };
             };
             401: components["responses"]["Problem"];
@@ -2742,6 +3167,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     updateAnnouncement: {
@@ -2794,6 +3220,42 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    reportSameProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description That of the text of the ticket.
+                     * @enum {string}
+                     */
+                    language: "FR" | "AR" | "EN";
+                };
+            };
+        };
+        responses: {
+            /** @description The ticket of the caller */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listServices: {
@@ -2903,7 +3365,9 @@ export interface operations {
     };
     createArticle: {
         parameters: {
-            query?: never;
+            query?: {
+                proposal?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2925,6 +3389,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     updateArticle: {
@@ -2979,6 +3444,233 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    judgeArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Opinion"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listArticleFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleFeedback"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listArticleProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleProposal"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    refuseArticleProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refused */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMissedSearches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedSearch"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    addMissedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMissedSearch"];
+            };
+        };
+        responses: {
+            /** @description Counted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+        };
+    };
+    settleMissedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listWorkload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Load"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listWorkloadTickets: {
+        parameters: {
+            query?: {
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    moveTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moved"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
     listAudit: {
         parameters: {
             query?: {
@@ -3013,15 +3705,17 @@ type ReadonlyArray<T> = [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
 export const pathsApiMeGetParametersHeaderAcceptLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/me"]["get"]["parameters"]["header"]["Accept-Language"]> = ["fr", "ar", "en"];
+export const pathsApiAnnouncementsIdTicketsPostRequestBodyContentApplicationJsonLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/announcements/{id}/tickets"]["post"]["requestBody"]["content"]["application/json"]["language"]> = ["FR", "AR", "EN"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["REQUESTER", "AGENT", "ADMIN"];
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Category"]> = ["ACCOUNT", "NETWORK", "HARDWARE", "SOFTWARE", "WEBSITE", "OTHER"];
 export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
-export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON", "FILE_DELETED", "INTERNAL_FILE_DELETED"];
+export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON", "FILE_DELETED", "INTERNAL_FILE_DELETED", "REMINDED", "CLOSING"];
 export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
-export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
+export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE", "REMINDER", "CLOSING_SOON"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];
+export const languageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Language"]> = ["fr", "ar", "en"];
 export const componentsParametersSortValues: ReadonlyArray<FlattenedDeepRequired<components>["parameters"]["sort"]> = ["UPDATED", "CREATED", "DUE", "NEEDED", "PRIORITY"];

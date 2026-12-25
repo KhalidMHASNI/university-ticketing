@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { UserList } from "@/components/admin/user-list";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, FormDetails, SelectField, SubmitButton } from "@/components/form";
+import { ActionForm, SelectField, SubmitButton } from "@/components/form";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { Cell } from "@/components/ui/table";
 import { adminApi } from "@/lib/admin";
 import { Link } from "@/i18n/navigation";
-import { type Entity, getMe, type ManagedUser, type Person } from "@/lib/api";
+import { type Entity, getMe, type ManagedUser } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber, isolate } from "@/lib/format";
 import { fold } from "@/lib/text-search";
-import { handOverTickets, setUserActive, setUserEntity } from "../actions";
+import { setUserActive, setUserEntity } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("users");
@@ -21,15 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function UsersPage() {
-  const [users, entities, agents, me] = await Promise.all([
+  const [users, entities, me] = await Promise.all([
     adminApi<ManagedUser[]>("/api/users"),
     adminApi<Entity[]>("/api/entities"),
-    adminApi<Person[]>("/api/agents"),
     getMe(),
   ]);
   if (!users.ok) return <FailureMessage failure={users.failure} />;
   if (!entities.ok) return <FailureMessage failure={entities.failure} />;
-  if (!agents.ok) return <FailureMessage failure={agents.failure} />;
 
   const t = await getTranslations();
   const locale = await getLocale();
@@ -80,30 +78,11 @@ export default async function UsersPage() {
                   </ActionForm>
                 </Cell>
                 <Cell wide>
-                  {/* The form stays when no ticket is left, or its message would go with it */}
-                  <ActionForm action={handOverTickets.bind(null, id)} done={t("users.handedOver")}>
-                    {openTickets > 0 && (
-                      <>
-                        <Link href={`/tickets?assignee=${id}`} className="text-accent underline">
-                          {t("users.openTickets", { count: openTickets, n: formatNumber(openTickets, locale) })}
-                        </Link>
-                        <FormDetails summary={t("users.handOver")}>
-                          <div className="my-2 flex flex-wrap gap-2">
-                            <SelectField
-                              name="assigneeId"
-                              label={t("users.handOverTo", { name: isolate(name) })}
-                              labelHidden
-                              options={[
-                                { value: "", label: t("users.nobody") },
-                                ...agents.data.filter((agent) => agent.id !== id).map((agent) => ({ value: agent.id, label: agent.name })),
-                              ]}
-                            />
-                            <SubmitButton className="button-secondary">{t("users.handOverSubmit")}</SubmitButton>
-                          </div>
-                        </FormDetails>
-                      </>
-                    )}
-                  </ActionForm>
+                  {openTickets > 0 && (
+                    <Link href={`/admin/workload/${id}`} className="link mb-2 block w-fit">
+                      {t("users.openTickets", { count: openTickets, n: formatNumber(openTickets, locale) })}
+                    </Link>
+                  )}
                   {me.ok && me.data.id !== id && (
                     <ActionForm action={setUserActive.bind(null, id, !active)} done={t(active ? "users.accessGiven" : "users.accessClosed")}>
                       <SubmitButton className="button-secondary">

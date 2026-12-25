@@ -38,12 +38,21 @@ class ServiceController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Service create(@Valid @RequestBody Service service) {
+        rejectUnevenPoints(service);
         return services.create(service);
     }
 
     @PutMapping("/{id}")
     Service update(@PathVariable UUID id, @Valid @RequestBody Service service) {
+        rejectUnevenPoints(service);
         return services.update(id, service)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown service"));
+    }
+
+    /** An agent asks for a point and the requester reads it in another language, so each one needs its translations. */
+    private static void rejectUnevenPoints(Service service) {
+        if (service.points().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The hint must have as many lines in each language");
+        }
     }
 }

@@ -47,6 +47,7 @@ Later additions
 - After signing out, a copied session cookie works until its access token expires, 5 minutes at most
 - Uploaded files are not scanned for viruses
 - The average time to resolve is in clock time, the due dates are in working time
+- Reminders to requesters and notices before automatic closing appear in the app only, not by email
 - Not tried: Firefox, Safari, a real phone, a screen reader
 
 ## Kept for later stages

@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 /** One problem that many people report. Each test has its own two requesters, each with their own entity. */
@@ -135,6 +136,98 @@ class LinkedTicketTest extends ApiTest {
         assertThat(historyIds(mine, requester)).containsExactly(1, 2, 3, 4);
         assertThat(json(get("/api/notifications", requester)).valueStream().map(n -> n.get("ticketNumber").asLong()))
                 .containsOnly(mine);
+    }
+
+    @Test
+    void oneClickOnAnAnnouncementOpensALinkedTicketAndNeverASecondOne() {
+        var main = create(other);
+        jdbc.sql("UPDATE ticket SET subject = ?, priority = 'URGENT' WHERE number = ?").params(SECRET, main).update();
+        var announcement = announce(main);
+        assertThat(shown(announcement, agent).get("mainNumber").asLong()).isEqualTo(main);
+        assertThat(shown(announcement, agent).get("canReport").asBoolean()).isFalse();
+        var before = shown(announcement, requester);
+        assertThat(before.get("canReport").asBoolean()).isTrue();
+        assertThat(before.get("ticketNumber").isNull()).isTrue();
+        assertThat(before.get("mainNumber").isNull()).isTrue();
+        // The main ticket is the one of the other requester about it
+        assertThat(shown(announcement, other).get("ticketNumber").asLong()).isEqualTo(main);
+        forgetNotifications();
+
+        assertThat(simultaneously(() -> report(announcement, requester), () -> report(announcement, requester)))
+                .containsExactly(200, 200);
+
+        assertThat(linked(main)).hasSize(1);
+        var number = linked(main).getFirst();
+        assertThat(jdbc.sql("SELECT count(*) FROM notification").query(Long.class).single()).isZero();
+        var mine = ticket(number, requester);
+        assertThat(mine.toString()).doesNotContain(SECRET, "LINKED", "URGENT", otherEntity.toString());
+        assertThat(mine.get("subject").asString()).hasSize(150).startsWith("خلل").endsWith("…");
+        assertThat(mine.get("description").asString()).hasSize(203);
+        assertThat(mine.get("category").asString()).isEqualTo("NETWORK");
+        assertThat(mine.get("widerProblem").asBoolean()).isTrue();
+        assertThat(history(number, agent)).containsExactly("CREATED null NEW", "LINKED null " + main);
+        var after = shown(announcement, requester);
+        assertThat(after.get("canReport").asBoolean()).isFalse();
+        assertThat(after.get("ticketNumber").asLong()).isEqualTo(number);
+
+        // Also not after an agent has taken it off the main ticket, or the problem is solved
+        unlink(number).expectStatus().isOk();
+        move(main, agent, "IN_PROGRESS");
+        move(main, agent, "RESOLVED");
+        assertThat(json(report(announcement, requester)).get("number").asLong()).isEqualTo(number);
+        assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void onlyAnOpenAnnouncedProblemCanBeReported() {
+        var main = create(other);
+        var announcement = announce(main);
+        var linked = create(other);
+        link(main, linked).expectStatus().isOk();
+        for (var wrong : List.of(linked, 0L)) {
+            expectProblem(post("/api/announcements", admin(), announcement(wrong, "2026-01-01T00:00:00Z")), BAD_REQUEST);
+            expectProblem(edit(announcement, announcement(wrong, "2026-01-01T00:00:00Z")), BAD_REQUEST);
+        }
+        var stranger = KEYCLOAK.token(UUID.randomUUID(), "Demandeur C", "requester");
+        assertThat(shown(announcement, stranger).get("canReport").asBoolean()).isFalse();
+        expectProblem(report(announcement, stranger), FORBIDDEN);
+
+        force(main, "RESOLVED");
+        assertThat(shown(announcement, requester).get("canReport").asBoolean()).isFalse();
+        expectProblem(report(announcement, requester), CONFLICT);
+        // Its text can still be changed
+        edit(announcement, announcement(main, "2026-01-01T00:00:00Z")).expectStatus().isOk();
+        force(main, "NEW");
+        edit(announcement, announcement(main, "2099-01-01T00:00:00Z")).expectStatus().isOk();
+        expectProblem(report(announcement, requester), NOT_FOUND);
+        edit(announcement, announcement(null, "2026-01-01T00:00:00Z")).expectStatus().isOk();
+        expectProblem(report(announcement, requester), NOT_FOUND);
+        assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isZero();
+    }
+
+    private String announce(long main) {
+        return json(post("/api/announcements", admin(), announcement(main, "2026-01-01T00:00:00Z"))).get("id").asString();
+    }
+
+    private ResponseSpec edit(String id, String announcement) {
+        var version = json(get("/api/announcements?all=true", admin())).valueStream()
+                .filter(one -> one.get("id").asString().equals(id)).findFirst().orElseThrow().get("version").asInt();
+        return put("/api/announcements/" + id, admin(), withVersion(announcement, version));
+    }
+
+    private static String announcement(Long main, String startsAt) {
+        return """
+                {"level": "OUTAGE", "textFr": "Panne", "textAr": "%s", "textEn": "Outage", "startsAt": "%s", "endsAt": null,
+                 "mainNumber": %s}""".formatted("خلل".concat("x".repeat(200)), startsAt, main);
+    }
+
+    private ResponseSpec report(String announcement, String token) {
+        return post("/api/announcements/%s/tickets".formatted(announcement), token, "{\"language\": \"AR\"}");
+    }
+
+    private JsonNode shown(String announcement, String token) {
+        return json(get("/api/announcements", token)).valueStream()
+                .filter(one -> one.get("id").asString().equals(announcement)).findFirst().orElseThrow();
     }
 
     @Test

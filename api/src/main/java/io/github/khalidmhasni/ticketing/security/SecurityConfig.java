@@ -58,12 +58,17 @@ class SecurityConfig {
                         // Only matches on the management port, which must not be reachable from outside.
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
-                        .requestMatchers("/api/audit", "/api/setup").hasRole(ADMIN)
+                        .requestMatchers("/api/audit", "/api/setup", "/api/article-proposals/**", "/api/article-feedback",
+                                "/api/workload/**")
+                        .hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/missed-searches").hasAnyRole(REQUESTER, AGENT, ADMIN)
+                        .requestMatchers("/api/missed-searches/**").hasRole(ADMIN)
+                        .requestMatchers("/api/articles/*/feedback").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
                                 "/api/articles", "/api/calendar")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
-                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/calendar").hasAnyRole(REQUESTER, AGENT, ADMIN)
@@ -73,7 +78,8 @@ class SecurityConfig {
                         .requestMatchers("/api/agents", "/api/requesters/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
                         .requestMatchers("/api/tickets/export", "/api/tickets/*/assignee", "/api/tickets/*/classification",
-                                "/api/tickets/*/needed-on", "/api/tickets/*/linked", "/api/tickets/*/main")
+                                "/api/tickets/*/needed-on", "/api/tickets/*/linked", "/api/tickets/*/main",
+                                "/api/tickets/*/article-draft", "/api/tickets/*/article-proposal")
                         .hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/tickets/**").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/templates").hasAnyRole(AGENT, ADMIN)
@@ -81,6 +87,7 @@ class SecurityConfig {
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/services").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/services/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/announcements/*/tickets").hasRole(REQUESTER)
                         .requestMatchers("/api/templates/**", "/api/announcements/**", "/api/articles/**").hasRole(ADMIN)
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server

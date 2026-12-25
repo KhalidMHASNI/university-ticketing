@@ -199,11 +199,16 @@ class UserTest extends ApiTest {
         put(activePath(user), admin(), "{\"active\": false}").expectStatus().isOk()
                 .expectBody().jsonPath("$.openTickets").isEqualTo(3);
 
-        var path = "/api/users/%s/open-tickets".formatted(user);
-        for (var wrong : List.of("{}", "{\"assigneeId\": \"%s\"}".formatted(user), "{\"assigneeId\": \"%s\"}".formatted(requester))) {
-            expectProblem(put(path, admin(), wrong), BAD_REQUEST);
-        }
-        put(path, admin(), "{\"assigneeId\": \"%s\"}".formatted(successor)).expectStatus().isNoContent();
+        get("/api/workload", admin()).expectStatus().isOk().expectBody()
+                .jsonPath("$[?(@.person.id == '%s')].agent".formatted(user)).isEqualTo(false)
+                .jsonPath("$[?(@.person.id == '%s')].open".formatted(user)).isEqualTo(2)
+                .jsonPath("$[?(@.person.id == '%s')].waiting".formatted(user)).isEqualTo(1);
+        get("/api/workload/tickets?assignee=" + user, admin()).expectBody().jsonPath("$.length()").isEqualTo(3);
+        var move = "{\"from\": \"%s\", \"to\": \"%s\", \"numbers\": %s}";
+        // Nobody without access gets tickets, whoever they are taken from
+        expectProblem(post("/api/workload/moves", admin(), move.formatted(successor, user, numbers)), BAD_REQUEST);
+        post("/api/workload/moves", admin(), move.formatted(user, successor, numbers)).expectStatus().isOk()
+                .expectBody().jsonPath("$.count").isEqualTo(3);
 
         assertThat(jdbc.sql("SELECT status FROM ticket WHERE assignee_id = ? ORDER BY number").param(successor)
                 .query(String.class).list()).containsExactly("NEW", "IN_PROGRESS", "WAITING");

@@ -2,12 +2,14 @@ import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import ReceiptPage from "@/app/[locale]/(print)/tickets/[number]/receipt/page";
+import { QrCode } from "@/components/qr-code";
 import type { TicketDetail } from "@/lib/api";
 import { receiptOf } from "@/lib/receipt";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+vi.stubEnv("AUTH_URL", "https://tickets.test/x?secret=1");
 const { shown } = vi.hoisted(() => ({ shown: {} as { ticket: unknown } }));
 vi.mock("@/lib/api", () => ({ getTicket: async () => ({ ok: true, data: shown.ticket }) }));
 vi.mock("next-intl/server", () => ({
@@ -42,8 +44,10 @@ const ticket: TicketDetail = {
   widerProblem: false, journey: [],
   mainTicket: null,
   linkedTickets: [],
+    servicePoints: [],
+    closesOn: null,
   allowedStatuses: [],
-  messages: [{ id: 1, author: agent, fromStaff: true, body: "note secret", internal: true, createdAt: at }],
+  messages: [{ id: 1, author: agent, fromStaff: true, body: "note secret", points: [], internal: true, createdAt: at }],
   history: [{ id: 1, type: "ASSIGNEE", actor: agent, from: null, to: "to secret", at }],
   attachments: [{ id: "f", fileName: "file-secret.pdf", contentType: "application/pdf", size: 1, author: agent, internal: true, createdAt: at }],
   rating: { score: 1, comment: "rating secret", at },
@@ -82,6 +86,12 @@ test("each fact is there in French and in Arabic, with the time in Morocco", asy
   // 14:30 is the time in UTC
   expect(html).toContain("15:30");
   expect(html).not.toContain("14:30");
+});
+
+test("the code holds the address of the ticket and nothing else", async () => {
+  const code = renderToStaticMarkup(<QrCode text="https://tickets.test/tickets/7" label="" />);
+  const [, path] = /d="([^"]+)"/.exec(code)!;
+  expect(await render()).toContain(path);
 });
 
 test("only the start of a long description is on it, and is marked as cut", () => {

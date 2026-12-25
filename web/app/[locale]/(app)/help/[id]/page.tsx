@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ArticleBody } from "@/components/article-body";
 import { FailureMessage } from "@/components/failure-message";
+import { ActionForm, SubmitButton } from "@/components/form";
 import { ButtonLink } from "@/components/ui/button";
 import { LinkPending } from "@/components/ui/link-pending";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { api, type Article, getMe } from "@/lib/api";
 import { helpSearch } from "@/lib/help-query";
 import { inLanguage } from "@/lib/languages";
+import { judgeArticle } from "../actions";
 
 type Props = PageProps<"/[locale]/help/[id]">;
 
@@ -55,6 +57,17 @@ export default async function HelpArticlePage(props: Props) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,48rem)_20rem]">
         <Panel>
           <ArticleBody text={inLanguage(article, "body", locale)} />
+          <ActionForm action={judgeArticle.bind(null, article.id)} done={t("help.judged")} className="mt-8 border-t border-line pt-5">
+            <fieldset className="flex flex-wrap items-center gap-2">
+              <legend className="mb-2 font-semibold">{t("help.judge")}</legend>
+              <SubmitButton name="helpful" value="true" className="button-secondary">
+                {t("help.yes")}
+              </SubmitButton>
+              <SubmitButton name="helpful" value="false" className="button-secondary">
+                {t("help.no")}
+              </SubmitButton>
+            </fieldset>
+          </ActionForm>
         </Panel>
         <div className="grid gap-6">
           {me.data.role === "REQUESTER" && (

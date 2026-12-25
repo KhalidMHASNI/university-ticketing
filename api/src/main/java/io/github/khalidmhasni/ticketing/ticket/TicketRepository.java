@@ -13,8 +13,10 @@ import java.util.stream.IntStream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.service.ServiceSummary;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
@@ -22,6 +24,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.Message;
+import io.github.khalidmhasni.ticketing.ticket.WorkloadController.Load;
 import io.github.khalidmhasni.ticketing.user.Person;
 
 @Repository
@@ -53,9 +56,11 @@ class TicketRepository {
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
+    private final JsonMapper json;
 
-    TicketRepository(JdbcClient jdbc) {
+    TicketRepository(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
     }
 
     List<Ticket> findPage(Caller caller, TicketFilter filter, int limit, long offset) {
@@ -99,11 +104,23 @@ class TicketRepository {
                 .single();
     }
 
+    /** The last day to reopen it before it is closed by itself. Empty unless that was announced. */
+    Optional<LocalDate> findClosingDay(long number) {
+        return jdbc.sql("SELECT closes_on FROM ticket WHERE number = :number AND closes_on IS NOT NULL")
+                .param("number", number)
+                .query(LocalDate.class)
+                .optional();
+    }
+
+    void cancelClosing(long number) {
+        jdbc.sql("UPDATE ticket SET closes_on = NULL WHERE number = :number").param("number", number).update();
+    }
+
     /** Numbered among those returned: gaps in the real ids would tell requesters about internal notes. */
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY m.id) AS id,
-                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.internal, m.created_at
+                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.points, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
@@ -111,7 +128,9 @@ class TicketRepository {
                 .param("number", number)
                 .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new Message(row.getLong("id"), toPerson(row, "author"),
-                        row.getBoolean("from_staff"), row.getString("body"), row.getBoolean("internal"), toTime(row, "created_at")))
+                        row.getBoolean("from_staff"), row.getString("body"),
+                        List.of(json.readValue(row.getString("points"), Point[].class)), row.getBoolean("internal"),
+                        toTime(row, "created_at")))
                 .list();
     }
 
@@ -189,18 +208,6 @@ class TicketRepository {
                 .list();
     }
 
-    /** The open tickets of this agent, held like those of lock(). */
-    List<Long> lockOpenOf(UUID assigneeId) {
-        return jdbc.sql("""
-                        SELECT number FROM ticket
-                        WHERE assignee_id = :assigneeId AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')
-                        ORDER BY number FOR NO KEY UPDATE
-                        """)
-                .param("assigneeId", assigneeId)
-                .query(Long.class)
-                .list();
-    }
-
     /**
      * Until the end of the transaction no ticket is linked to this one, so that all linked ones can be found before they
      * are locked. To be called first, before keepCalendar.
@@ -271,6 +278,27 @@ class TicketRepository {
                 .update();
     }
 
+    /** The first ticket of the caller about an announced problem, also once it is closed. */
+    Optional<Long> findReported(Caller caller, UUID announcementId, long mainNumber) {
+        return jdbc.sql("""
+                        SELECT number FROM ticket WHERE requester_id = :callerId
+                            AND (announcement_id = :announcementId OR main_number = :mainNumber OR number = :mainNumber)
+                        ORDER BY number LIMIT 1
+                        """)
+                .param("callerId", caller.id())
+                .param("announcementId", announcementId)
+                .param("mainNumber", mainNumber)
+                .query(Long.class)
+                .optional();
+    }
+
+    void setAnnouncement(long number, UUID announcementId) {
+        jdbc.sql("UPDATE ticket SET announcement_id = :announcementId WHERE number = :number")
+                .param("number", number)
+                .param("announcementId", announcementId)
+                .update();
+    }
+
     /** Does nothing if the ticket has no main ticket. */
     void unlink(long number, UUID actorId) {
         jdbc.sql("""
@@ -312,6 +340,7 @@ class TicketRepository {
                         )
                         UPDATE ticket
                         SET status = :status, updated_at = clock.now,
+                            closes_on = NULL,
                             waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
                             resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
                         FROM clock
@@ -377,12 +406,85 @@ class TicketRepository {
                 .single();
     }
 
+    /** Overdue now or, for one that waits, when it began to wait. */
+    boolean isLate(long number) {
+        return jdbc.sql("""
+                        SELECT due_at < CASE status WHEN 'WAITING' THEN waiting_since ELSE now() END
+                        FROM ticket WHERE number = :number
+                        """)
+                .param("number", number)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** To be followed by updateDueDate. */
     void setNeededOn(long number, LocalDate day) {
         jdbc.sql("UPDATE ticket SET needed_on = :day::date, updated_at = clock_timestamp() WHERE number = :number")
                 .param("number", number)
                 .param("day", day)
                 .update();
+    }
+
+    /** Not resolved. One that nobody has and that will be resolved with its main ticket is no work of its own. */
+    private static final String TO_DEAL_WITH = """
+            (t.status IN ('NEW', 'IN_PROGRESS', 'WAITING') AND (t.assignee_id IS NOT NULL OR NOT EXISTS (
+                SELECT FROM ticket main
+                WHERE main.number = t.main_number AND main.status IN ('NEW', 'IN_PROGRESS', 'WAITING'))))
+            """;
+
+    /** Every agent, whoever else still has tickets to deal with, and nobody, who comes first. */
+    List<Load> findWorkload() {
+        return jdbc.sql("""
+                        SELECT u.id AS person_id, u.name AS person_name, coalesce(u.role IN ('AGENT', 'ADMIN'), false) AS agent,
+                               count(*) FILTER (WHERE t.status IN ('NEW', 'IN_PROGRESS')) AS open,
+                               count(*) FILTER (WHERE t.status = 'WAITING') AS waiting,
+                               count(*) FILTER (WHERE %s) AS late
+                        FROM (SELECT * FROM ticket t WHERE %s) t
+                        FULL JOIN (SELECT id, name, role FROM app_user) u ON u.id = t.assignee_id
+                        WHERE t.number IS NOT NULL OR u.role IN ('AGENT', 'ADMIN')
+                        GROUP BY u.id, u.name, u.role
+                        ORDER BY u.id IS NOT NULL, u.name, u.id
+                        """.formatted(TicketFilter.OVERDUE, TO_DEAL_WITH))
+                .query((row, rowNumber) -> new Load(toPerson(row, "person"), row.getBoolean("agent"),
+                        row.getInt("open"), row.getInt("waiting"), row.getInt("late")))
+                .list();
+    }
+
+    /** The assignee may be null: those of nobody. */
+    List<Ticket> findUnresolved(UUID assigneeId, int limit) {
+        return jdbc.sql(SELECT_TICKET + " WHERE " + TO_DEAL_WITH + """
+                        AND t.assignee_id IS NOT DISTINCT FROM :assigneeId::uuid
+                        ORDER BY t.due_at NULLS LAST, t.number LIMIT :limit
+                        """)
+                .param("assigneeId", assigneeId)
+                .param("limit", limit)
+                .query(TicketRepository::toTicket)
+                .list();
+    }
+
+    /** With its history. Returns those that moved: not the ones that are resolved or that somebody else has by now. */
+    List<Long> move(UUID from, UUID to, UUID actorId, Long... numbers) {
+        return jdbc.sql("""
+                        WITH moved AS (
+                            UPDATE ticket SET assignee_id = :to::uuid, updated_at = clock_timestamp()
+                            WHERE number = ANY (:numbers) AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+                              AND assignee_id IS NOT DISTINCT FROM :from::uuid
+                            RETURNING number
+                        ), history AS (
+                            INSERT INTO ticket_history (ticket_number, actor_id, actor_name, type, old_value, new_value)
+                            SELECT moved.number, u.id, u.name, 'ASSIGNEE',
+                                   (SELECT name FROM app_user WHERE id = :from::uuid),
+                                   (SELECT name FROM app_user WHERE id = :to::uuid)
+                            FROM moved, app_user u WHERE u.id = :actorId
+                        )
+                        SELECT number FROM moved ORDER BY number
+                        """)
+                .param("from", from)
+                .param("to", to)
+                .param("actorId", actorId)
+                .param("numbers", numbers)
+                .query(Long.class)
+                .list();
     }
 
     void setAssignee(long number, UUID assigneeId) {
@@ -411,16 +513,17 @@ class TicketRepository {
                 .single();
     }
 
-    void addMessage(long number, Caller author, NewMessage message) {
+    void addMessage(long number, Caller author, NewMessage message, List<Point> points) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, request_id, from_staff, body, internal)
-                        VALUES (:number, :authorId, :requestId, :fromStaff, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, request_id, from_staff, body, points, internal)
+                        VALUES (:number, :authorId, :requestId, :fromStaff, :body, :points::jsonb, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
                 .param("requestId", message.requestId())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
+                .param("points", json.writeValueAsString(points))
                 .param("internal", message.internal())
                 .update();
     }

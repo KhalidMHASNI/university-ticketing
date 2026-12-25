@@ -27,6 +27,8 @@ export interface TicketFilters {
 export interface TicketQuery extends TicketFilters {
   /** Left out for the default, UPDATED */
   sort?: Sort;
+  /** By the day for which they are needed, instead of a list */
+  agenda?: boolean;
   /** Starts at 1, unlike the API's */
   page: number;
 }
@@ -48,6 +50,7 @@ const rules: Record<Exclude<keyof TicketQuery, "q">, (value: string) => boolean>
   neededBeforeDue: isTrue,
   mainNumber: isTicketNumber,
   sort: isOneOf(sortValues),
+  agenda: isTrue,
   page: (value) => /^[1-9]\d{0,5}$/.test(value),
 };
 
@@ -60,7 +63,7 @@ export function parseTicketQuery(params: Record<string, string | string[] | unde
     return typeof value === "string" && rules[name as keyof typeof rules](value);
   });
   if (!isValid || Array.isArray(params.q)) return null;
-  const { mine, overdue, neededBeforeDue, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
+  const { mine, overdue, neededBeforeDue, agenda, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
   return {
     // Cut like the search box does, rather than an error for a long text
     q: params.q?.trim().slice(0, Q_LENGTH) || undefined,
@@ -68,6 +71,7 @@ export function parseTicketQuery(params: Record<string, string | string[] | unde
     mine: mine ? true : undefined,
     overdue: overdue ? true : undefined,
     neededBeforeDue: neededBeforeDue ? true : undefined,
+    agenda: agenda ? true : undefined,
     sort: sort === "UPDATED" ? undefined : (sort as Sort | undefined),
     page: page ? Number(page) : 1,
   };
@@ -83,12 +87,17 @@ function search(values: Record<string, string | number | boolean | undefined>): 
   return params.length > 0 ? `?${new URLSearchParams(params)}` : "";
 }
 
+/** Six weeks */
+export const AGENDA_DAYS = 42;
+
+const forApi = ({ agenda, ...query }: Partial<TicketQuery>) => (agenda ? { ...query, neededWithin: AGENDA_DAYS, sort: "NEEDED" } : query);
+
 export function ticketsApiPath({ page = 1, ...query }: Partial<TicketQuery>): string {
-  return `/api/tickets${search({ ...query, page: page - 1 })}`;
+  return `/api/tickets${search({ ...forApi(query), page: page - 1 })}`;
 }
 
 export function exportApiPath(query: TicketQuery): string {
-  return `/api/tickets/export${search({ ...query, mine: undefined, page: undefined })}`;
+  return `/api/tickets/export${search({ ...forApi(query), mine: undefined, page: undefined })}`;
 }
 
 export function ticketsHref({ page = 1, ...query }: Partial<TicketQuery>, path = "/tickets"): string {

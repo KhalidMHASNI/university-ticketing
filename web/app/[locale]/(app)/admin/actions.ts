@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { categoryValues, newAnnouncementLevelValues, priorityValues, serviceIconValues } from "@/lib/api-schema";
-import { type FormState, isUuid, readForm, rejected } from "@/lib/form";
+import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/lib/form";
+import { formatNumber } from "@/lib/format";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
 
@@ -39,16 +40,6 @@ export async function setUserActive(userId: string, active: boolean, previous: F
   return submit(previous, {}, `/api/users/${userId}/active`, { method: "PUT", body: { active: active === true } });
 }
 
-/** The open tickets of someone who leaves. The empty value leaves them to whoever takes them. */
-export async function handOverTickets(userId: string, previous: FormState, form: FormData): Promise<FormState> {
-  const assigneeId = form.get("assigneeId");
-  if (!isUuid(userId) || typeof assigneeId !== "string" || (assigneeId !== "" && !isUuid(assigneeId))) return rejected(previous);
-  return submit(previous, { assigneeId }, `/api/users/${userId}/open-tickets`, {
-    method: "PUT",
-    body: { assigneeId: assigneeId || null },
-  });
-}
-
 export async function saveTemplate(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { title: 100, body: 5000 });
   if (!valid) return incomplete(previous, form, errors, values);
@@ -57,7 +48,7 @@ export async function saveTemplate(id: string | null, previous: FormState, form:
 
 export async function saveAnnouncement(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const read = readForm(form, { level: newAnnouncementLevelValues, textFr: 500, textAr: 500, textEn: 500, startsAt: 16 });
-  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim() };
+  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim(), mainNumber: String(form.get("mainNumber") ?? "").trim() };
   const errors: FormState["errors"] = read.errors;
 
   const t = await getTranslations("announcements");
@@ -67,11 +58,17 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   if (values.endsAt !== "" && !endsAt) errors.endsAt = { text: t("invalidDate") };
   else if (startsAt && endsAt && endsAt <= startsAt) errors.endsAt = { text: t("endBeforeStart") };
 
+  if (values.mainNumber !== "" && !isTicketNumber(values.mainNumber)) errors.mainNumber = { text: t("invalidMain") };
+
   if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
-  return save("announcements", id, previous, form, values, { ...values, startsAt, endsAt });
+  const mainNumber = values.mainNumber === "" ? null : Number(values.mainNumber);
+  const state = await save("announcements", id, previous, form, values, { ...values, startsAt, endsAt, mainNumber });
+  // The rest was checked above
+  return state.failure === "invalid" && mainNumber !== null ? { ...state, failure: undefined, errors: { mainNumber: { text: t("invalidMain") } } } : state;
 }
 
-export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
+/** `proposal` is what a new article is made from. */
+export async function saveArticle(id: string | null, proposal: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, {
     category: categoryValues,
     titleFr: 150,
@@ -85,7 +82,10 @@ export async function saveArticle(id: string | null, previous: FormState, form: 
   // The button that was used
   const published = form.get("published");
   if (published !== "true" && published !== "false") return rejected(previous);
-  return save("articles", id, previous, form, values, { ...values, published: published === "true" });
+  const body = { ...values, published: published === "true" };
+  if (proposal === null) return save("articles", id, previous, form, values, body);
+  if (!isUuid(proposal)) return rejected(previous);
+  return leave("articles", "created", previous, values, await api(`/api/articles?proposal=${proposal}`, { method: "POST", body }));
 }
 
 export async function saveService(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -111,6 +111,14 @@ export async function saveService(id: string | null, previous: FormState, form: 
     const t = await getTranslations("services");
     errors.position = { text: t("positionRange", { n: "1000" }) };
   }
+  // An agent asks for a point and the requester reads it in another language
+  const lines = (text: string) => text.split("\n").filter((line) => line.trim()).length;
+  for (const name of ["hintAr", "hintEn"] as const) {
+    if (!errors.hintFr && !errors[name] && lines(values[name]) !== lines(values.hintFr)) {
+      const t = await getTranslations("services");
+      errors[name] = { text: t("hintLines", { count: lines(values.hintFr), n: String(lines(values.hintFr)) }) };
+    }
+  }
   if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
   // The button that was used
   const active = form.get("active");
@@ -130,6 +138,36 @@ export async function deleteArticle(id: string, previous: FormState): Promise<Fo
   return remove("articles", id, previous);
 }
 
+export async function refuseProposal(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/article-proposals/${id}`, { method: "DELETE" });
+}
+
+export async function settleSearch(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  return submit(previous, {}, `/api/missed-searches/${id}`, { method: "DELETE" });
+}
+
+/** Null stands for nobody, in the list as "none". The tickets are the fields "ticket-12" that are ticked. */
+export async function moveTickets(from: string | null, previous: FormState, form: FormData): Promise<FormState> {
+  const attempt = previous.attempt + 1;
+  const values = Object.fromEntries([...form].map(([name, value]) => [name, String(value)]));
+  const numbers = Object.keys(values).flatMap((name) => (/^ticket-[1-9]\d{0,14}$/.test(name) ? [Number(name.slice(7))] : []));
+  const to = values.to ?? "";
+  if ((from !== null && !isUuid(from)) || (to !== "" && to !== "none" && !isUuid(to))) return rejected(previous);
+  if (to === "") return { attempt, errors: { to: { key: "required" } }, values };
+  const t = await getTranslations("workload");
+  if (numbers.length === 0) return { attempt, failure: "invalid", message: t("noneTicked"), errors: {}, values };
+
+  const result = await api<{ count: number }>("/api/workload/moves", { method: "POST", body: { from, to: to === "none" ? null : to, numbers } });
+  if (!result.ok) return { attempt, failure: result.failure, errors: {}, values };
+  refresh();
+  const { count } = result.data;
+  if (count === numbers.length) return { attempt, done: true, errors: {}, values: {} };
+  const n = formatNumber(numbers.length - count, await getLocale());
+  return { attempt, failure: "conflict", message: t("someLeft", { count: numbers.length - count, n }), errors: {}, values };
+}
+
 const MAX_HOURS = 2000;
 
 export async function saveSla(previous: FormState, form: FormData): Promise<FormState> {
@@ -146,6 +184,25 @@ export async function saveSla(previous: FormState, form: FormData): Promise<Form
   }
   if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
   return change("/api/settings/sla", previous, form, values, hours);
+}
+
+const followUpDays = { remindAfterDays: [1, 30], closeAfterDays: [3, 60] } as const;
+
+/** An empty field switches it off. */
+export async function saveFollowUp(previous: FormState, form: FormData): Promise<FormState> {
+  const values: FormState["values"] = {};
+  const errors: FormState["errors"] = {};
+  const days: Record<string, number | null> = {};
+  const t = await getTranslations("followUp");
+  for (const [name, [min, max]] of Object.entries(followUpDays)) {
+    const value = (values[name] = String(form.get(name) ?? "").trim());
+    days[name] = value === "" ? null : Number(value);
+    if (value !== "" && (!/^\d{1,2}$/.test(value) || Number(value) < min || Number(value) > max)) {
+      errors[name] = { text: t("range", { from: String(min), to: String(max) }) };
+    }
+  }
+  if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
+  return change("/api/settings/follow-up", previous, form, values, days);
 }
 
 type Kind = "templates" | "announcements" | "articles" | "services";

@@ -31,15 +31,21 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
 | Help articles | Searchable in French, Arabic and English, with a question as people type it; drafts are visible to admins only |
 | Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
+| Ask once | An agent ticks what is missing from what the service wants to know; the requester reads the question in their own language, and the ticket waits for the answer |
+| I have the same problem | One click on an announcement opens a ticket that is already linked to the main ticket of that problem, only one for each person |
+| Agenda | The list of tickets by the day they are needed, for six weeks, with days off and special periods; the day of one ticket as an `.ics` file for one's own calendar |
+| Reminders and automatic closing | Off at first. After the working days set by an administrator, a requester who has not answered is reminded once, and a resolved ticket closes, never without a notice two working days before |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
+| Workload | Admins see the open, waiting and late tickets of each agent and of nobody, and hand several over at once before leave or a departure |
+| From answer to article | An agent proposes a public answer of a resolved ticket as a help article, without the names and numbers of who asked; an admin reviews, translates and publishes it. Readers say whether an article helped, and admins see which ones do not and which searches found nothing, without who searched |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | For which day | A ticket can say when it is needed, for example the day of an exam: it is then due the last working evening before. A day never brings the due date forward, so nobody jumps the queue; agents see what is needed sooner and decide on the priority |
 | Classification | Agents correct the category and the priority; the history shows it |
 | Linked tickets | Many reports of one outage hang on a main ticket and are resolved with it; a requester only learns that others have the same problem |
 | Statistics | Open, overdue, resolved in time, per day, service and entity, for a calendar month or the last days, each figure beside the period before; requesters see only their own entity |
-| On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
+| On paper | A receipt of a ticket in French and Arabic for the paper file, with a QR code that leads to the ticket after sign-in, and an activity report of a month on one page, with room for a few words that are printed and never stored; the browser prints them or saves them as PDF |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average |
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |
