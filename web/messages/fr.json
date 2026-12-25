@@ -218,7 +218,9 @@
     "subjectHint": "Le problème ou le besoin en une phrase, 150 caractères au maximum.",
     "description": "Description",
     "descriptionHint": "Ce qui se passe, depuis quand, et sur quel équipement ou service. N’indiquez jamais de mot de passe.",
-    "submit": "Ouvrir le ticket"
+    "submit": "Ouvrir le ticket",
+    "alreadyOpened": "Une première version de ce texte a déjà ouvert le ticket n° {number}. Pour la compléter, répondez dans ce ticket. Pour ouvrir quand même un second ticket, envoyez à nouveau.",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : si le ticket a déjà été enregistré, il ne sera pas ouvert deux fois."
   },
   "ticket": {
     "title": "Ticket n° {number}",

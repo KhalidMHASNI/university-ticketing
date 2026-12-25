@@ -123,6 +123,7 @@ paths:
               type: object
               required: [category, priority, subject, description]
               properties:
+                requestId: { type: [string, "null"], format: uuid, description: "Optional. A random id for this request. Sent again by the same person, it opens nothing and returns the first ticket as it is now, whatever the rest says." }
                 category: { $ref: "#/components/schemas/Category" }
                 priority: { $ref: "#/components/schemas/Priority" }
                 serviceId: { type: [string, "null"], format: uuid, description: "Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count." }

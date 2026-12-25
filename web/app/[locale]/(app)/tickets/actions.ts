@@ -21,19 +21,27 @@ export async function createTicket(previous: FormState, form: FormData): Promise
 export async function openTicket(previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(
     form,
-    { serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH },
-    ["serviceId"],
+    { requestId: 36, serviceId: 36, category: categoryValues, priority: priorityValues, subject: 150, description: TEXT_LENGTH },
+    ["requestId", "serviceId"],
   );
   const attempt = previous.attempt + 1;
   if (!valid) return { attempt, errors, values };
-  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, serviceId: values.serviceId || null } });
+  const result = await api<TicketDetail>("/api/tickets", { method: "POST", body: { ...values, requestId: values.requestId || null, serviceId: values.serviceId || null } });
   if (!result.ok) {
     // The rest was checked above, so it is the service that is no longer offered
     const gone = result.failure === "invalid" && values.serviceId !== "";
     const t = await getTranslations("serviceChoice");
-    return { attempt, failure: result.failure, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
+    const message = result.failure === "unavailable" ? (await getTranslations("newTicket"))("sendAgain") : undefined;
+    return { attempt, failure: result.failure, message, errors: gone ? { serviceId: { text: t("goneText") } } : {}, values };
   }
-  return { attempt, created: result.data.number, errors: {}, values };
+  const { number, subject, description } = result.data;
+  if (subject !== values.subject || description !== values.description) {
+    // An earlier attempt got through after all, and the text was changed since. With a new id it can still be sent.
+    const t = await getTranslations("newTicket");
+    const message = t("alreadyOpened", { number: String(number) });
+    return { attempt, failure: "conflict", message, errors: {}, values: { ...values, requestId: crypto.randomUUID() } };
+  }
+  return { attempt, created: number, errors: {}, values };
 }
 
 // A reply and a note are two actions, not one with a switch that could be in the wrong position

@@ -111,8 +111,9 @@ class TicketController {
         return Caller.of(token, users);
     }
 
-    /** The service may be null. */
+    /** The request and the service may be null. */
     record NewTicket(
+            UUID requestId,
             UUID serviceId,
             @NotNull Category category,
             @NotNull Priority priority,

@@ -328,6 +328,22 @@ class TicketTest extends ApiTest {
     }
 
     @RepeatedTest(10)
+    void requestSentAgainReturnsTheFirstTicket() throws Exception {
+        var request = "{\"requestId\": \"%s\", ".formatted(UUID.randomUUID()) + PRINTER.substring(1);
+
+        assertThat(simultaneously(() -> post("/api/tickets", requester, request))).containsOnly(201);
+
+        var again = json(post("/api/tickets", requester, request.replace("Imprimante", "Souris")));
+        assertThat(again.get("subject").asString()).isEqualTo("Imprimante en panne");
+        assertThat(history(again)).hasSize(1);
+        assertThat(json(get("/api/tickets", requester)).get("totalItems").asLong()).isEqualTo(1);
+        // The id is the requester's own: with somebody else's, one opens one's own ticket
+        var other = json(post("/api/tickets", attachedRequester(entity), request));
+        assertThat(other.get("number")).isNotEqualTo(again.get("number"));
+        assertThat(create()).isNotEqualTo(create());
+    }
+
+    @RepeatedTest(10)
     void simultaneousMovesSucceedOnce() throws Exception {
         var number = create();
 

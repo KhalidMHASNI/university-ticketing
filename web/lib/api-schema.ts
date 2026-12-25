@@ -1455,6 +1455,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Optional. A random id for this request. Sent again by the same person, it opens nothing and returns the first ticket as it is now, whatever the rest says.
+                     */
+                    requestId?: string | null;
                     category: components["schemas"]["Category"];
                     priority: components["schemas"]["Priority"];
                     /**

@@ -62,7 +62,7 @@ export default async function NewTicketPage({ searchParams }: PageProps<"/[local
     <>
       {header}
       <Panel className="max-w-5xl">
-        <NewTicketForm>
+        <NewTicketForm requestId={crypto.randomUUID()}>
           <ServiceFields services={services} serviceId={services.find(({ id }) => id === asked)?.id} category={category}>
             <Suggestions>
               <TextField name="subject" label={t("tickets.subject")} hint={t("newTicket.subjectHint")} />

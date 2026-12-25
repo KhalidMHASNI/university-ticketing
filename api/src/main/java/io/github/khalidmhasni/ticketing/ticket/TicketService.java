@@ -65,8 +65,12 @@ public class TicketService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
         tickets.keepCalendar();
-        var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
+        var opened = tickets.create(caller.id(), ticket);
+        if (opened.isEmpty()) {
+            return get(caller, tickets.findOpened(caller.id(), ticket.requestId()).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet")));
+        }
+        var number = opened.get();
         tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
         notifications.add(Notification.Type.NEW_TICKET, number, caller.id());

@@ -87,6 +87,16 @@ export function FormDetails({ summary, className = "", children }: { summary: st
   );
 }
 
+/**
+ * Stays the same until the form is accepted, so that the API does the work once however often it is sent.
+ * Made by the server with the page, for browsers without JavaScript.
+ */
+export function RequestId({ value }: { value: string }) {
+  const { values } = useContext(FormContext);
+  const [first] = useState(value);
+  return <input type="hidden" name="requestId" value={values.requestId || first} />;
+}
+
 /** For fields that have to know what became of the form */
 export function useOutcome(): FormState {
   return useContext(FormContext);

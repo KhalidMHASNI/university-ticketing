@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { createTicket, openTicket } from "@/app/[locale]/(app)/tickets/actions";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { ActionForm, RequestId, SubmitButton } from "@/components/form";
 import type { FormAction } from "@/lib/form";
 import { MAX_FILES } from "@/lib/files";
 import { FilePicker, useFiles } from "./file-picker";
 
 /** Opens a ticket, then sends its files to it: too large for a server action, and a ticket must exist to hold them. */
-export function NewTicketForm({ children }: { children: ReactNode }) {
+export function NewTicketForm({ requestId, children }: { requestId: string; children: ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -31,6 +31,7 @@ export function NewTicketForm({ children }: { children: ReactNode }) {
   return (
     // On the server the action itself, which is what makes the form work without JavaScript
     <ActionForm action={typeof window === "undefined" ? createTicket : createWithFiles} className="grid gap-5">
+      <RequestId value={requestId} />
       {children}
       <section aria-labelledby="new-ticket-files">
         <h2 id="new-ticket-files" className="mb-1 text-sm">

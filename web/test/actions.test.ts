@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { saveEntity, setUserEntity } from "@/app/[locale]/(app)/admin/actions";
 import { addNote, assignTicket, classifyTicket, createTicket, deleteFile, linkTickets, moveTicket, openTicket, rateTicket, sendReply, unlinkTicket } from "@/app/[locale]/(app)/tickets/actions";
 import type { Write } from "@/lib/api";
-import { emptyForm } from "@/lib/form";
+import { emptyForm, isUuid } from "@/lib/form";
 
 const { api, refresh } = vi.hoisted(() => ({
   api: vi.fn<(path: string, init: Write) => Promise<unknown>>(),
@@ -14,7 +14,7 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslation
 
 const id = "10000000-0000-4000-8000-000000000001";
 
-beforeEach(() => api.mockResolvedValue({ ok: true, data: { number: 7 } }));
+beforeEach(() => api.mockResolvedValue({ ok: true, data: { number: 7, subject: "s", description: "d" } }));
 afterEach(() => vi.resetAllMocks());
 
 function form(fields: Record<string, string>) {
@@ -57,14 +57,27 @@ test("a new ticket opens its page in the same language", async () => {
   await expect(createTicket(emptyForm, form(fields))).rejects.toMatchObject({
     digest: expect.stringContaining(";/ar/tickets/7;"),
   });
-  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, serviceId: null }]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null, serviceId: null }]]);
+});
+
+test("every attempt at a new ticket carries the same id, until its text was changed after it got through", async () => {
+  const fields = { requestId: id, category: "OTHER", priority: "LOW", subject: "s", description: "d" };
+  api.mockResolvedValueOnce({ ok: false, failure: "unavailable" });
+  expect(await openTicket(emptyForm, form(fields))).toMatchObject({ message: "sendAgain", values: { requestId: id } });
+  expect(sent()).toMatchObject([["POST", "/api/tickets", { requestId: id }]]);
+
+  const changed = await openTicket(emptyForm, form({ ...fields, description: "d and more" }));
+  expect(changed).toMatchObject({ failure: "conflict", message: "alreadyOpened", values: { description: "d and more" } });
+  expect(changed.created).toBeUndefined();
+  expect(isUuid(changed.values.requestId!)).toBe(true);
+  expect(changed.values.requestId).not.toBe(id);
 });
 
 test("a service that was withdrawn in the meantime is said at its field, and nothing typed is lost", async () => {
   const fields = { serviceId: id, category: "OTHER", priority: "LOW", subject: "s", description: "d" };
   api.mockResolvedValue({ ok: false, failure: "invalid" });
   expect(await openTicket(emptyForm, form(fields))).toMatchObject({ errors: { serviceId: { text: "goneText" } }, values: fields });
-  expect(sent()).toEqual([["POST", "/api/tickets", fields]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null }]]);
   expect((await openTicket(emptyForm, form({ ...fields, serviceId: "" }))).errors).toEqual({});
 });
 

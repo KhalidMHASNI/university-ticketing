@@ -118,22 +118,35 @@ class TicketRepository {
                 .list();
     }
 
-    /** Opens the ticket for the requester's entity; empty if they have none. To be followed by updateDueDate. */
+    /**
+     * Opens the ticket for the requester's entity; empty if they have none, or if this request already opened one.
+     * The same request at the same moment waits here for the first one to end. To be followed by updateDueDate.
+     */
     Optional<Long> create(UUID requesterId, NewTicket ticket) {
         return jdbc.sql("""
-                        INSERT INTO ticket (entity_id, requester_id, service_id, category, priority, subject, description,
-                                            due_at, due_hours)
-                        SELECT entity_id, id, :serviceId, :category, :priority, :subject, :description, now(),
+                        INSERT INTO ticket (entity_id, requester_id, request_id, service_id, category, priority, subject,
+                                            description, due_at, due_hours)
+                        SELECT entity_id, id, :requestId, :serviceId, :category, :priority, :subject, :description, now(),
                                (SELECT hours FROM sla WHERE priority = :priority)
                         FROM app_user WHERE id = :requesterId AND entity_id IS NOT NULL
+                        ON CONFLICT (requester_id, request_id) DO NOTHING
                         RETURNING number
                         """)
                 .param("requesterId", requesterId)
+                .param("requestId", ticket.requestId())
                 .param("serviceId", ticket.serviceId())
                 .param("category", ticket.category().name())
                 .param("priority", ticket.priority().name())
                 .param("subject", ticket.subject())
                 .param("description", ticket.description())
+                .query(Long.class)
+                .optional();
+    }
+
+    Optional<Long> findOpened(UUID requesterId, UUID requestId) {
+        return jdbc.sql("SELECT number FROM ticket WHERE requester_id = :requesterId AND request_id = :requestId")
+                .param("requesterId", requesterId)
+                .param("requestId", requestId)
                 .query(Long.class)
                 .optional();
     }
