@@ -4,7 +4,7 @@ import { journey, timeline } from "@/lib/conversation";
 
 const [salma, imane]: Person[] = ["salma", "imane"].map((id) => ({ id, name: id })) as [Person, Person];
 const day = (n: number) => `2026-08-0${n}T10:00:00Z`;
-const message = (id: number, author: Person, n: number, internal = false): Message => ({ id, author, fromStaff: internal, body: "x", internal, createdAt: day(n) });
+const message = (id: number, author: Person, n: number, internal = false): Message => ({ id, author, fromStaff: internal, body: "x", points: [], internal, createdAt: day(n) });
 const entry = (id: number, actor: Person, type: HistoryEntry["type"], from: string | null, to: string | null, n: number): HistoryEntry => ({ id, actor, type, from, to, at: day(n) });
 
 test("events stand between the messages, and after a message of the same moment", () => {

@@ -82,6 +82,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     widerProblem: false, journey: [],
     mainTicket: null,
     linkedTickets: [],
+    servicePoints: [],
     ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
@@ -172,6 +173,29 @@ test("a ticket that an agent typed for a caller says so, to everybody", async ()
     expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "z", name: "Agent Z" } }] })).toMatch(/Ticket typed by .?Agent Z/);
     expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "r", name: "Salma" } }] })).not.toContain("typed by");
   }
+});
+
+const point = { textFr: "La salle", textAr: "القاعة", textEn: "The room" };
+
+test("an agent asks for the points of the service, and the ticket waits", async () => {
+  const [ask] = (await render(agent, "NEW", [], { servicePoints: [point], version: 3 })).filter(({ html }) => html.includes('name="points"'));
+  expect(ask!.html).toContain("The room");
+  const data = new FormData();
+  expect(await ask!.action(emptyForm, data)).toMatchObject({ errors: { points: { text: "none" } } });
+  expect(api).not.toHaveBeenCalled();
+  data.append("points", "La salle");
+  data.set("version", "3");
+  await ask!.action(emptyForm, data);
+  expect(api.mock.lastCall).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "", status: "WAITING", points: ["La salle"], version: 3 } }]);
+  for (const status of ["RESOLVED", "CLOSED"] as const) expect(await renderPage(agent, status, [], { servicePoints: [point] })).not.toContain('name="points"');
+});
+
+test("a question is read in the language of the page", async () => {
+  const at = "2026-08-22T10:00:00Z";
+  const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "WAITING", [], { messages: [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "", points: [point], internal: false, createdAt: at }] });
+  expect(html).toContain(messages.ask.asked);
+  expect(html).toContain("The room");
+  expect(html).not.toContain("La salle");
 });
 
 test("closing for good is folded away, with a warning", async () => {

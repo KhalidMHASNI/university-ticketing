@@ -57,6 +57,15 @@ export async function addNote(number: number, previous: FormState, form: FormDat
   return addMessage(number, true, previous, form);
 }
 
+/** Asks for what is missing and waits for it, in one step. A text may come along, but does not have to. */
+export async function askForPoints(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH }, ["body"]);
+  const points = form.getAll("points").map(String);
+  if (points.length === 0) return { attempt: previous.attempt + 1, errors: { points: { text: (await getTranslations("ask"))("none") } }, values };
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, status: "WAITING", points, version: seenVersion(form) } });
+}
+
 async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move = {}): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH });
   if (!valid) return { attempt: previous.attempt + 1, errors, values };

@@ -57,7 +57,7 @@ test("the button decides whether an article is published", async () => {
 });
 
 test("a service is sent whole, whether it is saved or switched off", async () => {
-  const texts = { nameFr: "a", nameAr: "b", nameEn: "c", descriptionFr: "d", descriptionAr: "e", descriptionEn: "f", hintFr: "g\nh", hintAr: "i", hintEn: "j" };
+  const texts = { nameFr: "a", nameAr: "b", nameEn: "c", descriptionFr: "d", descriptionAr: "e", descriptionEn: "f", hintFr: "g\nh", hintAr: "i\n\nk", hintEn: "j\nl" };
   const service = { ...texts, category: "NETWORK", priority: "HIGH", icon: "VIDEO", position: "0" };
   await actions.saveService(id, emptyForm, form({ ...service, active: "false" }));
   expect(sent()).toEqual([["PUT", `/api/services/${id}`, { ...service, position: 0, active: false }]]);
@@ -65,6 +65,9 @@ test("a service is sent whole, whether it is saved or switched off", async () =>
     const { errors, values } = await actions.saveService(id, emptyForm, form({ ...service, position, active: "true" }));
     expect([Object.keys(errors), values.nameFr]).toEqual([["position"], "a"]);
   }
+  // Each point has its translations
+  const uneven = await actions.saveService(id, emptyForm, form({ ...service, hintAr: "i", active: "true" }));
+  expect(Object.keys(uneven.errors)).toEqual(["hintAr"]);
   expect(await actions.saveService(id, emptyForm, form(service))).toMatchObject({ failure: "invalid" });
   expect(await actions.saveService(id, emptyForm, form({ ...service, icon: "LOGO", active: "true" }))).toMatchObject({ errors: { icon: { key: "required" } } });
   expect(api).toHaveBeenCalledTimes(1);

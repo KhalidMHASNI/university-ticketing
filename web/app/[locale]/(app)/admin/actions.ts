@@ -89,6 +89,14 @@ export async function saveService(id: string | null, previous: FormState, form: 
     const t = await getTranslations("services");
     errors.position = { text: t("positionRange", { n: "1000" }) };
   }
+  // An agent asks for a point and the requester reads it in another language
+  const lines = (text: string) => text.split("\n").filter((line) => line.trim()).length;
+  for (const name of ["hintAr", "hintEn"] as const) {
+    if (!errors.hintFr && !errors[name] && lines(values[name]) !== lines(values.hintFr)) {
+      const t = await getTranslations("services");
+      errors[name] = { text: t("hintLines", { count: lines(values.hintFr), n: String(lines(values.hintFr)) }) };
+    }
+  }
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   // The button that was used
   const active = form.get("active");

@@ -926,6 +926,8 @@ export interface components {
             mainTicket: components["schemas"]["LinkedTicket"] | null;
             /** @description The tickets linked to this one, by number. Always empty for requesters. */
             linkedTickets: components["schemas"]["LinkedTicket"][];
+            /** @description What the service wants to know, for asking what is missing. Empty for requesters, and without a service. */
+            servicePoints: components["schemas"]["Point"][];
         };
         LinkedTicket: {
             /** Format: int64 */
@@ -952,10 +954,18 @@ export interface components {
             author: components["schemas"]["Person"];
             /** @description The author was an agent or admin when they wrote it, whatever they are now. For messages older than this field it was worked out from what the author did, and may be wrong for someone whose role changed. */
             fromStaff: boolean;
+            /** @description Empty if only points were asked for. */
             body: string;
+            /** @description What the agent asked the requester to tell, each in all languages. */
+            points: components["schemas"]["Point"][];
             internal: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        Point: {
+            textFr: string;
+            textAr: string;
+            textEn: string;
         };
         HistoryEntry: {
             /**
@@ -1220,7 +1230,7 @@ export interface components {
             descriptionAr: string;
             /** @description Not blank. One or two sentences. */
             descriptionEn: string;
-            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            /** @description Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester. */
             hintFr: string;
             /** @description Not blank. What to tell us in the ticket, one point per line. */
             hintAr: string;
@@ -1248,7 +1258,7 @@ export interface components {
             descriptionAr: string;
             /** @description Not blank. One or two sentences. */
             descriptionEn: string;
-            /** @description Not blank. What to tell us in the ticket, one point per line. */
+            /** @description Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester. */
             hintFr: string;
             /** @description Not blank. What to tell us in the ticket, one point per line. */
             hintAr: string;
@@ -1716,8 +1726,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Not blank. */
+                    /** @description Not blank unless there are points. */
                     body: string;
+                    /**
+                     * @description Agent and admin only. What the requester should still tell: the French texts of some of
+                     *     `TicketDetail.servicePoints`. Only with status WAITING (400). 409 if the service no longer has one of them.
+                     */
+                    points?: string[];
                     /** @default false */
                     internal?: boolean;
                     /**

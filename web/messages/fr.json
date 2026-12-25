@@ -990,7 +990,8 @@
     "hintFr": "Points à préciser, en français",
     "hintAr": "Points à préciser, en arabe",
     "hintEn": "Points à préciser, en anglais",
-    "hintFormat": "Un point par ligne.",
+    "hintFormat": "Un point par ligne, avec autant de lignes dans chaque langue.",
+    "hintLines": "{count, plural, one {Écrivez {n} ligne, comme en français.} other {Écrivez {n} lignes, comme en français.}}",
     "toTell": "À préciser dans le ticket",
     "add": "Ajouter le service",
     "addOff": "Ajouter sans le proposer",
@@ -1028,5 +1029,15 @@
     "openTickets": "Ses tickets en cours",
     "openTicketsText": "Si l’appel concerne l’un d’eux, ouvrez-le plutôt que d’en créer un autre.",
     "typedBy": "Ticket saisi par {name}"
+  },
+  "ask": {
+    "title": "Demander ce qui manque",
+    "points": "Ce qui manque",
+    "hint": "Le demandeur lit ces points dans sa langue, et le ticket attend sa réponse.",
+    "none": "Cochez au moins un point.",
+    "text": "À ajouter (facultatif)",
+    "send": "Demander et attendre la réponse",
+    "sent": "Demande envoyée. Le ticket attend la réponse.",
+    "asked": "Pour continuer, il nous manque :"
   }
 }

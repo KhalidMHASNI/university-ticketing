@@ -990,7 +990,8 @@
     "hintFr": "What to tell us, in French",
     "hintAr": "What to tell us, in Arabic",
     "hintEn": "What to tell us, in English",
-    "hintFormat": "One point per line.",
+    "hintFormat": "One point per line, with as many lines in each language.",
+    "hintLines": "{count, plural, one {Write {n} line, as in French.} other {Write {n} lines, as in French.}}",
     "toTell": "What to tell us in the ticket",
     "add": "Add the service",
     "addOff": "Add without offering it",
@@ -1028,5 +1029,15 @@
     "openTickets": "Their open tickets",
     "openTicketsText": "If the call is about one of them, open it rather than create another.",
     "typedBy": "Ticket typed by {name}"
+  },
+  "ask": {
+    "title": "Ask for what is missing",
+    "points": "What is missing",
+    "hint": "The requester reads these points in their language, and the ticket waits for their answer.",
+    "none": "Tick at least one point.",
+    "text": "Anything to add (optional)",
+    "send": "Ask and wait for the answer",
+    "sent": "Question sent. The ticket waits for the answer.",
+    "asked": "To go on, we still need:"
   }
 }

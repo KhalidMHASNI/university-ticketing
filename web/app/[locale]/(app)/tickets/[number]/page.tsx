@@ -9,6 +9,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
 import { JourneyLine } from "@/components/ticket/journey-line";
 import { LinkedTickets } from "@/components/ticket/linked-tickets";
+import { PointsField } from "@/components/ticket/points-field";
 import { RatingField } from "@/components/ticket/rating-field";
 import { ReplyTemplates } from "@/components/ticket/reply-templates";
 import { Avatar } from "@/components/ui/avatar";
@@ -29,7 +30,7 @@ import { formatDay, formatNumber, formatRelative, isolate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { daysFromNow, neededDays } from "@/lib/needed";
 import { openedFrom, ticketHref, ticketsHref } from "@/lib/ticket-query";
-import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
+import { addNote, askForPoints, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply, setNeededDay } from "../actions";
 
 type Props = PageProps<"/[locale]/tickets/[number]">;
 
@@ -308,7 +309,7 @@ export default async function TicketPage(props: Props) {
           <MessageList
             messages={[
               // The description is how the conversation begins
-              { id: -1, author, fromStaff: isTyped, body: ticket.description, internal: false, createdAt: ticket.createdAt },
+              { id: -1, author, fromStaff: isTyped, body: ticket.description, points: [], internal: false, createdAt: ticket.createdAt },
               ...ticket.messages,
             ]}
             events={[
@@ -381,6 +382,19 @@ export default async function TicketPage(props: Props) {
               </div>
             </ActionForm>
           </div>
+          {/* Not for requesters: the API gives them no points */}
+          {ticket.servicePoints.length > 0 && (
+            <ActionForm action={askForPoints.bind(null, ticket.number)} done={t("ask.sent")} active={isOpen} className="panel mt-5 p-5">
+              {version}
+              <FormDetails summary={t("ask.title")} className="text-accent">
+                <div className="mt-3 grid gap-4">
+                  <PointsField points={ticket.servicePoints} />
+                  <TextField name="body" label={t("ask.text")} required={false} rows={3} />
+                  <SubmitButton className="button-secondary w-fit">{t("ask.send")}</SubmitButton>
+                </div>
+              </FormDetails>
+            </ActionForm>
+          )}
           {/* Again where the work on a ticket ends */}
           {!isRequester && (nextTicket || typeof searchParams.list === "string") && (
             <div className="mt-4 flex justify-end">

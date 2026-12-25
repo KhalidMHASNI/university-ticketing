@@ -26,6 +26,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
 | Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
 | Replies that move the ticket | An agent answers and, in the same step, waits for the requester or resolves the ticket. Answering a ticket that nobody has takes it. The requester gets one notification |
+| Ask once | An agent ticks what is missing from what the service wants to know; the requester reads the question in their own language, and the ticket waits for the answer |
 | One ticket after the other | A ticket remembers the list it was opened from, leads back to it, and to the next ticket in it |
 | A ticket for a caller | An agent opens a ticket in the name of somebody on the phone and sees that person's open tickets first. The person is told, and the ticket says who typed it |
 | Ready-made replies | Agents answer common requests faster |
