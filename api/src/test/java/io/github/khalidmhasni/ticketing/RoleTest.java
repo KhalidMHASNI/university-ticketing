@@ -60,6 +60,8 @@ class RoleTest extends ApiTest {
             "PUT,  /api/calendar/days-off,      admin",
             "GET,  /api/settings/sla,           agent admin",
             "PUT,  /api/settings/sla,           admin",
+            "GET,  /api/settings/follow-up,     agent admin",
+            "PUT,  /api/settings/follow-up,     admin",
             "GET,  /api/stats,                  requester agent admin",
             "GET,  /api/audit,                  admin",
     })

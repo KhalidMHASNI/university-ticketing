@@ -172,6 +172,10 @@ public class TicketService {
         var followers = new Long[0];
         if (status == ticket.status()) {
             tickets.touch(number);
+            if (!caller.isStaff()) {
+                // Somebody has to read it before the ticket is closed.
+                tickets.cancelClosing(number);
+            }
         } else {
             followers = findFollowers(caller, number, status);
             changeStatus(caller, ticket, status, followers);
@@ -385,7 +389,7 @@ public class TicketService {
                 tickets.findMessages(number, staff), tickets.findHistory(number, staff),
                 attachments.findAll(number, staff), tickets.findRating(number).orElse(null),
                 staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of(),
-                staff ? servicePoints(ticket) : List.of());
+                staff ? servicePoints(ticket) : List.of(), tickets.findClosingDay(number).orElse(null));
     }
 
     private void rejectImpossibleDay(LocalDate day) {

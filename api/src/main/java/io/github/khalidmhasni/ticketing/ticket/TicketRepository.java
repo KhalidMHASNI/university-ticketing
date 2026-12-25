@@ -104,6 +104,18 @@ class TicketRepository {
                 .single();
     }
 
+    /** The last day to reopen it before it is closed by itself. Empty unless that was announced. */
+    Optional<LocalDate> findClosingDay(long number) {
+        return jdbc.sql("SELECT closes_on FROM ticket WHERE number = :number AND closes_on IS NOT NULL")
+                .param("number", number)
+                .query(LocalDate.class)
+                .optional();
+    }
+
+    void cancelClosing(long number) {
+        jdbc.sql("UPDATE ticket SET closes_on = NULL WHERE number = :number").param("number", number).update();
+    }
+
     /** Numbered among those returned: gaps in the real ids would tell requesters about internal notes. */
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
@@ -312,6 +324,7 @@ class TicketRepository {
                         )
                         UPDATE ticket
                         SET status = :status, updated_at = clock.now,
+                            closes_on = NULL,
                             waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
                             resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
                         FROM clock

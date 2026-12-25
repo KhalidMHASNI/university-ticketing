@@ -55,6 +55,7 @@ class AuditTest extends ApiTest {
             POST | /api/articles      | {"category": "OTHER", "titleFr": "a", "titleAr": "a", "titleEn": "a", "bodyFr": "a", "bodyAr": "a", "bodyEn": "a", "published": false}
             POST | /api/services      | {"nameFr": "a", "nameAr": "a", "nameEn": "a", "descriptionFr": "a", "descriptionAr": "a", "descriptionEn": "a", "hintFr": "a", "hintAr": "a", "hintEn": "a", "category": "OTHER", "priority": "LOW", "icon": "OTHER", "position": 1000, "active": false}
             PUT  | /api/settings/sla  | {"URGENT": 4, "HIGH": 8, "NORMAL": 24, "LOW": 40}
+            PUT  | /api/settings/follow-up | {"remindAfterDays": null, "closeAfterDays": null}
             """)
     void changesOfEveryFeatureAreRecorded(String method, String path, String body) {
         var before = countEntries();

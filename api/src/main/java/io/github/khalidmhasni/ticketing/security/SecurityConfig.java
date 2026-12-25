@@ -63,7 +63,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
                                 "/api/articles", "/api/calendar")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
-                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/calendar").hasAnyRole(REQUESTER, AGENT, ADMIN)
