@@ -54,7 +54,7 @@ export function UploadForm({ number, room, internal, active }: UploadFormProps) 
       action={`/api/tickets/${number}/attachments${params.size > 0 ? `?${params}` : ""}`}
       encType="multipart/form-data"
       onSubmit={submit}
-      className="mt-4"
+      className="mt-4 print:hidden"
     >
       {internal && <input type="hidden" name="internal" value="true" />}
       <div ref={outcome} tabIndex={-1} role="status" className="rounded-md">

@@ -45,7 +45,7 @@ export function NotificationList({ notifications, action = markRead }: Notificat
       <ul className="overflow-hidden rounded-lg bg-surface shadow-panel">
         {notifications.map(({ id, type, ticketNumber, subject, actor, at, read }) => (
           <li key={id} className="relative flex items-start gap-3 border-b border-line px-4 py-3 transition-colors last:border-0 hover:bg-hover">
-            {/* The lamp: lit until it is read */}
+            {/* Until it is read */}
             {!read && <span aria-hidden="true" className="absolute inset-y-3 start-0 w-0.75 rounded-full bg-accent" />}
             <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-md ${looks[type].className}`}>
               <Icon name={looks[type].icon} />
@@ -66,7 +66,7 @@ export function NotificationList({ notifications, action = markRead }: Notificat
                 <LinkPending />
               </Link>
               {/* Its own direction, so that the end is cut and not the beginning, on the side of the page */}
-              <p dir="auto" className="truncate text-sm [text-align:match-parent] text-muted">
+              <p dir="auto" className="w-fit max-w-full truncate text-sm text-muted">
                 {subject}
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

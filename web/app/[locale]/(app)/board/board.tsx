@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, memo, startTransition, useActionState, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { PriorityBadge, StatusTrack } from "@/components/ui/badge";
+import { PriorityBadge, StatusIcon } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Due } from "@/components/ui/due";
 import { Icon } from "@/components/ui/icon";
@@ -11,7 +11,6 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { Menu } from "@/components/ui/menu";
 import { Notice } from "@/components/ui/notice";
 import { Toast } from "@/components/ui/toast";
-import { Star } from "@/components/zellige";
 import { Link } from "@/i18n/navigation";
 import type { Status } from "@/lib/api";
 import { applyMove, type Card, type Column, staffMoves } from "@/lib/board";
@@ -19,14 +18,6 @@ import { entityName } from "@/lib/entity-name";
 import { emptyForm, keepingText } from "@/lib/form";
 import { formatNumber } from "@/lib/format";
 import { moveCard } from "./actions";
-
-const lights: Record<Status, string> = {
-  NEW: "text-new",
-  IN_PROGRESS: "text-progress",
-  WAITING: "text-waiting",
-  RESOLVED: "text-resolved",
-  CLOSED: "text-closed",
-};
 
 interface BoardProps {
   columns: Column[];
@@ -119,13 +110,8 @@ export function Board({ columns, hrefs }: BoardProps) {
                 ask(dragged, status);
               }}
             >
-              {/* The line that a ticket travels: a stop per status */}
-              <div aria-hidden="true" className="relative mb-2 h-4">
-                <div className="tile-row absolute inset-y-0 start-5 -end-3 my-auto h-1.5 bg-control group-last/column:end-0" />
-                <Star className={`absolute start-0 top-0 size-4 ${lights[status]}`} />
-              </div>
-              <div className="mb-3 flex items-center gap-2">
-                <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status]}`} />
+              <div className="mb-3 flex items-center gap-2 border-b border-line pb-2.5">
+                <StatusIcon status={status} />
                 <h2 id={`column-${status}`} className="min-w-0 text-base">
                   {t(`statuses.${status}`)}
                 </h2>
@@ -209,7 +195,7 @@ const TicketCard = memo(function TicketCard({ card, isDragged, send, onMove, onD
       }}
       onDragEnd={onDragEnd}
       aria-busy={card.moving}
-      className={`panel min-w-0 p-3.5 transition-opacity ${moves.length > 0 ? "cursor-grab active:cursor-grabbing" : ""} ${isDragged ? "opacity-60" : ""}`}
+      className={`panel lift min-w-0 p-3.5 ${moves.length > 0 ? "cursor-grab active:cursor-grabbing" : ""} ${isDragged ? "scale-97 opacity-60" : ""} ${card.moving ? "animate-settle" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm text-muted">
         <span>{t("board.ticket", { number: String(card.number) })}</span>
@@ -274,7 +260,7 @@ function MoveForm({ card, moves, send, onMove }: Pick<TicketCardProps, "card" | 
       {moves.map((status) => {
         const look = (
           <>
-            <StatusTrack status={status} className={`h-1.5 w-5 ${lights[status]}`} />
+            <StatusIcon status={status} />
             {t(card.status === "RESOLVED" && status === "IN_PROGRESS" ? "ticket.reopen" : `moves.${status}`)}
           </>
         );

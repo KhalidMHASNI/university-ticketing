@@ -1,47 +1,38 @@
 import { useTranslations } from "next-intl";
-import { Star } from "@/components/zellige";
-import { Time } from "@/components/ui/time";
+import { DateTime } from "@/components/date-time";
+import { placed } from "@/components/ui/badge";
 import type { TicketDetail } from "@/lib/api";
 import { journey } from "@/lib/conversation";
+import { JourneyStar } from "./journey-star";
 
-/** The line that the ticket travels, lit as far as it got. While the ticket waits, the light is cut there. */
+/** The four stations of a ticket, and its star. */
 export function JourneyLine({ ticket }: { ticket: TicketDetail }) {
   const t = useTranslations();
-  const waits = ticket.status === "WAITING";
   return (
-    <ol aria-label={t("workplace.journey")} className="panel mb-6 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] px-4 py-4 sm:px-5">
-      {journey(ticket).map(({ status, state, at }, index) => {
-        const isCurrent = state === "current";
-        const reached = state !== "ahead";
-        return (
-          <li key={status} aria-current={isCurrent ? "step" : undefined} className="min-w-0 text-sm max-sm:whitespace-nowrap">
-            <span className="mb-2 flex items-center" aria-hidden="true">
-              <Star
-                className={
-                  isCurrent
-                    ? waits
-                      ? "size-6 fill-waiting-soft stroke-waiting stroke-4"
-                      : "size-6 text-accent"
-                    : reached
-                      ? "size-6 text-accent"
-                      : "size-6 fill-sunken stroke-control stroke-3"
-                }
-              />
-              {index < 3 && <span className={`tile-row mx-1 h-1.5 grow ${state === "done" ? "bg-accent" : "bg-line"}`} />}
-            </span>
-            {/* A narrow screen has room for one name: where the ticket is */}
-            <span className={`block pe-2 ${isCurrent ? `font-semibold ${waits ? "text-waiting" : ""}` : "text-muted max-sm:sr-only"}`}>
-              {t(`statuses.${status}`)}
-              {reached && !isCurrent && <span className="sr-only"> ({t("workplace.passed")})</span>}
-            </span>
-            {at && (
-              <span className={`block pe-2 text-muted ${isCurrent ? "" : "max-sm:hidden"}`}>
-                <Time value={at} />
+    <div className="panel mb-6 flex items-center gap-4 px-5 py-4 sm:gap-7">
+      <JourneyStar status={ticket.status} placed={placed[ticket.status]} className="size-14 text-accent sm:size-16" />
+      <ol aria-label={t("workplace.journey")} className="grid min-w-0 grow grid-cols-4 gap-x-1.5 sm:gap-x-2.5">
+        {journey(ticket).map(({ status, state, at }, index) => {
+          const isCurrent = state === "current";
+          return (
+            <li key={index} aria-current={isCurrent ? "step" : undefined} className="min-w-0 text-sm max-sm:whitespace-nowrap">
+              <span className="mb-2.5 block h-1.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
+                <span className={`block h-full origin-left rounded-full bg-accent transition-[scale] duration-250 rtl:origin-right ${state === "ahead" ? "scale-x-0" : ""}`} />
               </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              {/* A narrow screen has room for one name: where the ticket is */}
+              <span className={`block ${isCurrent ? "font-semibold" : "text-muted max-sm:sr-only"}`}>
+                {t(`statuses.${status}`)}
+                {state === "done" && <span className="sr-only"> ({t("workplace.passed")})</span>}
+              </span>
+              {at && (
+                <span className={`block text-muted ${isCurrent ? "" : "max-sm:hidden"}`}>
+                  <DateTime value={at} />
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

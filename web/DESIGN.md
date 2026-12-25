@@ -1,26 +1,39 @@
 # Design
 
-Cut tiles on lime plaster, for the digital services of a Moroccan university: a geometry that comes from the craft, calm
-surfaces to work on, every state readable at a glance.
+Tadkira: "De la demande à la solution." A request is a tile that finds its place. Bold where one arrives, quiet where one works.
 
 ## Principles
 
-1. **One geometry.** The eight-pointed star of zellige and the tiles between four stars, in `lib/zellige.ts`. Every entity has
-   its place around one star, and a ticket goes from tile to tile. It is the mark, the landing page, the stops of a ticket, the
-   track in a status badge, the bar of a due date, the empty pages. A tile always says something: how far, how much, or
-   that something is missing. Only the foot of the navigation and the head of the home page are there to be looked at.
-2. **Colour means state.** Zellige green is where you are and what you can use. The other colours belong to a status, a priority or
-   an outcome. Avatars and icons stay neutral.
-3. **Never by colour alone.** A word is always there, and a shape: use `StatusBadge` and `PriorityBadge`.
-4. **Depth is light.** A panel is cut like plaster: a bright upper edge, a warm shade below. No heavy borders, no panel in a
-   panel.
-5. **Dense, not cramped.** 15 px text, 13 px for what comes second, 36 px controls (44 px under a finger).
+1. **One idea.** Four tiles make a star, one for each station of a ticket. It is the logo, the status, the journey and the landing
+   page. Do not add a second motif.
+2. **The stage is rare.** Dark cobalt with a field of tiles: the landing page, the sign-in page and the first panel on the home of
+   the staff. Everything else is white panels on a pale ground, with a thin line around them, and a shadow only under what floats.
+3. **Cobalt is what can be used**, and where one is. Saffron (`spark`) is the tile that arrives and the one thing to do first, once
+   on a screen. Red is late or gone wrong, amber is soon or waiting.
+4. **The colour never comes alone.** A status is `StatusIcon` with its name: one tile, two, three, all four.
+5. **Sizes say what matters.** A page for staff starts with what is late, in the largest figure, then a list by urgency.
 6. **Plum is internal.** `internal-note` and `tone="internal"` are for what requesters must not see, and for nothing else.
+7. **Abstract.** No flag, monument, emblem or name of a real place. Examples say "Agent A" and "Institution A".
 
-7. **The arch is rare.** It frames the way in (the landing page, and the sign-in page of Keycloak) and pages with nothing in
-   them, and nothing else.
-8. **Craft, not postcard.** No lantern, carpet, camel, flag, minaret, or name of a real place. Examples say "Agent A" and
-   "Institution A".
+## Name and logo
+
+Tadkira (تذكرة) is Arabic for ticket. The slogan is "De la demande à la solution.", "من الطلب إلى الحل.", "From request to solution."
+In Arabic the app also calls every ticket تذكرة. So the name stands only beside the mark and in the title of a page, never in a
+sentence: write "la plateforme", "المنصة", "the platform".
+
+The mark is an eight-pointed star of four tiles. The last one, in saffron, is just moving into its place: that is the solution. It
+works at 16 px and in one colour. The same drawing is in `components/ui/star.tsx`, `app/icon.svg` and
+`keycloak/themes/ticketing/login/resources/img/mark.svg`. `app/tiles.svg`, the still picture of the stage, is also in that theme.
+
+## Motion
+
+- Only `opacity`, `translate` and `scale`. 120 to 250 ms in the app; longer only on the landing page, for a figure that counts up
+  and for the pieces of a resolved ticket.
+- Nothing waits for it, nothing moves that is being read, nothing repeats at every visit: `Arrival` plays the entrance of the home
+  page and of the list once in a session. After that things move because something happened.
+- The subject of a row becomes the title of the ticket (`ViewTransition`, the name is `ticket-<number>`).
+- `prefers-reduced-motion` gets the end state at once, and the stage as a still picture. What repeats has a pause button.
+- The field of the landing page is a shader in `components/landing/tiles.ts`. Without WebGL or JavaScript, `tiles.svg` is there.
 
 ## Tokens (`app/globals.css`)
 
@@ -30,22 +43,23 @@ Tailwind's own colours, shadows and radii are switched off: only these exist.
 |---|---|
 | Surfaces | `bg-canvas` page, `bg-surface` panel, `bg-raised` menu, `bg-sunken` well, `bg-hover` |
 | Text | `text-ink`, `text-muted`, `text-accent` |
+| Brand | `bg-brand` with `text-on-brand`, `bg-accent-soft`, `stage`, `bg-spark` with `text-on-spark` |
 | Lines | `border-line` separates, `border-control` outlines a control |
 | Outcome | `text-danger`, `bg-danger-soft`, with `new` (info), `resolved` (success), `waiting` (warning) in the same way |
 | Status | `new`, `progress`, `waiting`, `resolved`, `closed`: `text-…` on `bg-…-soft`, `fill-…` in charts |
-| Glazes | `fill-tile-blue`, `-green`, `-saffron`, `-clay`, `-lime`: drawings on `console` only, never text or a state |
-| Depth | `shadow-panel`, `shadow-raised`, `shadow-overlay` |
-| Radius | `rounded-xs` mark, `-sm` badge, `-md` control, `-lg` panel |
-| Text size | `text-xs` 12, `-sm` 13, `-base` 15, `-lg` 17, `-xl` 20, `-2xl` 24, `-3xl` 30, `-4xl` 40 px (Arabic 6 % larger by itself) |
+| Depth | `shadow-panel`, `shadow-raised`, `shadow-overlay`; `lift` for a tile or card one can take |
+| Radius | `rounded-xs` 3 px, `-sm` 5 badge, `-md` 8 control, `-lg` 14 panel |
+| Text size | `text-xs` 12, `-sm` 13, `-base` 15, `-lg` 17, `-xl` 20, `-2xl` 24, `-3xl` 30 page title, `-4xl` 40 to `-8xl` 104 px figures and landing titles (Arabic 6 % larger by itself) |
 | Space | 2 inside a group, 4 between controls, 6 between panels; `p-5` in a panel |
-| Motion | `transition-colors` (140 ms by default), `animate-rise` for what appears |
+| Motion | `transition-colors` (140 ms by default), `animate-rise` for what appears, `ease-click` for a tile that finds its place |
 
 - A theme is the CSS property `color-scheme`; colours are `light-dark()` pairs. Do not write `dark:`. A new colour goes in
   `globals.css` as a hex pair and in `test/contrast.test.ts` with what it is put on.
-- Headings are the same typeface, wider, and the title of the landing page in Arabic is Reem Kufi (`font-display`, never smaller), whose straight cuts fit the tiles (SIL Open Font License,
-  served by the app itself). Write `<h1>` to `<h3>` and only set the size.
-- `tile-row` cuts a box into tiles that touch, `tile-column` does it from the top down: give a height, a width and a `bg-…`.
-- `collapsed:` applies when the side navigation is folded.
+- Kufam (`font-display`, Latin and Arabic) for titles, figures and the name; Fustat, with Readex Pro for Arabic, for everything
+  else. All under the SIL Open Font License and served by the app itself. Write `<h1>` to `<h3>` and only set the size.
+- `low:` applies when a window is very low, as at a zoom of 400 %.
+- In high contrast the system takes backgrounds and shadows away. A new choice or surface needs its line at the end of
+  `globals.css`, where paper is dealt with too.
 
 ## Components (`components/ui/`)
 
@@ -60,7 +74,7 @@ All work in server components.
 <SubmitButton className="button-danger">…</SubmitButton>      {/* components/form.tsx; the classes also fit any link */}
 
 <StatusBadge status="WAITING" />  <PriorityBadge priority="HIGH" />  <Badge tone="warning">…</Badge>
-<Due ticket={ticket} />  <Progress value={0.4} className="fill-accent" />
+<StatusIcon status="NEW" />  <Due ticket={ticket} />  <Progress value={0.4} className="fill-accent" />
 <Time value={iso} />  <Time value={iso} exact />  <Avatar name="Agent A" />
 
 <Panel flush>
@@ -81,8 +95,6 @@ All work in server components.
 <Icon name="clip" />
 ```
 
-`components/zellige.tsx`: `Star` for a stop or a place, `Niche` for the arch of an empty page, `Threshold` for the head of the home page, `Courtyard` for the landing page.
-
 `ActionForm`, `TextField`, `SelectField`, `FormDetails` and `SubmitButton` in `components/form.tsx` are for forms that save:
 they keep the text after a problem, move the focus, lock the button and work without JavaScript. Several of them about one
 thing go in `OneFormAtATime`, or two quick clicks end in a conflict with oneself. `components/ui/field.tsx` is for forms that
@@ -98,7 +110,7 @@ whose data can fail alone. `components/stats/`: `FlowChart` for two counts per d
 
 - Drawn by the server as SVG. Only the reading of a value needs JavaScript, and the table below gives the same without it.
 - What cannot be measured is "–" with the reason, never 0. A scale starts at 0 and has whole steps.
-- In Arabic time runs from right to left. The status track, the bar of a due date and the browser's slider already do, and a
+- In Arabic time runs from right to left. The line of a ticket and the browser's slider already do, and a
   chart that went the other way would put the newest day where reading starts.
 
 ## Addresses
@@ -120,6 +132,5 @@ shortcut is a single letter: screen readers use those.
 
 - No `loading.tsx`, and no `<Suspense>` around something needed: without JavaScript people would only see the skeleton.
 - No `style` attribute, inline script, or anything from another site: the browser refuses them (`lib/csp.ts`). Drawings use SVG attributes.
-- No tiles behind text or data, and no gradient outside `Courtyard`. No glass, emoji, text in capitals, or icon package.
-- No motion that repeats, except while something loads. The one that is made to be watched is the light coming in on the
-  landing page: once, under three seconds, and with reduced motion it is simply there.
+- No stage behind work, no purple gradient, glass, glow, emoji, text in capitals, or icon package.
+- No animation library. No motion that repeats, except while something loads and on the landing page.

@@ -39,10 +39,10 @@ export function ServiceTiles({ services, gone, requesterId }: ServiceTilesProps)
 function Tile({ href, icon, name, description }: { href: string; icon: Service["icon"]; name: string; description: string }) {
   return (
     <li>
-      <Link href={href} className="panel flex h-full items-center gap-3 p-2.5 transition-colors hover:bg-hover sm:items-start sm:gap-4 sm:p-5">
-        <ServiceIcon icon={icon} />
+      <Link href={href} className="panel lift flex h-full items-center gap-3 p-2.5 sm:items-start sm:gap-4 sm:p-5">
+        <ServiceIcon icon={icon} className="size-10 sm:size-12" />
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="block font-semibold">{name}</span> {/* On a phone eleven services have to be seen at once; the form repeats the description */}
+          <span className="block font-semibold sm:text-lg">{name}</span> {/* On a phone eleven services have to be seen at once; the form repeats the description */}
           <span className="block text-sm text-muted max-sm:sr-only">{description}</span>
         </span>
         <LinkPending />

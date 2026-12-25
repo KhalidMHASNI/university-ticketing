@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ViewTransition } from "react";
 import type { Message } from "@/lib/api";
 import { type TicketEvent, timeline } from "@/lib/conversation";
 import { HistoryList } from "./history-list";
@@ -17,7 +18,7 @@ interface MessageListProps {
 // Two sides of one conversation: the entity at the start, the unit at the end, each with its own surface
 const looks = {
   internal: "internal-note ms-auto rounded-se-xs",
-  unit: "ms-auto rounded-lg rounded-se-xs bg-sunken p-4 shadow-panel",
+  unit: "ms-auto rounded-lg rounded-se-xs bg-accent-soft p-4",
   requester: "rounded-lg rounded-ss-xs bg-surface p-4 shadow-panel",
 };
 
@@ -36,32 +37,33 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
         }
         const { id, author, fromStaff, body, internal, createdAt } = item;
         return (
-          <li
-            key={id}
-            id={`message-${id}`}
-            tabIndex={-1}
-            className={`w-[calc(100%-1.5rem)] max-w-184 min-w-0 sm:w-[calc(100%-5rem)] ${looks[internal ? "internal" : fromStaff ? "unit" : "requester"]}`}
-          >
-            {internal && (
-              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-note">
-                <Icon name="lock" className="size-4" />
-                {t("ticket.note")}
+          <ViewTransition key={id} enter="message" default="none">
+            <li
+              id={`message-${id}`}
+              tabIndex={-1}
+              className={`w-[calc(100%-1.5rem)] max-w-184 min-w-0 sm:w-[calc(100%-5rem)] ${looks[internal ? "internal" : fromStaff ? "unit" : "requester"]}`}
+            >
+              {internal && (
+                <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-note">
+                  <Icon name="lock" className="size-4" />
+                  {t("ticket.note")}
+                </p>
+              )}
+              <div className={`flex items-center gap-x-2.5 text-sm ${internal ? "" : "text-muted"}`}>
+                <Avatar name={author.name} className="size-8 text-xs" />
+                <p className="flex min-w-0 grow flex-wrap items-baseline gap-x-2.5">
+                  <bdi className="text-base font-semibold text-ink">{author.name}</bdi>
+                  {(fromStaff || author.id === requesterId) && <span>{t(fromStaff ? "workplace.unit" : "tickets.requester")}</span>}
+                  <span className="sm:ms-auto">
+                    <Time value={createdAt} exact />
+                  </span>
+                </p>
+              </div>
+              <p dir="auto" className="user-text mt-3">
+                {body}
               </p>
-            )}
-            <div className={`flex items-center gap-x-2.5 text-sm ${internal ? "" : "text-muted"}`}>
-              <Avatar name={author.name} className="size-8 text-xs" />
-              <p className="flex min-w-0 grow flex-wrap items-baseline gap-x-2.5">
-                <bdi className="text-base font-semibold text-ink">{author.name}</bdi>
-                {(fromStaff || author.id === requesterId) && <span>{t(fromStaff ? "workplace.unit" : "tickets.requester")}</span>}
-                <span className="sm:ms-auto">
-                  <Time value={createdAt} exact />
-                </span>
-              </p>
-            </div>
-            <p dir="auto" className="user-text mt-3">
-              {body}
-            </p>
-          </li>
+            </li>
+          </ViewTransition>
         );
       })}
     </ol>

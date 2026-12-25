@@ -18,29 +18,21 @@ function contrast(one: string, other: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-const glazes = ["blue", "green", "saffron", "clay", "lime"].map((glaze) => `tile-${glaze}`);
 const surfaces = ["canvas", "surface", "raised", "sunken", "hover"];
 
 /** What may be put on what. WCAG AA: 4.5 for text, 3 for the outline of a control, a drawing or the focus ring. */
 const pairs: [number, string[], string[]][] = [
   [4.5, ["ink", "muted", "accent", "danger", "high", "waiting", "resolved", "note", "new", "progress", "closed"], surfaces],
   [4.5, ["ink"], ["new-soft", "progress-soft", "waiting-soft", "resolved-soft", "closed-soft", "danger-soft", "note-soft", "accent-soft"]],
-  [4.5, ["on-accent"], ["accent", "accent-strong"]],
+  [4.5, ["on-brand"], ["brand", "brand-strong"]],
+  [4.5, ["on-spark"], ["spark", "spark-strong"]],
   [4.5, ["on-danger"], ["danger", "danger-strong"]],
   ...["new", "progress", "waiting", "resolved", "closed", "danger", "note", "accent"].map(
     (name): [number, string[], string[]] => [4.5, [name], [`${name}-soft`]],
   ),
-  [4.5, ["muted", "accent"], ["note-soft"]],
+  [4.5, ["muted", "accent"], ["note-soft", "accent-soft"]],
   [3, ["control"], surfaces],
-  [3, glazes, ["console", "tile-ground"]],
 ];
-
-test("the frame is dark in both themes", () => {
-  for (const front of ["ink", "muted", "accent"]) {
-    expect(contrast(colors[front]!.dark, colors.console!.light)).toBeGreaterThan(4.5);
-    expect(contrast(colors[front]!.dark, colors.console!.dark)).toBeGreaterThan(4.5);
-  }
-});
 
 describe.each(["light", "dark"] as const)("%s theme", (theme) => {
   test("text and controls can be read", () => {

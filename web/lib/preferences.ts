@@ -1,7 +1,6 @@
 /** What a browser remembers about the look, each in a cookie of that name. The first value is the default. */
 export const preferences = {
   theme: ["system", "light", "dark"],
-  sidebar: ["open", "collapsed"],
 } as const;
 
 export type Preference = keyof typeof preferences;

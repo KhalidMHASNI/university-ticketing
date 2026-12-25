@@ -1,36 +1,59 @@
 import { useLocale, useTranslations } from "next-intl";
+import { ViewTransition } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { Due } from "@/components/ui/due";
 import { LinkPending } from "@/components/ui/link-pending";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import type { Ticket } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 
-/** A few tickets in a flush panel; the page of tickets has the full table. */
-export function TicketList({ tickets, withEntity }: { tickets: Ticket[]; withEntity?: boolean }) {
-  const t = useTranslations("ticket");
+/** A few tickets in a flush panel; the page of tickets has filters and more columns. */
+export function TicketList({ tickets, forStaff }: { tickets: Ticket[]; forStaff?: boolean }) {
+  const t = useTranslations();
   const locale = useLocale();
   return (
-    <ul className="border-t border-line">
+    <Table
+      columns={[
+        { label: t("tickets.subject") },
+        { label: t("tickets.status"), className: "w-52" },
+        { label: t("ticketList.due"), className: "w-48" },
+        ...(forStaff ? [{ label: t("tickets.assignee"), className: "w-18", hidden: true }] : []),
+      ]}
+    >
       {tickets.map((ticket) => (
-        <li key={ticket.number} className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-5 py-3 transition-colors last:border-0 hover:bg-hover">
-          <div className="min-w-0 grow basis-72">
-            <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold [overflow-wrap:anywhere] after:absolute after:inset-0 hover:text-accent hover:underline">
-              <bdi>{ticket.subject}</bdi>
+        <Row key={ticket.number}>
+          <Cell wide>
+            <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold hover:text-accent hover:underline">
+              <ViewTransition name={`ticket-${ticket.number}`} share="subject" default="none">
+                <bdi className="inline-block">{ticket.subject}</bdi>
+              </ViewTransition>
               <LinkPending />
             </Link>
-            <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
-              <span>{t("title", { number: String(ticket.number) })}</span>
-              {withEntity && <span className="min-w-0 wrap-break-word">{entityName(ticket.entity, locale)}</span>}
+            <p className="mt-0.5 text-sm text-muted">
+              <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span> {forStaff && <bdi className="me-3">{entityName(ticket.entity, locale)}</bdi>}{" "}
+              {forStaff && (ticket.priority === "HIGH" || ticket.priority === "URGENT") && <PriorityBadge priority={ticket.priority} />}
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          </Cell>
+          <Cell>
             <StatusBadge status={ticket.status} />
-            <PriorityBadge priority={ticket.priority} />
+          </Cell>
+          <Cell>
             <Due ticket={ticket} />
-          </div>
-        </li>
+          </Cell>
+          {forStaff && (
+            <Cell>
+              {ticket.assignee && (
+                <span title={ticket.assignee.name}>
+                  <Avatar name={ticket.assignee.name} />
+                  <span className="sr-only">{ticket.assignee.name}</span>
+                </span>
+              )}
+            </Cell>
+          )}
+        </Row>
       ))}
-    </ul>
+    </Table>
   );
 }

@@ -3,17 +3,9 @@ import type { HistoryEntry, Status } from "@/lib/api";
 import type { TicketEvent } from "@/lib/conversation";
 import { formatDay, isolate } from "@/lib/format";
 import { FileLink } from "./ticket/file-link";
-import { StatusTrack } from "./ui/badge";
+import { StatusIcon } from "./ui/badge";
 import { Icon } from "./ui/icon";
 import { Time } from "./ui/time";
-
-const statusColors: Record<Status, string> = {
-  NEW: "text-new",
-  IN_PROGRESS: "text-progress",
-  WAITING: "text-waiting",
-  RESOLVED: "text-resolved",
-  CLOSED: "text-closed",
-};
 
 /** Some entries need other words when there is nothing before or after. */
 function sentence({ type, from, to }: HistoryEntry) {
@@ -22,7 +14,7 @@ function sentence({ type, from, to }: HistoryEntry) {
   return type === "NEEDED_ON" && to === null ? "NEEDED_ON_REMOVED" : type;
 }
 
-/** What happened to the ticket, as stops on a line. */
+/** What happened to the ticket between two messages. */
 export function HistoryList({ history }: { history: TicketEvent[] }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -37,14 +29,9 @@ export function HistoryList({ history }: { history: TicketEvent[] }) {
   return (
     <ol className="grid gap-1.5">
       {history.map((event) => (
-        <li
-          key={event.id}
-          className="flex items-center gap-3 text-sm text-muted before:h-px before:min-w-3 before:grow before:bg-line after:h-px after:min-w-3 after:grow after:bg-line"
-        >
-          <span className="flex min-w-0 items-baseline gap-2">
-            {event.type === "STATUS" && (
-              <StatusTrack status={event.to as Status} className={`h-1.5 w-5 self-center ${statusColors[event.to as Status]}`} />
-            )}
+        <li key={event.id} className="text-sm text-muted">
+          <span className="flex min-w-0 items-start gap-2">
+            {event.type === "STATUS" && <StatusIcon status={event.to as Status} className="mt-0.5 size-4" />}
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {event.type === "FILE" ? (
                 <>

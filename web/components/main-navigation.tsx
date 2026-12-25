@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { LinkPending } from "@/components/ui/link-pending";
+import { Menu } from "@/components/ui/menu";
 import { Link, usePathname } from "@/i18n/navigation";
 import { currentHref, type NavigationLink } from "@/lib/navigation";
 
@@ -32,26 +33,67 @@ function useCurrent(links: NavigationLink[]) {
   );
 }
 
-/** The whole navigation, for the side of a wide screen and the drawer of a narrow one. */
+/** On a wide screen, in the bar at the top. The pages of the administrator are behind one button. */
+export function TopNavigation({ links }: { links: NavigationLink[] }) {
+  const t = useTranslations("nav");
+  const current = useCurrent(links);
+  const pages = links.filter(({ admin }) => !admin);
+  const administration = links.filter(({ admin }) => admin);
+  const inside = administration.find(({ href }) => href === current);
+  return (
+    <nav aria-label={t("label")} className="flex self-stretch">
+      <ul className="flex">
+        {pages.map(({ item, href }) => (
+          <li key={href} className="flex">
+            <Link href={href} aria-current={href === current ? "page" : undefined} className="top-link">
+              {t(item)}
+              <LinkPending />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {administration.length > 0 && (
+        <Menu
+          label={t("administration")}
+          className={`top-link ${inside ? "top-link-current" : ""}`}
+          menuClassName="w-64"
+          button={
+            <>
+              <span aria-hidden="true">{t("administration")}</span>
+              <Icon name="down" className="size-4" />
+            </>
+          }
+        >
+          {administration.map(({ item, href }) => (
+            <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className="menu-item aria-[current]:font-semibold">
+              <Icon name={navigationIcons[item]} className="size-4.5 text-muted" />
+              {t(item)}
+              <LinkPending />
+            </Link>
+          ))}
+        </Menu>
+      )}
+    </nav>
+  );
+}
+
+/** The whole navigation, for the drawer of a narrow screen. */
 export function MainNavigation({ links }: { links: NavigationLink[] }) {
   const t = useTranslations("nav");
   const current = useCurrent(links);
   const list = (admin: boolean) => (
-    <ul className="grid gap-0.5">
+    <ul className="grid">
       {links
         .filter((link) => link.admin === admin)
         .map(({ item, href }) => (
           <li key={href}>
             <Link
               href={href}
-              title={t(item)}
               aria-current={href === current ? "page" : undefined}
-              className="group relative flex min-h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-ink aria-[current]:bg-surface aria-[current]:text-ink pointer-coarse:min-h-11"
+              className="menu-item aria-[current]:bg-accent-soft aria-[current]:font-semibold aria-[current]:text-accent"
             >
-              {/* The lamp of the section one is in */}
-              <span className="absolute inset-y-2 start-0 w-0.75 origin-center scale-y-0 rounded-full bg-accent transition-transform group-aria-[current]:scale-y-100" />
-              <Icon name={navigationIcons[item]} className="size-4.5 group-aria-[current]:text-accent" />
-              <span className="truncate collapsed:lg:sr-only">{t(item)}</span>
+              <Icon name={navigationIcons[item]} className="size-4.5" />
+              <span className="truncate">{t(item)}</span>
               <LinkPending />
             </Link>
           </li>
@@ -63,9 +105,7 @@ export function MainNavigation({ links }: { links: NavigationLink[] }) {
       {list(false)}
       {links.some(({ admin }) => admin) && (
         <>
-          <h2 className="mt-6 mb-1.5 truncate px-3 text-sm font-medium tracking-normal text-muted collapsed:lg:mx-3 collapsed:lg:h-px collapsed:lg:bg-line collapsed:lg:px-0 collapsed:lg:text-transparent">
-            {t("administration")}
-          </h2>
+          <h2 className="mt-5 mb-1 border-t border-line px-2.5 pt-3 text-sm">{t("administration")}</h2>
           {list(true)}
         </>
       )}
@@ -78,7 +118,7 @@ export function BottomNavigation({ links, children }: { links: NavigationLink[];
   const t = useTranslations("nav");
   const current = useCurrent(links);
   return (
-    <nav aria-label={t("shortcuts")} className="console fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] shadow-panel lg:hidden">
+    <nav aria-label={t("shortcuts")} className="fixed inset-x-0 bottom-0 z-20 low:static border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
         {links.slice(0, 4).map(({ item, href }) => (
           <li key={href}>

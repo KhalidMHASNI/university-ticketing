@@ -9,7 +9,7 @@ const now = Date.parse("2026-12-10T12:00:00Z");
 test("a cookie that makes no sense gives the default look", () => {
   expect(readPreference("theme", "dark")).toBe("dark");
   for (const value of [undefined, "", "collapsed", '"><script>']) expect(readPreference("theme", value)).toBe("system");
-  expect(isPreference("sidebar", "collapsed")).toBe(true);
+  expect(isPreference("theme", "light")).toBe(true);
   expect(isPreference("authjs.session-token", "dark")).toBe(false);
   expect(isPreference("toString", "dark")).toBe(false);
 });

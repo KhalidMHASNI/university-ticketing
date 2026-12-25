@@ -41,20 +41,3 @@ export function ThemeSwitch({ value }: { value: Theme }) {
     </PreferenceForm>
   );
 }
-
-/** Two buttons of which CSS shows one: what they do is in the page's attribute, not in a state that could disagree. */
-export function SidebarToggle() {
-  const t = useTranslations("ui");
-  return (
-    <PreferenceForm>
-      <button name="sidebar" value="collapsed" className="menu-item text-muted collapsed:hidden">
-        <Icon name="sidebar" />
-        {t("collapse")}
-      </button>
-      <button name="sidebar" value="open" title={t("expand")} className="menu-item hidden text-muted collapsed:flex">
-        <Icon name="sidebar" />
-        <span className="sr-only">{t("expand")}</span>
-      </button>
-    </PreferenceForm>
-  );
-}

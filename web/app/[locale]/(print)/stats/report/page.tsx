@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { FailureMessage } from "@/components/failure-message";
 import { PrintButton } from "@/components/print-button";
+import { Brand } from "@/components/shell/brand";
 import { ButtonLink } from "@/components/ui/button";
 import { api, getRole } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
@@ -66,6 +67,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/[locale]/
       </header>
 
       <main className="sheet scheme-light mx-auto max-w-[210mm] bg-surface p-5 text-ink shadow-panel sm:p-[14mm] print:p-0 print:shadow-none">
+        <Brand className="mb-5" />
         <p className="text-sm text-muted">{t("receipt.unit")}</p>
         <h1 className="text-2xl">{t("report.title")}</h1>
         <p className="border-b-2 border-ink pb-4 print:pb-2">

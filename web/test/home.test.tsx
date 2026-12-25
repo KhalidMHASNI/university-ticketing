@@ -11,6 +11,7 @@ import messages from "@/messages/en.json";
 const { api, page } = vi.hoisted(() => ({ api: vi.fn<(path: string) => Promise<unknown>>(), page: {} as { me: unknown; answer?: Promise<void> } }));
 
 vi.mock("@/lib/api", () => ({ api, getMe: async () => (await page.answer, { ok: true, data: page.me }), getRole: async () => (page.me as User).role }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async (namespace?: "statistics") => createTranslator({ locale: "en", messages, namespace }),
@@ -115,7 +116,6 @@ test("a part that fails leaves the others", async () => {
   expect(html).toContain(messages.dashboard.attention.unavailable);
   expect(html).toContain(messages.failures.unavailable.title);
   expect(html).toContain(messages.dashboard.attention.waiting.text);
-  expect(html).toContain(messages.statistics.flow.empty);
 });
 
 test("a new admin is told what to do first, and later only who is waiting", async () => {
@@ -126,7 +126,7 @@ test("a new admin is told what to do first, and later only who is waiting", asyn
   let { html } = await render(user("ADMIN"));
   expect(html).toContain(words.setup.title);
   expect(ticks(html)).toBe(0);
-  expect(html).not.toContain(words.attention.overdue.label);
+  expect(html).not.toContain(words.lead.none);
 
   // Tickets can come in, but the due dates still follow the calendar of the example
   const people = { ...none, entities: true, people: true, unattached: 2 };
@@ -134,13 +134,13 @@ test("a new admin is told what to do first, and later only who is waiting", asyn
   ({ html } = await render(user("ADMIN")));
   expect(html).toContain(words.setup.calendar.title);
   expect(ticks(html)).toBe(2);
-  expect(html).toContain(words.attention.overdue.label);
+  expect(html).toContain(words.lead.none);
 
   answer({ "/api/tickets": tickets(), "/api/setup": { ...people, calendar: true }, "/api/stats": stats(1) });
   ({ html } = await render(user("ADMIN")));
   expect(html).not.toContain(words.setup.title);
   expect(html).toContain("2 people are waiting");
-  expect(html).toContain(words.attention.overdue.label);
+  expect(html).toContain(words.lead.none);
 });
 
 test("a requester sees their own tickets, those that wait for them first, and no figures of the unit", async () => {
@@ -175,7 +175,6 @@ test("the statistics are for the unit, and what cannot be measured is not shown 
   const { html } = await render(user("AGENT"), open);
   expect(html).toContain(messages.statistics.rating.none);
   expect(html).not.toContain(">0%<");
-  expect(html).toContain(messages.statistics.flow.empty);
 
   answer({ "/api/stats?days=7": { ...stats(4), averageRating: 4.23, resolvedInTimePercent: 99.6, averageResolutionHours: 84 } });
   const measured = (await render(user("AGENT"), open)).html;

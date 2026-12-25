@@ -23,7 +23,7 @@ interface NoticeProps {
 export function Notice({ tone = "info", title, role, className = "", children }: NoticeProps) {
   const look = looks[tone];
   return (
-    <div role={role} className={`flex items-start gap-3 rounded-md px-4 py-3 ${look.className} ${className}`}>
+    <div role={role} className={`flex items-start gap-3 rounded-lg px-4 py-3 ${look.className} ${className}`}>
       <Icon name={look.icon} className="mt-0.75 size-4.5" />
       <div className="min-w-0 grow">
         {title && <p className="font-semibold">{title}</p>}

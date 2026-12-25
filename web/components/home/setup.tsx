@@ -25,7 +25,7 @@ export function Setup({ done }: { done: SetupState }) {
       <ol className="border-t border-line">
         {steps.map(({ step, href, ...rest }, index) => (
           <li key={step} className="flex flex-wrap items-start gap-x-4 gap-y-3 border-b border-line px-5 py-4 last:border-0">
-            <span className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${step === next ? "bg-accent text-on-accent" : "bg-closed-soft text-closed"}`}>
+            <span className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${step === next ? "bg-brand text-on-brand" : "bg-closed-soft text-closed"}`}>
               {done[step] ? <Icon name="check" className="size-4" /> : formatNumber(index + 1, locale)}
             </span>
             <div className="min-w-0 grow basis-56">

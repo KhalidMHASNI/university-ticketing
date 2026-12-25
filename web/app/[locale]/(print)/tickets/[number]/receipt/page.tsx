@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { PrintButton } from "@/components/print-button";
+import { BrandMark } from "@/components/shell/brand";
 import { ButtonLink } from "@/components/ui/button";
 import { getTicket } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
@@ -72,6 +73,10 @@ export default async function ReceiptPage({ params }: Props) {
         <h1 className="grid grid-cols-2 gap-6 border-b-2 border-ink pb-4 text-lg sm:text-xl">
           {sides.map(({ t, language }) => (
             <span key={language.lang} {...language}>
+              <span className="mb-4 flex items-center gap-2">
+                <BrandMark className="size-7" />
+                {t("app.name")}
+              </span>
               <span className="block text-sm font-normal text-muted">{t("receipt.unit")}</span>
               {t("receipt.title", { number: String(ticket.number) })}
             </span>

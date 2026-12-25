@@ -38,7 +38,6 @@ export function RequesterHome({ hasEntity, tickets, articles }: RequesterData & 
                     title={t("requester.waiting", { count: totalItems, n: formatNumber(totalItems, locale) })}
                     description={t("requester.waitingText")}
                     actions={more(totalItems, `/tickets?${views.mineWaiting}`)}
-                    className="border-t-3 border-waiting"
                   >
                     <TicketList tickets={items.slice(0, SHOWN)} />
                   </Panel>

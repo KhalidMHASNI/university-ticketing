@@ -1,7 +1,12 @@
-# University ticketing
+# <img src="web/app/icon.svg" width="32" alt=""> Tadkira
 
-The institutions and central services of a university send requests to the digital services unit (*pôle de digitalisation*),
+**De la demande à la solution.** From request to solution. من الطلب إلى الحل.
+
+Tadkira is the ticketing app of a university: its institutions and central services send
+requests to the digital services unit (*pôle de digitalisation*),
 which handles and tracks them. In French, Arabic (right to left) and English.
+
+![Landing page in French: a ticket on its way beside the slogan](docs/images/landing-fr.png)
 
 ![Ticket list of an agent, in French](docs/images/tickets-fr.png)
 
@@ -122,7 +127,7 @@ Open http://localhost:3000 and sign in as `requester`, `requester2`, `agent` or 
 you chose for `DEV_USER_PASSWORD`. A requester must sign in once, and then be attached to an entity by `admin`,
 before opening a ticket.
 
-![Sign-in page in Arabic, laid out from right to left](docs/images/landing-ar.png)
+![Landing page in Arabic, laid out from right to left](docs/images/landing-ar.png)
 
 ## Upgrade
 

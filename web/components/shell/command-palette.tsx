@@ -58,12 +58,12 @@ export function CommandPalette({ links }: { links: NavigationLink[] }) {
           event.preventDefault();
           setOpen("palette");
         }}
-        className="button-quiet px-2.5 lg:w-72 lg:justify-start lg:bg-surface lg:shadow-panel"
+        className="button-quiet px-2.5"
       >
         <Icon name="search" />
-        <span className="font-medium max-lg:sr-only">{t("open")}</span>
+        <span className="font-medium max-[90rem]:sr-only">{t("open")}</span>
         {mac !== undefined && (
-          <span aria-hidden="true" className="ms-auto max-lg:hidden pointer-coarse:hidden">
+          <span aria-hidden="true" className="ms-1 max-[90rem]:hidden pointer-coarse:hidden">
             <Key>{keys}</Key> <Key>K</Key>
           </span>
         )}
@@ -79,7 +79,7 @@ export function CommandPalette({ links }: { links: NavigationLink[] }) {
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd dir="ltr" className="inline-grid h-5 min-w-5 place-items-center rounded-xs bg-sunken px-1.5 font-sans text-xs font-medium text-muted shadow-panel">
+    <kbd dir="ltr" className="inline-grid h-5 min-w-5 place-items-center rounded-xs bg-surface px-1.5 font-sans text-xs font-medium text-muted shadow-panel">
       {children}
     </kbd>
   );
@@ -307,7 +307,7 @@ function Palette({ links, startTransition, onShortcuts, onClose }: PaletteProps)
                       aria-selected={place === current}
                       onPointerMove={() => setActive(place)}
                       onClick={() => choose(option)}
-                      className="menu-item relative py-1.5 aria-selected:bg-accent-soft aria-selected:before:absolute aria-selected:before:inset-y-2 aria-selected:before:start-0 aria-selected:before:w-0.75 aria-selected:before:rounded-full aria-selected:before:bg-accent"
+                      className="menu-item relative py-1.5 aria-selected:bg-accent-soft"
                     >
                       <Icon name={option.icon} className="size-4.5 text-muted" />
                       <span lang={option.lang} className="min-w-0 grow truncate">

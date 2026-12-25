@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
+import { Arrival, isFirstVisit } from "@/components/arrival";
 import { FailureMessage } from "@/components/failure-message";
 import { NoEntityNotice } from "@/components/no-entity-notice";
 import { Avatar } from "@/components/ui/avatar";
@@ -120,6 +122,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
         </p>
         {totalItems > 1 && <SortMenu query={query} />}
       </div>
+      <Arrival page="list" first={await isFirstVisit("list")}>
       <Panel flush>
         {items.length > 0 ? (
           <Table
@@ -127,7 +130,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
               // The subject comes first, so the others are few and share a cell
               { label: t("tickets.subject") },
               { label: t("ticketList.statusAndPriority"), className: "w-56 @4xl:w-60 @6xl:w-88" },
-              { label: t("ticketList.due"), className: "w-40 @6xl:w-52" },
+              { label: t("ticketList.due"), className: "w-48 @6xl:w-68" },
               { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
             ]}
           >
@@ -136,7 +139,9 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
                 <Cell wide>
                   {/* Prefetching would ask the API for every ticket in the list */}
                   <Link href={ticketHref(ticket.number, query, items.slice(index + 1).map(({ number }) => number))} prefetch={false} className="font-semibold hover:text-accent hover:underline">
-                    <bdi>{ticket.subject}</bdi>
+                    <ViewTransition name={`ticket-${ticket.number}`} share="subject" default="none">
+                      <bdi className="inline-block">{ticket.subject}</bdi>
+                    </ViewTransition>
                     <LinkPending />
                   </Link>
                   {/* Inline, so that a long name breaks instead of widening the cell */}
@@ -159,7 +164,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
                   </p>
                 </Cell>
                 <Cell>
-                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 @6xl:grid @6xl:grid-cols-[minmax(0,1fr)_6rem]">
                     <StatusBadge status={ticket.status} />
                     <PriorityBadge priority={ticket.priority} />
                   </span>
@@ -169,12 +174,12 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
                 </Cell>
                 <Cell label={t("tickets.assignee")}>
                   {ticket.assignee ? (
-                    <span className="inline-flex max-w-full items-center gap-2">
+                    <span className="inline-flex max-w-full items-center gap-2 align-middle text-sm">
                       <Avatar name={ticket.assignee.name} className="size-6 text-xs" />
                       <bdi className="min-w-0">{ticket.assignee.name}</bdi>
                     </span>
                   ) : (
-                    <span className="text-muted">{t("tickets.nobody")}</span>
+                    <span className="align-middle text-sm text-muted">{t("tickets.nobody")}</span>
                   )}
                 </Cell>
               </Row>
@@ -198,6 +203,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
           />
         )}
       </Panel>
+      </Arrival>
       <Pagination page={query.page} totalPages={totalPages} href={(page) => ticketsHref({ ...query, page })} />
     </>
   );

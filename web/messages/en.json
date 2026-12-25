@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Digital Service Desk",
+    "name": "Tadkira",
     "description": "Requests to the digitalisation unit, and how they are progressing."
   },
   "languages": "Language",
@@ -55,8 +55,8 @@
     }
   },
   "landing": {
-    "title": "Need something from the digitalisation unit?",
-    "intro": "Open a ticket, talk to the agent handling it and follow it until it is resolved.",
+    "title": "From request to solution.",
+    "intro": "Write to the digitalisation unit. An agent takes your request, answers you, and you always see where it stands.",
     "signIn": "Sign in",
     "failed": "Sign-in did not complete. Try again; if it keeps failing, contact the digitalisation unit.",
     "signInFirst": "Sign in to continue. If you were signed in before, your session has ended. You will then get to the page you asked for.",
@@ -73,6 +73,47 @@
       "WAITING": "Something is missing: your reply sets the work going again.",
       "RESOLVED": "You check the result. If the problem comes back, reopen the ticket."
     },
+    "pause": "Stop the animation",
+    "play": "Restart the animation",
+    "demo": {
+      "subject": "Office printer out of order",
+      "ask": "The orange light is flashing and the exam letters must go out tomorrow.",
+      "taken": "Agent A is handling your ticket.",
+      "question": "Which number is on the label under the printer?",
+      "done": "Part replaced. You can print again.",
+      "entity": "Institution A",
+      "requester": "Requester A",
+      "agent": "Agent A"
+    },
+    "scenes": {
+      "search": {
+        "title": "Find a ticket in a few letters.",
+        "text": "One search for tickets, pages and help articles. The keyboard is enough.",
+        "typed": "print",
+        "a": "Office printer out of order",
+        "b": "Printing in colour from room 4",
+        "c": "Add a printer to your computer"
+      },
+      "due": {
+        "title": "A due date that knows your working days.",
+        "text": "The clock stops at night, at weekends and on public holidays. While the unit waits for your answer, it stops too.",
+        "opened": "Opened",
+        "closed": "Closed",
+        "due": "Due",
+        "days": {
+          "thursday": "Thu",
+          "friday": "Fri",
+          "saturday": "Sat",
+          "sunday": "Sun",
+          "monday": "Mon"
+        }
+      },
+      "languages": {
+        "title": "Everyone in their own language.",
+        "text": "French, Arabic or English: the interface changes its language and its reading direction, the ticket stays the same."
+      }
+    },
+    "ready": "Need something?",
     "forgotten": "Forgotten your password?",
     "forgottenSteps": {
       "ask": "Ask a colleague of your entity to open a ticket for you, with the subject “Forgotten password”.",
@@ -113,8 +154,6 @@
     "trail": "Breadcrumb",
     "close": "Close",
     "account": "Your account",
-    "collapse": "Collapse the menu",
-    "expand": "Expand the menu",
     "theme": {
       "label": "Theme",
       "system": "Auto",
@@ -209,11 +248,9 @@
     "updated": "Updated",
     "filters": "Filter tickets",
     "all": "All",
-    "allEntities": "All",
     "filter": "Filter",
     "clear": "Clear filters",
     "noMatch": "No ticket matches these filters.",
-    "noneYet": "Your entity has no tickets yet.",
     "none": "No tickets at the moment.",
     "beyond": "This page does not exist, or no longer does.",
     "firstPage": "Go to the first page",
@@ -647,7 +684,6 @@
     "rest": "See all in the list",
     "none": "No tickets",
     "move": "Move ticket no. {number}",
-    "moveShort": "Move",
     "ticket": "No. {number}",
     "moved": "Ticket no. {number}: {to}.",
     "closeTitle": "Close ticket no. {number}?",
@@ -766,10 +802,6 @@
       "text": "New tickets and those in progress, late ones included.",
       "none": "No new ticket and none in progress."
     },
-    "trend": {
-      "title": "The last 14 days",
-      "all": "All statistics"
-    },
     "setup": {
       "title": "First steps",
       "text": "Anyone can open tickets once their account is attached to an entity. A step is ticked when somebody has done it.",
@@ -817,6 +849,18 @@
       "title": "Help articles",
       "text": "The answer may already be there.",
       "all": "Help centre"
+    },
+    "lead": {
+      "overdue": "{count, plural, one {overdue ticket} other {overdue tickets}}",
+      "none": "Nothing overdue",
+      "noneText": "Every due date is being met.",
+      "next": "Handle this first",
+      "open": "Open this ticket",
+      "empty": "No new tickets and none in progress."
+    },
+    "trend": {
+      "title": "The last 14 days",
+      "all": "All statistics"
     },
     "needed": {
       "title": "Needed before they are due",

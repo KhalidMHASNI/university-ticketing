@@ -13,8 +13,9 @@ export function BarList({ items }: { items: { key: string; label: ReactNode; cou
         <li key={key} className="grid gap-1.5">
           <div className="flex items-baseline justify-between gap-4">
             <span className="min-w-0 wrap-break-word">{label}</span>
-            <span className="shrink-0">
-              {previous !== undefined && <span className="me-3 text-sm text-muted">{t("beforeCount", { n: formatNumber(previous, locale) })}</span>}
+            {/* Boxes of their own: side by side in one line of Arabic, the two numbers read as one */}
+            <span className="flex shrink-0 items-baseline gap-3">
+              {previous !== undefined && <span className="text-sm text-muted">{t("beforeCount", { n: formatNumber(previous, locale) })}</span>}
               <span className="font-semibold">{formatNumber(count, locale)}</span>
             </span>
           </div>

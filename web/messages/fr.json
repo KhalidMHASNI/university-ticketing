@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Service numérique",
+    "name": "Tadkira",
     "description": "Demandes adressées au pôle de digitalisation et suivi de leur traitement."
   },
   "languages": "Langue",
@@ -55,8 +55,8 @@
     }
   },
   "landing": {
-    "title": "Une demande pour le pôle de digitalisation ?",
-    "intro": "Ouvrez un ticket, échangez avec l’agent qui le traite et suivez‑le jusqu’à sa résolution.",
+    "title": "De la demande à la solution.",
+    "intro": "Écrivez votre demande au pôle de digitalisation. Un agent la prend, vous répond, et vous voyez à tout moment où elle en est.",
     "signIn": "Se connecter",
     "failed": "La connexion n’a pas abouti. Réessayez ; si le problème persiste, contactez le pôle de digitalisation.",
     "signInFirst": "Connectez-vous pour continuer. Si vous étiez déjà connecté, votre session a pris fin. Vous arriverez ensuite sur la page demandée.",
@@ -73,6 +73,47 @@
       "WAITING": "Il manque une information : votre réponse relance le traitement.",
       "RESOLVED": "Vous vérifiez. Si le problème revient, rouvrez le ticket."
     },
+    "pause": "Arrêter l’animation",
+    "play": "Relancer l’animation",
+    "demo": {
+      "subject": "Imprimante du secrétariat hors service",
+      "ask": "Le voyant orange clignote et les convocations doivent partir demain.",
+      "taken": "Agent A s’occupe de votre ticket.",
+      "question": "Quel numéro est collé sous l’appareil ?",
+      "done": "Pièce remplacée. Vous pouvez imprimer.",
+      "entity": "Établissement A",
+      "requester": "Demandeur A",
+      "agent": "Agent A"
+    },
+    "scenes": {
+      "search": {
+        "title": "Trouvez un ticket en quelques lettres.",
+        "text": "Une seule recherche pour les tickets, les pages et les articles d’aide. Le clavier suffit.",
+        "typed": "imprim",
+        "a": "Imprimante du secrétariat hors service",
+        "b": "Imprimer en couleur depuis la salle 4",
+        "c": "Ajouter une imprimante sur votre poste"
+      },
+      "due": {
+        "title": "Une échéance qui connaît vos jours ouvrés.",
+        "text": "Le délai s’arrête la nuit, le week-end et les jours fériés. Quand le pôle attend votre réponse, il s’arrête aussi.",
+        "opened": "Ouvert",
+        "closed": "Fermé",
+        "due": "Échéance",
+        "days": {
+          "thursday": "jeu.",
+          "friday": "ven.",
+          "saturday": "sam.",
+          "sunday": "dim.",
+          "monday": "lun."
+        }
+      },
+      "languages": {
+        "title": "Chacun dans sa langue.",
+        "text": "Français, arabe ou anglais : l’interface change de langue et de sens de lecture, le ticket reste le même."
+      }
+    },
+    "ready": "Une demande ?",
     "forgotten": "Mot de passe oublié ?",
     "forgottenSteps": {
       "ask": "Demandez à un collègue de votre entité d’ouvrir un ticket pour vous, au sujet « Mot de passe oublié ».",
@@ -113,8 +154,6 @@
     "trail": "Fil d’Ariane",
     "close": "Fermer",
     "account": "Votre compte",
-    "collapse": "Réduire le menu",
-    "expand": "Déplier le menu",
     "theme": {
       "label": "Thème",
       "system": "Auto",
@@ -209,11 +248,9 @@
     "updated": "Mis à jour le",
     "filters": "Filtrer les tickets",
     "all": "Tous",
-    "allEntities": "Toutes",
     "filter": "Filtrer",
     "clear": "Effacer les filtres",
     "noMatch": "Aucun ticket ne correspond à ces filtres.",
-    "noneYet": "Votre entité n’a encore aucun ticket.",
     "none": "Aucun ticket pour le moment.",
     "beyond": "Cette page n’existe pas ou plus.",
     "firstPage": "Aller à la première page",
@@ -647,7 +684,6 @@
     "rest": "Tout voir dans la liste",
     "none": "Aucun ticket",
     "move": "Déplacer le ticket n° {number}",
-    "moveShort": "Déplacer",
     "ticket": "N° {number}",
     "moved": "Ticket n° {number} : {to}.",
     "closeTitle": "Clore le ticket n° {number} ?",
@@ -766,10 +802,6 @@
       "text": "Tickets nouveaux et en cours, retards compris.",
       "none": "Aucun ticket nouveau ou en cours."
     },
-    "trend": {
-      "title": "Les 14 derniers jours",
-      "all": "Toutes les statistiques"
-    },
     "setup": {
       "title": "Premiers pas",
       "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité. Une étape est cochée quand quelqu’un l’a faite.",
@@ -817,6 +849,18 @@
       "title": "Articles d’aide",
       "text": "La réponse s’y trouve peut-être déjà.",
       "all": "Centre d’aide"
+    },
+    "lead": {
+      "overdue": "{count, plural, one {ticket en retard} other {tickets en retard}}",
+      "none": "Rien en retard",
+      "noneText": "Toutes les échéances sont tenues.",
+      "next": "À traiter en premier",
+      "open": "Ouvrir ce ticket",
+      "empty": "Aucun ticket nouveau ou en cours."
+    },
+    "trend": {
+      "title": "Les 14 derniers jours",
+      "all": "Toutes les statistiques"
     },
     "needed": {
       "title": "Nécessaires avant leur échéance",

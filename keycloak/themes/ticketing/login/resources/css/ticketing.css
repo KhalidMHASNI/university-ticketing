@@ -1,11 +1,23 @@
 /* The look of the web app, see web/DESIGN.md. The colours are those of web/app/globals.css. */
 
 @font-face {
-  font-family: "Mona Sans";
-  src: url("../fonts/mona-sans-latin.woff2") format("woff2");
-  font-weight: 200 900;
-  font-stretch: 75% 125%;
+  font-family: "Fustat";
+  src: url("../fonts/fustat-latin.woff2") format("woff2");
+  font-weight: 200 800;
   font-display: swap;
+}
+@font-face {
+  font-family: "Kufam";
+  src: url("../fonts/kufam-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kufam";
+  src: url("../fonts/kufam-arabic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 @font-face {
   font-family: "Readex Pro";
@@ -18,25 +30,26 @@
 :root,
 :root.pf-v5-theme-dark {
   color-scheme: light dark;
-  --canvas: light-dark(#ebe7dc, #0c1830);
-  --surface: light-dark(#fdfcf8, #13233f);
-  --sunken: light-dark(#f5f2e9, #0f1d36);
-  --hover: light-dark(#f0ece1, #1d3256);
-  --ink: light-dark(#13203a, #f1ecdf);
-  --muted: light-dark(#4f5a6e, #abb6cb);
-  --line: light-dark(#d9d3c4, #2a3f63);
-  --control: light-dark(#7b7d80, #7084a8);
-  --accent: light-dark(#006a50, #58d6ae);
-  --accent-strong: light-dark(#00503d, #8be8cb);
-  --on-accent: light-dark(#ffffff, #04241c);
-  --danger: light-dark(#ad1735, #ff9fab);
-  --danger-soft: light-dark(#fae3e3, #56243a);
+  --canvas: light-dark(#f3f5fb, #070b1c);
+  --surface: light-dark(#ffffff, #10162f);
+  --sunken: light-dark(#edf0f8, #0b1025);
+  --hover: light-dark(#eaeefa, #1c2549);
+  --ink: light-dark(#0a0f24, #eef1ff);
+  --muted: light-dark(#525a76, #a8b1d3);
+  --line: light-dark(#dde2f0, #262f58);
+  --control: light-dark(#747d9c, #7681ad);
+  --accent: light-dark(#1b3fd0, #a4b5ff);
+  --brand: light-dark(#1b3fd0, #3f60f5);
+  --brand-strong: light-dark(#122c9c, #3352dc);
+  --on-brand: light-dark(#ffffff, #ffffff);
+  --danger: light-dark(#c0221f, #ff9d95);
+  --danger-soft: light-dark(#fdeae8, #4b1a24);
 
-  --pf-v5-global--FontFamily--text: "Mona Sans", "Readex Pro", sans-serif;
+  --pf-v5-global--FontFamily--text: "Fustat", "Readex Pro", sans-serif;
   --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
   --pf-v5-global--FontSize--md: 0.9375rem;
   --pf-v5-global--FontSize--sm: 0.8125rem;
-  --pf-v5-global--BorderRadius--sm: 0.4375rem;
+  --pf-v5-global--BorderRadius--sm: 0.5rem;
   --pf-v5-global--Color--100: var(--ink);
   --pf-v5-global--Color--200: var(--muted);
   --pf-v5-global--Color--dark-100: var(--ink);
@@ -45,12 +58,12 @@
   --pf-v5-global--BackgroundColor--light-100: var(--surface);
   --pf-v5-global--BorderColor--100: var(--line);
   --pf-v5-global--primary-color--100: var(--accent);
-  --pf-v5-global--primary-color--200: var(--accent-strong);
+  --pf-v5-global--primary-color--200: var(--accent);
   --pf-v5-global--primary-color--dark-100: var(--accent);
   --pf-v5-global--link--Color: var(--accent);
-  --pf-v5-global--link--Color--hover: var(--accent-strong);
+  --pf-v5-global--link--Color--hover: var(--accent);
   --pf-v5-global--link--Color--dark: var(--accent);
-  --pf-v5-global--link--Color--dark--hover: var(--accent-strong);
+  --pf-v5-global--link--Color--dark--hover: var(--accent);
   --pf-v5-global--danger-color--100: var(--danger);
   --pf-v5-global--danger-color--200: var(--danger);
 }
@@ -60,7 +73,7 @@
 :root:lang(ar) * { letter-spacing: 0 !important; }
 
 .login-pf body {
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--ink);
 }
 :focus-visible {
@@ -68,66 +81,101 @@
   outline-offset: 2px;
 }
 
-/* The form on one side, the courtyard of the landing page on the other */
+/* The form on one side, on the other the stage of the landing page with the name on it. On a phone the stage is on top */
 .pf-v5-c-login {
   display: block;
   min-height: 100dvh;
   padding: 0;
 }
 .pf-v5-c-login .pf-v5-c-login__container {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
   box-sizing: border-box;
-  max-width: 32rem;
+  max-width: none;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem;
-}
-@media (min-width: 64rem) {
-  .pf-v5-c-login { padding-inline-end: 44%; }
-  body::after {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: 44%;
-    background: url("../img/courtyard.svg") no-repeat 50% 3rem / min(88%, 34rem) auto;
-    content: "";
-  }
-}
-
-.pf-v5-c-login .pf-v5-c-login__header {
-  margin: 0 0 1.75rem;
+  margin: 0;
   padding: 0;
 }
-#kc-header-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
+.pf-v5-c-login .pf-v5-c-login__header {
+  /* By number: the names PatternFly uses are gone with its template */
+  grid-area: 1 / 1;
+  position: relative;
+  overflow: hidden;
   margin: 0;
-  color: var(--ink) !important;
-  font-size: 1.0625rem;
-  font-stretch: 114%;
-  font-weight: 600;
+  padding: 1.5rem 1.25rem;
+  background: #08113f url("../img/tiles.svg") center / cover;
+}
+/* Light goes over the tiles, slowly */
+.pf-v5-c-login .pf-v5-c-login__header::before {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(closest-side, #5b8bff59, #5b8bff00);
+  mix-blend-mode: screen;
+  animation: light 24s ease-in-out infinite alternate;
+  content: "";
+}
+@keyframes light {
+  from { transform: translate(-22%, -18%); }
+  50% { transform: translate(16%, 4%); }
+  to { transform: translate(-6%, 24%); }
+}
+#kc-header-wrapper {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.8rem;
+  align-items: center;
+  margin: 0;
+  color: #fff !important;
+  font-family: "Kufam", sans-serif;
   letter-spacing: normal;
   text-align: start;
   text-transform: none;
 }
-/* The mark: the drawing of web/components/shell/brand.tsx in one colour, so that it follows the theme */
+/* The mark: the drawing of web/app/icon.svg */
 #kc-header-wrapper::before {
-  width: 1.75rem;
-  height: 1.75rem;
-  background: var(--accent);
-  mask: url("../img/mark.svg") center / contain no-repeat;
+  grid-row: span 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: url("../img/mark.svg") center / contain no-repeat;
   content: "";
+}
+#kc-header-wrapper .name { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+#kc-header-wrapper .slogan { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; }
+.pf-v5-c-login .pf-v5-c-login__main {
+  grid-area: 2 / 1;
+  align-self: center;
+  justify-self: center;
+  max-width: 27rem;
+}
+@media (min-width: 64rem) {
+  .pf-v5-c-login .pf-v5-c-login__container { grid-template: 1fr / minmax(0, 6fr) minmax(0, 5fr); }
+  .pf-v5-c-login .pf-v5-c-login__header { grid-area: 1 / 2; padding: 3rem; }
+  .pf-v5-c-login .pf-v5-c-login__main { grid-area: 1 / 1; }
+  #kc-header-wrapper {
+    grid-template: auto 1fr / auto 1fr;
+    align-items: center;
+    height: 100%;
+  }
+  #kc-header-wrapper::before { grid-row: 1; width: 3.5rem; height: 3.5rem; }
+  #kc-header-wrapper .name { font-size: 2rem; }
+  #kc-header-wrapper .slogan {
+    grid-column: 1 / -1;
+    align-self: end;
+    font-size: clamp(2.75rem, 4.5vw, 4.5rem);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
 }
 
 .pf-v5-c-login .pf-v5-c-login__main {
   width: 100%;
   margin: 0;
-  border-radius: 0.625rem;
-  background: var(--surface);
-  box-shadow: inset 0 1px 0 light-dark(#ffffff, #2f476f), 0 0 0 1px var(--line), 0 6px 16px -4px light-dark(#3a2e1a24, #02081799);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .pf-v5-c-login .pf-v5-c-login__main-header {
   display: flex;
@@ -139,10 +187,10 @@
   border-top: 0;
 }
 .pf-v5-c-login .pf-v5-c-login__main-header h1 {
-  font-size: 1.5rem;
-  font-stretch: 116%;
-  font-weight: 660;
-  line-height: 1.25;
+  font-family: "Kufam", sans-serif;
+  font-size: 1.875rem;
+  font-weight: 650;
+  line-height: 1.2;
 }
 .pf-v5-c-login .pf-v5-c-login__main-header-utilities { margin: 0; }
 .pf-v5-c-login .pf-v5-c-login__main-body { padding: 0 1.75rem 1.75rem; }
@@ -152,17 +200,17 @@
 
 /* Fields: one outline all around */
 .pf-v5-c-form-control {
-  --pf-v5-c-form-control--BackgroundColor: var(--sunken);
+  --pf-v5-c-form-control--BackgroundColor: var(--surface);
   --pf-v5-c-form-control--Color: var(--ink);
   min-height: 2.75rem;
   border: 1px solid var(--control);
-  border-radius: 0.4375rem;
+  border-radius: 0.5rem;
 }
 .pf-v5-c-form-control::before,
 .pf-v5-c-form-control::after { display: none; }
 .pf-v5-c-form-control > :is(input, select) {
   min-height: calc(2.75rem - 2px);
-  border-radius: 0.375rem;
+  border-radius: 0.4375rem;
   outline-offset: 0;
 }
 .pf-v5-c-form-control__utilities { align-self: center; padding-block: 0; }
@@ -183,7 +231,7 @@
 .pf-v5-c-button.pf-m-control {
   min-width: 2.75rem;
   height: 100%;
-  border-radius: 0.4375rem;
+  border-radius: 0.5rem;
   background: var(--sunken);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
@@ -191,14 +239,15 @@
 .pf-v5-c-button.pf-m-control:hover { background: var(--hover); color: var(--ink); }
 .pf-v5-c-button.pf-m-primary {
   min-height: 2.75rem;
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 0.5rem;
+  background: var(--brand);
+  color: var(--on-brand);
 }
-.pf-v5-c-button.pf-m-primary:hover { background: var(--accent-strong); }
+.pf-v5-c-button.pf-m-primary:hover { background: var(--brand-strong); }
 
 .pf-v5-c-alert {
   border: 0;
-  border-radius: 0.4375rem;
+  border-radius: 0.5rem;
   box-shadow: none;
 }
 .pf-v5-c-alert.pf-m-danger {
@@ -207,9 +256,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; }
+  *, ::before { animation: none !important; transition-duration: 0.01ms !important; }
 }
 /* With forced colours a background is not painted, but an outline is */
 @media (forced-colors: active) {
-  #kc-header-wrapper::before { display: none; }
+  #kc-header-wrapper::before { forced-color-adjust: none; }
 }

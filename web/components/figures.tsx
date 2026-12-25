@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { LinkPending } from "./ui/link-pending";
 
-const lamps = { off: "bg-line", accent: "bg-accent", warning: "bg-waiting", danger: "bg-danger" };
-
 interface FigureProps {
   label: string;
   value: ReactNode;
@@ -11,8 +9,8 @@ interface FigureProps {
   text: string;
   /** The tickets behind it: the whole field becomes the link */
   href?: string;
-  /** The line above the figure, lit when it asks for something */
-  lamp?: keyof typeof lamps;
+  /** Red when it asks for something, pale when there is nothing */
+  tone?: "danger" | "off";
 }
 
 // A little less than the share of a column: they grow, so that the last row is always full
@@ -31,12 +29,11 @@ export function Figures({ label, items }: { label: string; items: FigureProps[] 
   );
 }
 
-function Figure({ label, value, text, href, lamp, width }: FigureProps & { width: string }) {
+function Figure({ label, value, text, href, tone, width }: FigureProps & { width: string }) {
   return (
     <li
       className={`relative min-w-0 grow basis-[45%] bg-surface p-4 transition-colors @3xl:px-5 ${width} ${href ? "hover:bg-hover" : ""}`}
     >
-      {lamp && <span className={`absolute inset-x-0 top-0 h-0.75 ${lamps[lamp]}`} />}
       <p className="text-sm font-medium">
         {href ? (
           <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
@@ -47,7 +44,7 @@ function Figure({ label, value, text, href, lamp, width }: FigureProps & { width
           label
         )}
       </p>
-      <p className={`mt-1 text-2xl font-semibold wrap-break-word @3xl:text-3xl ${lamp === "off" ? "text-muted" : lamp === "danger" ? "text-danger" : ""}`}>
+      <p className={`mt-1.5 font-display text-3xl font-bold wrap-break-word ${tone === "off" ? "text-muted" : tone === "danger" ? "text-danger" : ""}`}>
         {value}
       </p>
       <p className="mt-1 text-sm text-muted">{text}</p>

@@ -80,7 +80,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     history: [],
     attachments: [],
     rating: null,
-    widerProblem: false, journey: [],
+    widerProblem: false, journey: status === "NEW" ? [{ status, at }] : [{ status: "NEW", at }, { status, at }],
     mainTicket: null,
     linkedTickets: [],
     ...change,

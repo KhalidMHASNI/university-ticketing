@@ -68,12 +68,12 @@ export function FlowChart({ days }: { days: Day[] }) {
             {/* Each half cuts off the end on the line, so that only the free end is round */}
             <svg width="100%" height={HALF}>
               {columns.map(({ from, created }, index) => (
-                <Bar key={from} x={place(index, columns.length, rtl)} y={HALF - length(created)} height={length(created) && length(created) + 4} className={`fill-new ${barWidth(columns.length)}`} />
+                <Bar key={from} x={place(index, columns.length, rtl)} y={HALF - length(created)} height={length(created) && length(created) + 4} className={`origin-bottom fill-new ${barWidth(columns.length)}`} />
               ))}
             </svg>
             <svg y={HALF + 2} width="100%" height={HALF}>
               {columns.map(({ from, resolved }, index) => (
-                <Bar key={from} x={place(index, columns.length, rtl)} y={-4} height={length(resolved) && length(resolved) + 4} className={`fill-resolved ${barWidth(columns.length)}`} />
+                <Bar key={from} x={place(index, columns.length, rtl)} y={-4} height={length(resolved) && length(resolved) + 4} className={`origin-top fill-resolved ${barWidth(columns.length)}`} />
               ))}
             </svg>
             <rect y={HALF} width="100%" height="2" className="fill-control" />
@@ -116,5 +116,5 @@ export function FlowChart({ days }: { days: Day[] }) {
 
 function Bar({ x, y, height, className }: { x: number; y: number; height: number; className: string }) {
   if (height === 0) return null;
-  return <rect x={`${x}%`} y={y} height={height} rx="2" className={`[transform-box:fill-box] -translate-x-1/2 ${className}`} />;
+  return <rect x={`${x}%`} y={y} height={height} rx="2" className={`bar [transform-box:fill-box] -translate-x-1/2 ${className}`} />;
 }

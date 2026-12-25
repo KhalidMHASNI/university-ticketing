@@ -24,6 +24,7 @@ function pick<Key extends string>(keys: readonly Key[], counts: Stats["byStatus"
 export function StatsReport({ stats, period }: { stats: Stats; period: Period }) {
   const t = useTranslations("statistics");
   const categories = useTranslations("categories");
+  const services = useTranslations("serviceChoice");
   const locale = useLocale();
   const number = (value: number) => formatNumber(value, locale);
   /** Nothing to measure is not zero */
@@ -69,7 +70,7 @@ export function StatsReport({ stats, period }: { stats: Stats; period: Period })
             ) : (
               <Table
                 columns={[
-                  { label: t("byService") },
+                  { label: services("service") },
                   { label: t("created.label"), className: "w-28" },
                   { label: before, className: "w-44" },
                   { label: t("resolved.label"), className: "w-28" },
@@ -139,7 +140,7 @@ export function StatsReport({ stats, period }: { stats: Stats; period: Period })
                 value: number(stats.overdue),
                 text: t("overdue.text"),
                 href: "/tickets?overdue=true&sort=DUE",
-                lamp: stats.overdue ? "danger" : "off",
+                tone: stats.overdue ? "danger" : "off",
               },
             ]}
           />

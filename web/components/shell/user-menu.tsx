@@ -21,8 +21,8 @@ export function UserMenu({ user, theme }: { user?: User; theme: Theme }) {
       button={
         <>
           {user ? <Avatar name={user.name} /> : <Icon name="user" className="size-5" />}
-          {user && <bdi className="max-w-40 truncate text-ink max-md:hidden">{user.name}</bdi>}
-          <Icon name="down" className="size-4" />
+          {user && <bdi className="max-w-40 truncate text-ink max-xl:hidden">{user.name}</bdi>}
+          <Icon name="down" className="size-4 max-sm:hidden" />
         </>
       }
     >

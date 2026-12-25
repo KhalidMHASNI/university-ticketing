@@ -139,7 +139,7 @@ function Unread({ initial, newer }: { initial: Promise<number>; newer?: number }
   return (
     <>
       <span className="sr-only">{t("unreadCount", { count, n: formatNumber(count, locale) })}</span>
-      <span aria-hidden="true" className="absolute -end-0.5 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent">
+      <span aria-hidden="true" className="absolute -end-0.5 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand px-1 text-xs font-semibold text-on-brand">
         {count > 99 ? "99+" : count}
       </span>
     </>
