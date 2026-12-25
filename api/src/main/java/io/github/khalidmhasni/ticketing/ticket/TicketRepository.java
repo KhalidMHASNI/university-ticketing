@@ -13,8 +13,10 @@ import java.util.stream.IntStream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.service.ServiceSummary;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
@@ -53,9 +55,11 @@ class TicketRepository {
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
+    private final JsonMapper json;
 
-    TicketRepository(JdbcClient jdbc) {
+    TicketRepository(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
     }
 
     List<Ticket> findPage(Caller caller, TicketFilter filter, int limit, long offset) {
@@ -103,7 +107,7 @@ class TicketRepository {
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY m.id) AS id,
-                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.internal, m.created_at
+                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.points, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
@@ -111,7 +115,9 @@ class TicketRepository {
                 .param("number", number)
                 .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new Message(row.getLong("id"), toPerson(row, "author"),
-                        row.getBoolean("from_staff"), row.getString("body"), row.getBoolean("internal"), toTime(row, "created_at")))
+                        row.getBoolean("from_staff"), row.getString("body"),
+                        List.of(json.readValue(row.getString("points"), Point[].class)), row.getBoolean("internal"),
+                        toTime(row, "created_at")))
                 .list();
     }
 
@@ -369,15 +375,16 @@ class TicketRepository {
                 .update();
     }
 
-    void addMessage(long number, Caller author, NewMessage message) {
+    void addMessage(long number, Caller author, NewMessage message, List<Point> points) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, internal)
-                        VALUES (:number, :authorId, :fromStaff, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, points, internal)
+                        VALUES (:number, :authorId, :fromStaff, :body, :points::jsonb, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
+                .param("points", json.writeValueAsString(points))
                 .param("internal", message.internal())
                 .update();
     }

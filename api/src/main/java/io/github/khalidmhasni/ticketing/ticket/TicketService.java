@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.service.ServiceRepository;
 import io.github.khalidmhasni.ticketing.ticket.RequesterController.RequesterDetail;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
@@ -114,6 +115,9 @@ public class TicketService {
         if (message.status() != null && (message.internal() || !REPLY_STATUSES.contains(message.status()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a reply can wait for the requester or resolve");
         }
+        if (message.points().isEmpty() ? message.body().isBlank() : message.status() != Status.WAITING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A message has a text, or points and waits for them");
+        }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
         rejectIfOutdated(ticket, message.version());
@@ -121,7 +125,7 @@ public class TicketService {
         if (message.status() != null && ticket.status() == Status.RESOLVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is resolved");
         }
-        tickets.addMessage(number, caller, message);
+        tickets.addMessage(number, caller, message, findPoints(ticket, message.points()));
         if (message.internal()) {
             notifications.add(Notification.Type.INTERNAL_NOTE, number, caller.id());
             return get(caller, number);
@@ -142,6 +146,21 @@ public class TicketService {
         // One for both: the reply says more than the status that came with it.
         notifications.add(Notification.Type.REPLY, number, caller.id(), followers);
         return get(caller, number);
+    }
+
+    private List<Point> findPoints(Ticket ticket, List<String> asked) {
+        if (asked.isEmpty()) {
+            return List.of();
+        }
+        var points = servicePoints(ticket).stream().filter(point -> asked.contains(point.textFr())).toList();
+        if (points.size() < Set.copyOf(asked).size()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The service no longer asks for all of these points");
+        }
+        return points;
+    }
+
+    private List<Point> servicePoints(Ticket ticket) {
+        return ticket.service() == null ? List.of() : services.findPoints(ticket.service().id());
     }
 
     /** An agent who answers has begun: a new ticket that is theirs, or nobody's until now, is then in progress. */
@@ -332,7 +351,8 @@ public class TicketService {
         return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
                 tickets.findMessages(number, staff), tickets.findHistory(number, staff),
                 attachments.findAll(number, staff), tickets.findRating(number).orElse(null),
-                staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of());
+                staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of(),
+                staff ? servicePoints(ticket) : List.of());
     }
 
     private void rejectImpossibleDay(LocalDate day) {

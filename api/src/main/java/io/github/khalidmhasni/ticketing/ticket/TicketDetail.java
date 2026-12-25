@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import io.github.khalidmhasni.ticketing.attachment.Attachment;
 import io.github.khalidmhasni.ticketing.entity.Entity;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.user.Person;
 
 /**
@@ -15,10 +16,10 @@ import io.github.khalidmhasni.ticketing.user.Person;
  */
 public record TicketDetail(@JsonUnwrapped Ticket ticket, String description, List<Status> allowedStatuses,
         List<Message> messages, List<HistoryEntry> history, List<Attachment> attachments, Rating rating,
-        LinkedTicket mainTicket, List<LinkedTicket> linkedTickets) {
+        LinkedTicket mainTicket, List<LinkedTicket> linkedTickets, List<Point> servicePoints) {
 
-    public record Message(long id, Person author, boolean fromStaff, String body, boolean internal,
-            OffsetDateTime createdAt) {
+    public record Message(long id, Person author, boolean fromStaff, String body, List<Point> points,
+            boolean internal, OffsetDateTime createdAt) {
     }
 
     public record LinkedTicket(long number, String subject, Status status, Entity entity) {

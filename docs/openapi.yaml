@@ -194,7 +194,14 @@ paths:
               type: object
               required: [body]
               properties:
-                body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+                body: { type: string, maxLength: 5000, description: Not blank unless there are points. }
+                points:
+                  type: array
+                  maxItems: 50
+                  items: { type: string }
+                  description: |
+                    Agent and admin only. What the requester should still tell: the French texts of some of
+                    `TicketDetail.servicePoints`. Only with status WAITING (400). 409 if the service no longer has one of them.
                 internal: { type: boolean, default: false }
                 status: { type: [string, "null"], enum: [WAITING, RESOLVED, null], description: "Agent and admin only (403), and not with an internal note (400)." }
                 version: { $ref: "#/components/schemas/ExpectedVersion" }
@@ -754,7 +761,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/Ticket"
         - type: object
-          required: [description, allowedStatuses, messages, history, attachments, rating, mainTicket, linkedTickets]
+          required: [description, allowedStatuses, messages, history, attachments, rating, mainTicket, linkedTickets, servicePoints]
           properties:
             description: { type: string }
             allowedStatuses:
@@ -767,6 +774,7 @@ components:
             rating: { oneOf: [{ $ref: "#/components/schemas/Rating" }, { type: "null" }] }
             mainTicket: { oneOf: [{ $ref: "#/components/schemas/LinkedTicket" }, { type: "null" }], description: The ticket this one is linked to. Always null for requesters. }
             linkedTickets: { type: array, description: "The tickets linked to this one, by number. Always empty for requesters.", items: { $ref: "#/components/schemas/LinkedTicket" } }
+            servicePoints: { type: array, description: "What the service wants to know, for asking what is missing. Empty for requesters, and without a service.", items: { $ref: "#/components/schemas/Point" } }
     LinkedTicket:
       type: object
       required: [number, subject, status, entity]
@@ -792,14 +800,22 @@ components:
                   reason: { type: string, enum: [UNKNOWN, SAME_TICKET, NOT_OPEN, LINKED_ELSEWHERE, HAS_LINKED_TICKETS], description: "LINKED_ELSEWHERE for the main ticket means that it is linked itself." }
     Message:
       type: object
-      required: [id, author, fromStaff, body, internal, createdAt]
+      required: [id, author, fromStaff, body, points, internal, createdAt]
       properties:
         id: { type: integer, format: int64 }
         author: { $ref: "#/components/schemas/Person" }
         fromStaff: { type: boolean, description: "The author was an agent or admin when they wrote it, whatever they are now. For messages older than this field it was worked out from what the author did, and may be wrong for someone whose role changed." }
-        body: { type: string }
+        body: { type: string, description: Empty if only points were asked for. }
+        points: { type: array, description: "What the agent asked the requester to tell, each in all languages.", items: { $ref: "#/components/schemas/Point" } }
         internal: { type: boolean }
         createdAt: { type: string, format: date-time }
+    Point:
+      type: object
+      required: [textFr, textAr, textEn]
+      properties:
+        textFr: { type: string }
+        textAr: { type: string }
+        textEn: { type: string }
     HistoryEntry:
       type: object
       required: [id, actor, type, from, to, at]
@@ -997,7 +1013,7 @@ components:
         descriptionFr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionAr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionEn: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
-        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
+        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester." }
         hintAr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         hintEn: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         category: { $ref: "#/components/schemas/Category" }
@@ -1016,7 +1032,7 @@ components:
         descriptionFr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionAr: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
         descriptionEn: { type: string, minLength: 1, maxLength: 300, description: Not blank. One or two sentences. }
-        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
+        hintFr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line. As many lines in each language (400), so that a point can be asked for in the language of the requester." }
         hintAr: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         hintEn: { type: string, minLength: 1, maxLength: 1000, description: "Not blank. What to tell us in the ticket, one point per line." }
         category: { $ref: "#/components/schemas/Category" }
