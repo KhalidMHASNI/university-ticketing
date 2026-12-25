@@ -99,7 +99,8 @@ class EntityTest extends ApiTest {
         get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
         assertThat(setup().get("unattached").asInt()).isEqualTo(before + 1);
 
-        put("/api/entities/" + newEntity(), admin(), INSTITUTION).expectStatus().isOk();
+        put("/api/entities/" + newEntity(), admin(), INSTITUTION.replace("Institution Z", "Institution X"))
+                .expectStatus().isOk();
         jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity LIMIT 1) WHERE id = ?").param(user).update();
 
         var setup = setup();
