@@ -25,7 +25,7 @@ import { categoryValues, priorityValues } from "@/lib/api-schema";
 import { entityName } from "@/lib/entity-name";
 import { isFileOutcome, MAX_MEGABYTES } from "@/lib/files";
 import { isTicketNumber } from "@/lib/form";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, isolate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { addNote, assignTicket, classifyTicket, moveTicket, rateTicket, sendReply } from "../actions";
 
@@ -68,6 +68,7 @@ export default async function TicketPage(props: Props) {
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
+  const question = ticket.messages.findLast(({ fromStaff, internal }) => fromStaff && !internal);
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
   return (
@@ -111,6 +112,19 @@ export default async function TicketPage(props: Props) {
       {isRequester && ticket.widerProblem && !isClosed && ticket.status !== "RESOLVED" && (
         <Notice className="mb-6" title={t("linked.widerTitle")}>
           {t("linked.widerText")}
+        </Notice>
+      )}
+
+      {/* Before everything else: on a phone the conversation is far down */}
+      {me.data.id === ticket.requester.id && ticket.status === "WAITING" && question && (
+        <Notice tone="warning" className="mb-6" title={t("ticket.question", { name: isolate(question.author.name) })}>
+          <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+            {question.body}
+          </p>
+          <a href="#reply" className="button mt-3">
+            <Icon name="reply" />
+            {t("ticket.answer")}
+          </a>
         </Notice>
       )}
 

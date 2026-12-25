@@ -35,7 +35,8 @@ async function render(search: Record<string, string> = {}) {
     </NextIntlClientProvider>,
   );
   const chosen = (name: string) => html.match(new RegExp(`<select[^>]*name="${name}".*?</select>`))?.[0].match(/value="([^"]*)" selected/)?.[1];
-  return { html, hasForm: html.includes('name="description"'), serviceId: chosen("serviceId"), category: chosen("category"), priority: chosen("priority") };
+  const hidden = html.match(/<input type="hidden" name="category" value="([^"]*)"/)?.[1];
+  return { html, hasForm: html.includes('name="description"'), serviceId: chosen("serviceId"), category: chosen("category") ?? hidden, asksCategory: /<select[^>]*name="category"/.test(html), priority: chosen("priority") };
 }
 
 test("a new ticket starts with the services, each one an address", async () => {
@@ -48,13 +49,14 @@ test("a new ticket starts with the services, each one an address", async () => {
 
 test("the chosen service brings its points, category and priority", async () => {
   const { html, ...fields } = await render({ service: id(1) });
-  expect(fields).toEqual({ hasForm: true, serviceId: id(1), category: "NETWORK", priority: "HIGH" });
+  expect(fields).toEqual({ hasForm: true, serviceId: id(1), category: "NETWORK", priority: "HIGH", asksCategory: false });
+  for (const meaning of Object.values(messages.newTicket.priorities)) expect(html).toContain(meaning);
   // An empty line is not a point
   expect([...html.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, point]) => point)).toEqual(["First point", "Second point"]);
 });
 
 test("without a service the form is the plain one, and a help article still gives its category", async () => {
-  expect(await render({ service: "none" })).toMatchObject({ hasForm: true, serviceId: "", category: "", priority: "NORMAL" });
+  expect(await render({ service: "none" })).toMatchObject({ hasForm: true, serviceId: "", category: "", priority: "NORMAL", asksCategory: true });
   expect(await render({ category: "WEBSITE" })).toMatchObject({ hasForm: true, serviceId: "", category: "WEBSITE" });
   expect(await render({ category: "x" })).toMatchObject({ hasForm: false });
 });

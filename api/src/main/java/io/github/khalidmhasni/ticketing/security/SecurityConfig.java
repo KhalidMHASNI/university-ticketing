@@ -58,7 +58,7 @@ class SecurityConfig {
                         // Only matches on the management port, which must not be reachable from outside.
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
-                        .requestMatchers("/api/audit").hasRole(ADMIN)
+                        .requestMatchers("/api/audit", "/api/setup").hasRole(ADMIN)
                         // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
                                 "/api/articles", "/api/calendar")

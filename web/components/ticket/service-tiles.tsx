@@ -23,7 +23,7 @@ export function ServiceTiles({ services, gone }: ServiceTilesProps) {
         </Notice>
       )}
       <h2 className="mb-3 text-lg">{t("question")}</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-2 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {services.map(({ id, icon, name, description }) => (
           <Tile key={id} service={id} icon={icon} name={name} description={description} />
         ))}
@@ -36,10 +36,11 @@ export function ServiceTiles({ services, gone }: ServiceTilesProps) {
 function Tile({ service, icon, name, description }: { service: string; icon: Service["icon"]; name: string; description: string }) {
   return (
     <li>
-      <Link href={`/tickets/new?service=${service}`} className="panel flex h-full items-start gap-4 p-5 transition-colors hover:bg-hover">
+      <Link href={`/tickets/new?service=${service}`} className="panel flex h-full items-center gap-3 p-2.5 transition-colors hover:bg-hover sm:items-start sm:gap-4 sm:p-5">
         <ServiceIcon icon={icon} />
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="block font-semibold">{name}</span> <span className="block text-sm text-muted">{description}</span>
+          <span className="block font-semibold">{name}</span> {/* On a phone eleven services have to be seen at once; the form repeats the description */}
+          <span className="block text-sm text-muted max-sm:sr-only">{description}</span>
         </span>
         <LinkPending />
       </Link>

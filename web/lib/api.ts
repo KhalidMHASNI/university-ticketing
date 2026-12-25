@@ -17,6 +17,7 @@ export type Category = Schemas["Category"];
 export type Sla = Schemas["Sla"];
 export type Service = Schemas["Service"];
 export type Calendar = Schemas["Calendar"];
+export type Setup = Schemas["Setup"];
 export type CalendarPeriod = Schemas["CalendarPeriod"];
 export type DayOff = Schemas["DayOff"];
 export type WorkingHours = Schemas["WorkingHours"];

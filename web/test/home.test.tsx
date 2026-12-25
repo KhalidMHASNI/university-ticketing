@@ -94,18 +94,28 @@ test("a part that fails leaves the others", async () => {
 });
 
 test("a new admin is told what to do first, and later only who is waiting", async () => {
-  const fresh = { "/api/tickets": tickets(), "/api/entities": [], "/api/users": [user("ADMIN")] };
-  answer({ ...fresh, "/api/stats": stats(0) });
+  const none = { entities: false, people: false, calendar: false, timeLimits: false, article: false, unattached: 0 };
+  const words = messages.dashboard;
+  const ticks = (html: string) => html.split(`>${words.setup.done}<`).length - 1;
+  answer({ "/api/tickets": tickets(), "/api/setup": none, "/api/stats": stats(0) });
   let { html } = await render(user("ADMIN"));
-  expect(html).toContain(messages.dashboard.setup.title);
-  expect(html).not.toContain(messages.dashboard.attention.overdue.label);
+  expect(html).toContain(words.setup.title);
+  expect(ticks(html)).toBe(0);
+  expect(html).not.toContain(words.attention.overdue.label);
 
-  const users = [user("REQUESTER", entity), user("REQUESTER"), user("REQUESTER")];
-  answer({ ...fresh, "/api/entities": [entity], "/api/users": users, "/api/stats": stats(1) });
+  // Tickets can come in, but the due dates still follow the calendar of the example
+  const people = { ...none, entities: true, people: true, unattached: 2 };
+  answer({ "/api/tickets": tickets(), "/api/setup": people, "/api/stats": stats(1) });
   ({ html } = await render(user("ADMIN")));
-  expect(html).not.toContain(messages.dashboard.setup.title);
+  expect(html).toContain(words.setup.calendar.title);
+  expect(ticks(html)).toBe(2);
+  expect(html).toContain(words.attention.overdue.label);
+
+  answer({ "/api/tickets": tickets(), "/api/setup": { ...people, calendar: true }, "/api/stats": stats(1) });
+  ({ html } = await render(user("ADMIN")));
+  expect(html).not.toContain(words.setup.title);
   expect(html).toContain("2 people are waiting");
-  expect(html).toContain(messages.dashboard.attention.overdue.label);
+  expect(html).toContain(words.attention.overdue.label);
 });
 
 test("a requester sees their own tickets, those that wait for them first, and no figures of the unit", async () => {

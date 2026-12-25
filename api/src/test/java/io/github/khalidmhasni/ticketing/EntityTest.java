@@ -1,6 +1,7 @@
 package io.github.khalidmhasni.ticketing;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -11,9 +12,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import tools.jackson.databind.JsonNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 class EntityTest extends ApiTest {
@@ -62,6 +66,63 @@ class EntityTest extends ApiTest {
         assertThat(old.sql("SELECT name_ar FROM entity WHERE name_ar <> 'اسم آخر' ORDER BY name_en")
                 .query(String.class).list())
                 .containsExactly("المصلحة المركزية أ", "المصلحة المركزية ب", "المؤسسة ب");
+    }
+
+    @Test
+    void anEntityIsDeletedOnlyWithoutPeopleAndTickets() {
+        var id = newEntity();
+        var user = UUID.randomUUID();
+        get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
+        var path = "/api/entities/" + id;
+
+        jdbc.sql("UPDATE app_user SET entity_id = ? WHERE id = ?").params(id, user).update();
+        expectProblem(call(DELETE, path, admin(), null), CONFLICT);
+
+        jdbc.sql("""
+                INSERT INTO ticket (entity_id, requester_id, category, priority, subject, description, due_at)
+                VALUES (?, ?, 'OTHER', 'LOW', 'Test', 'Test', now())
+                """).params(id, user).update();
+        jdbc.sql("UPDATE app_user SET entity_id = NULL WHERE id = ?").param(user).update();
+        expectProblem(call(DELETE, path, admin(), null), CONFLICT);
+        assertThat(audited(path)).isZero();
+
+        jdbc.sql("DELETE FROM ticket WHERE entity_id = ?").param(id).update();
+        call(DELETE, path, admin(), null).expectStatus().isNoContent();
+        assertThat(audited(path)).isEqualTo(1);
+        expectProblem(call(DELETE, path, admin(), null), NOT_FOUND);
+    }
+
+    @Test
+    void theFirstStepsAreThoseThatWereDone() {
+        var before = setup().get("unattached").asInt();
+        var user = UUID.randomUUID();
+        get("/api/me", KEYCLOAK.token(user, "Amina", "requester")).expectStatus().isOk();
+        assertThat(setup().get("unattached").asInt()).isEqualTo(before + 1);
+
+        put("/api/entities/" + newEntity(), admin(), INSTITUTION).expectStatus().isOk();
+        jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity LIMIT 1) WHERE id = ?").param(user).update();
+
+        var setup = setup();
+        assertThat(setup.get("unattached").asInt()).isEqualTo(before);
+        assertThat(setup.get("entities").asBoolean()).isTrue();
+        assertThat(setup.get("people").asBoolean()).isTrue();
+        // Delivered with the database, so only a change counts
+        for (var step : Map.of("calendar", "/api/calendar/%", "timeLimits", "/api/settings/sla", "article", "/api/articles%").entrySet()) {
+            assertThat(setup.get(step.getKey()).asBoolean()).as(step.getKey()).isEqualTo(audited(step.getValue()) > 0);
+        }
+    }
+
+    private JsonNode setup() {
+        return get("/api/setup", admin()).expectStatus().isOk().expectBody(JsonNode.class).returnResult().getResponseBody();
+    }
+
+    private UUID newEntity() {
+        return jdbc.sql("INSERT INTO entity (name_fr, name_ar, name_en) VALUES ('Test', 'Test', 'Test') RETURNING id")
+                .query(UUID.class).single();
+    }
+
+    private int audited(String path) {
+        return jdbc.sql("SELECT count(*) FROM audit_log WHERE path LIKE ?").param(path).query(Integer.class).single();
     }
 
     @Test

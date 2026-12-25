@@ -150,6 +150,18 @@ test("whoever meets a closed ticket learns what they can do", async () => {
   expect(await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "CLOSED", [])).toContain(messages.ticket.closedForRequester);
 });
 
+test("a ticket that waits for its requester begins with the question", async () => {
+  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, internal, createdAt: "2026-08-22T10:00:00Z" });
+  const change = { messages: [say(1, "First"), say(2, "Which room?"), say(3, "Mine", false, false)] };
+  const requester: User = { ...agent, id: "r", role: "REQUESTER" };
+  const [beforeAnswer] = (await renderPage(requester, "WAITING", [], change)).split(messages.ticket.answer);
+  expect(beforeAnswer).toContain("Which room?");
+  expect(beforeAnswer).not.toContain("First");
+  for (const html of [await renderPage(requester, "IN_PROGRESS", [], change), await renderPage(agent, "WAITING", [], change), await renderPage({ ...requester, id: "colleague" }, "WAITING", [], change)]) {
+    expect(html).not.toContain(messages.ticket.answer);
+  }
+});
+
 test("every form that changes the state of the ticket sends the version it shows", async () => {
   const forms = await render(agent, "RESOLVED", ["CLOSED"], { version: 12 });
   const changing = forms.filter(({ html }) => /name="(status|assigneeId|priority)"/.test(html));

@@ -52,6 +52,24 @@ export interface paths {
         /** Admin only. */
         put: operations["updateEntity"];
         post?: never;
+        /** Admin only. Refused while it has people or tickets. */
+        delete: operations["deleteEntity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which first steps an administrator has done; what the database is delivered with does not count. Admin only. */
+        get: operations["getSetup"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -959,6 +977,18 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        Setup: {
+            /** @description An entity was added or changed. */
+            entities: boolean;
+            /** @description A requester has an entity. */
+            people: boolean;
+            /** @description The hours, the periods or the days off were changed. */
+            calendar: boolean;
+            timeLimits: boolean;
+            article: boolean;
+            /** @description Requesters without an entity. */
+            unattached: number;
+        };
         Stats: {
             /** @description Now, not CLOSED or RESOLVED. */
             open: number;
@@ -1354,6 +1384,50 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    deleteEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            403: components["responses"]["Problem"];
         };
     };
     listUsers: {

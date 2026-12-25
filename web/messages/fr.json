@@ -70,7 +70,14 @@
       "IN_PROGRESS": "Un agent du pôle s’en charge et vous répond dans le ticket.",
       "WAITING": "Il manque une information : votre réponse relance le traitement.",
       "RESOLVED": "Vous vérifiez. Si le problème revient, rouvrez le ticket."
-    }
+    },
+    "forgotten": "Mot de passe oublié ?",
+    "forgottenSteps": {
+      "ask": "Demandez à un collègue de votre entité d’ouvrir un ticket pour vous, au sujet « Mot de passe oublié ».",
+      "tell": "Le ticket doit donner votre nom complet, votre service et un poste où vous joindre.",
+      "receive": "Un agent du pôle vérifie votre identité, puis vous remet un mot de passe provisoire."
+    },
+    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas."
   },
   "nav": {
     "label": "Navigation principale",
@@ -219,7 +226,14 @@
     "subjectHint": "Le problème ou le besoin en une phrase, 150 caractères au maximum.",
     "description": "Description",
     "descriptionHint": "Ce qui se passe, depuis quand, et sur quel équipement ou service. N’indiquez jamais de mot de passe.",
-    "submit": "Ouvrir le ticket"
+    "submit": "Ouvrir le ticket",
+    "priority": "{name} : {meaning}",
+    "priorities": {
+      "LOW": "une amélioration, ou une gêne sans conséquence",
+      "NORMAL": "je peux travailler, mais moins bien",
+      "HIGH": "je ne peux plus faire une partie de mon travail",
+      "URGENT": "tout un service ou un examen est bloqué"
+    }
   },
   "ticket": {
     "title": "Ticket n° {number}",
@@ -250,7 +264,9 @@
     "assignSubmit": "Assigner",
     "take": "Je m’en charge",
     "assigned": "Assignation enregistrée.",
-    "history": "Historique"
+    "history": "Historique",
+    "question": "{name} attend votre réponse",
+    "answer": "Répondre maintenant"
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",
@@ -302,7 +318,11 @@
     "added": "Entité ajoutée.",
     "edit": "Modifier {name}",
     "save": "Enregistrer",
-    "saved": "Entité enregistrée."
+    "saved": "Entité enregistrée.",
+    "remove": "Supprimer {name}",
+    "removeText": "Possible seulement sans personne rattachée et sans ticket. Cette suppression est définitive.",
+    "removeForGood": "Supprimer définitivement",
+    "inUse": "Cette entité a encore des personnes ou des tickets : elle n’a pas été supprimée. Changez d’abord le rattachement des personnes ; une entité qui a des tickets doit rester."
   },
   "users": {
     "title": "Utilisateurs",
@@ -462,7 +482,8 @@
       "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
       "daysOffChanged": "{actor} a modifié les jours chômés.",
       "serviceAdded": "{actor} a ajouté un service au catalogue.",
-      "serviceChanged": "{actor} a modifié un service du catalogue."
+      "serviceChanged": "{actor} a modifié un service du catalogue.",
+      "entityDeleted": "{actor} a supprimé une entité."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
@@ -706,18 +727,29 @@
       "all": "Toutes les statistiques"
     },
     "setup": {
+      "optional": "facultatif",
       "title": "Premiers pas",
-      "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité.",
+      "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité. Une étape est cochée quand quelqu’un l’a faite.",
       "done": "Fait",
-      "entity": {
-        "title": "Ajouter les entités",
-        "text": "Les établissements et services qui enverront des demandes.",
-        "action": "Ajouter une entité"
+      "entities": {
+        "title": "Mettre vos entités à la place des exemples",
+        "text": "Renommez les entités d’exemple ou supprimez-les, puis ajoutez vos établissements et services.",
+        "action": "Gérer les entités"
       },
-      "person": {
+      "people": {
         "title": "Rattacher les personnes à leur entité",
         "text": "Elles apparaissent dans la liste après leur première connexion.",
         "action": "Voir les utilisateurs"
+      },
+      "calendar": {
+        "title": "Compléter le calendrier de travail",
+        "text": "Les échéances en dépendent. Vérifiez les horaires et ajoutez les jours religieux dès leur annonce.",
+        "action": "Ouvrir le calendrier"
+      },
+      "timeLimits": {
+        "title": "Régler les délais de résolution",
+        "text": "Un délai par priorité, en heures de travail. Ceux d’origine conviennent pour commencer.",
+        "action": "Voir les délais"
       },
       "article": {
         "title": "Publier un article d’aide",

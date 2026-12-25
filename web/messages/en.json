@@ -70,7 +70,14 @@
       "IN_PROGRESS": "An agent of the unit takes it on and answers you in the ticket.",
       "WAITING": "Something is missing: your reply sets the work going again.",
       "RESOLVED": "You check the result. If the problem comes back, reopen the ticket."
-    }
+    },
+    "forgotten": "Forgotten your password?",
+    "forgottenSteps": {
+      "ask": "Ask a colleague of your entity to open a ticket for you, with the subject “Forgotten password”.",
+      "tell": "The ticket has to give your full name, your department and an extension where you can be reached.",
+      "receive": "An agent of the unit checks who you are, then gives you a temporary password."
+    },
+    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it."
   },
   "nav": {
     "label": "Main navigation",
@@ -219,7 +226,14 @@
     "subjectHint": "The problem or need in one sentence, 150 characters at most.",
     "description": "Description",
     "descriptionHint": "What happens, since when, and on which device or service. Never give a password.",
-    "submit": "Open the ticket"
+    "submit": "Open the ticket",
+    "priority": "{name}: {meaning}",
+    "priorities": {
+      "LOW": "an improvement, or a nuisance without consequences",
+      "NORMAL": "I can work, but not as well",
+      "HIGH": "I can no longer do part of my work",
+      "URGENT": "a whole department or an exam is blocked"
+    }
   },
   "ticket": {
     "title": "Ticket no. {number}",
@@ -250,7 +264,9 @@
     "assignSubmit": "Assign",
     "take": "I’ll take it",
     "assigned": "Assignment saved.",
-    "history": "History"
+    "history": "History",
+    "question": "{name} is waiting for your answer",
+    "answer": "Answer now"
   },
   "moves": {
     "NEW": "Move back to new",
@@ -302,7 +318,11 @@
     "added": "Entity added.",
     "edit": "Edit {name}",
     "save": "Save",
-    "saved": "Entity saved."
+    "saved": "Entity saved.",
+    "remove": "Delete {name}",
+    "removeText": "Only possible when it has no people and no tickets. This cannot be undone.",
+    "removeForGood": "Delete for good",
+    "inUse": "This entity still has people or tickets, so it was not deleted. Attach the people elsewhere first; an entity with tickets has to stay."
   },
   "users": {
     "title": "Users",
@@ -462,7 +482,8 @@
       "periodsChanged": "{actor} changed the special periods of the calendar.",
       "daysOffChanged": "{actor} changed the days off.",
       "serviceAdded": "{actor} added a service to the catalogue.",
-      "serviceChanged": "{actor} changed a service of the catalogue."
+      "serviceChanged": "{actor} changed a service of the catalogue.",
+      "entityDeleted": "{actor} deleted an entity."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -706,18 +727,29 @@
       "all": "All statistics"
     },
     "setup": {
+      "optional": "optional",
       "title": "First steps",
-      "text": "People can open tickets once their account is attached to an entity.",
+      "text": "Anyone can open tickets once their account is attached to an entity. A step is ticked when somebody has done it.",
       "done": "Done",
-      "entity": {
-        "title": "Add the entities",
-        "text": "The institutions and services that will send requests.",
-        "action": "Add an entity"
+      "entities": {
+        "title": "Put your entities in place of the examples",
+        "text": "Rename or delete the example entities, then add your institutions and departments.",
+        "action": "Manage the entities"
       },
-      "person": {
+      "people": {
         "title": "Attach people to their entity",
         "text": "They appear in the list after they first sign in.",
         "action": "See the users"
+      },
+      "calendar": {
+        "title": "Complete the working calendar",
+        "text": "Due dates depend on it. Check the hours and add the religious days as soon as they are announced.",
+        "action": "Open the calendar"
+      },
+      "timeLimits": {
+        "title": "Set the time limits",
+        "text": "One limit per priority, in working hours. The original ones will do to start with.",
+        "action": "See the time limits"
       },
       "article": {
         "title": "Publish a help article",

@@ -39,6 +39,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Search and filters | By words in any order, in subjects, descriptions, messages and the names of the requester and the entity, however accents, hyphens or a final ة are typed; requesters never find a ticket through an internal note |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed |
 | Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work |
+| First steps | A new administrator sees what is left to do, ticked only when somebody did it; an entity without people and tickets can be deleted |
 | Audit log | Who changed what through admin-only operations; the database refuses to alter it |
 | Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics |
 
