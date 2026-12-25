@@ -30,6 +30,12 @@ class FollowUpRepository {
             (%s AT TIME ZONE 'Africa/Casablanca')::date < (
                 SELECT day FROM clock, working_days(today - 800, today) AS day ORDER BY day DESC OFFSET :days - 1 LIMIT 1)""";
 
+    /** Not if the last word since then is the requester's: somebody has to read it first. */
+    private static final String NOTHING_TO_READ = """
+            (SELECT from_staff FROM ticket_message
+             WHERE ticket_number = ticket.number AND NOT internal AND created_at > ticket.resolved_at
+             ORDER BY id DESC LIMIT 1) IS NOT FALSE""";
+
     /** For the requester, unless they have moved to another entity and no longer see the ticket. */
     private static final String NOTIFY = """
             INSERT INTO notification (recipient_id, ticket_number, type)
@@ -83,7 +89,6 @@ class FollowUpRepository {
                 .update();
     }
 
-    /** Not if the last word since then is the requester's: somebody has to read it first. */
     void announceClosing(int days) {
         jdbc.sql(CLOCK + """
                         changed AS (
@@ -91,12 +96,9 @@ class FollowUpRepository {
                             SET closes_on = (SELECT day FROM clock, working_days(today + 1, today + 800) AS day
                                              ORDER BY day OFFSET :notice - 1 LIMIT 1)
                             WHERE number = ANY (ARRAY(
-                                SELECT number FROM ticket t
-                                WHERE status = 'RESOLVED' AND closes_on IS NULL
-                                  AND (SELECT from_staff FROM ticket_message
-                                       WHERE ticket_number = t.number AND NOT internal AND created_at > t.resolved_at
-                                       ORDER BY id DESC LIMIT 1) IS NOT FALSE
-                                  AND """ + WORKING_DAYS_SINCE.formatted("resolved_at") + """
+                                SELECT number FROM ticket
+                                WHERE status = 'RESOLVED' AND closes_on IS NULL AND """
+                        + NOTHING_TO_READ + " AND " + WORKING_DAYS_SINCE.formatted("resolved_at") + """
                                 FOR UPDATE SKIP LOCKED))
                             RETURNING number, requester_id, entity_id, closes_on
                         ),
@@ -119,6 +121,7 @@ class FollowUpRepository {
                             WHERE number = ANY (ARRAY(
                                 SELECT number FROM ticket
                                 WHERE status = 'RESOLVED' AND closes_on < (SELECT today FROM clock)
+                                  AND """ + NOTHING_TO_READ + """
                                 FOR UPDATE SKIP LOCKED))
                             RETURNING number
                         )
