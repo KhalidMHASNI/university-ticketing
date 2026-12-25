@@ -32,11 +32,18 @@ for (const [username, role] of [["requester", "REQUESTER"], ["agent", "AGENT"], 
   test(`every page of ${role}`, async ({ as }) => {
     test.slow();
     const page = await as(username);
-    for (const { href } of [...navigation(role), { href: "/notifications" }, ...(role === "REQUESTER" ? [{ href: "/tickets/new?service=none" }] : [])]) {
+    for (const { href } of [...navigation(role), { href: "/notifications" }, { href: role === "REQUESTER" ? "/tickets/new?service=none" : "/stats/report" }]) {
       await check(page, href);
     }
   });
 }
+
+test("the form of a new ticket", async ({ as }) => {
+  const page = await as("requester");
+  await page.goto("/fr/tickets/new");
+  const service = await page.locator('main a[href*="?service="]').first().getAttribute("href");
+  await check(page, service!.replace("/fr", ""));
+});
 
 test("the first ticket of the list, and the open layers", async ({ as }) => {
   const page = await as("agent");
