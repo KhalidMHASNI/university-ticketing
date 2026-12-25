@@ -1205,7 +1205,7 @@ export interface components {
     parameters: {
         id: string;
         number: number;
-        /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
+        /** @description Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity. */
         q: string;
         priority: components["schemas"]["Priority"];
         category: components["schemas"]["Category"];
@@ -1409,7 +1409,7 @@ export interface operations {
                 status?: components["schemas"]["Status"];
                 /** @description Ignored for requesters. */
                 entityId?: string;
-                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity. */
                 q?: components["parameters"]["q"];
                 priority?: components["parameters"]["priority"];
                 category?: components["parameters"]["category"];
@@ -1612,7 +1612,7 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["Status"];
                 entityId?: string;
-                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity. */
                 q?: components["parameters"]["q"];
                 priority?: components["parameters"]["priority"];
                 category?: components["parameters"]["category"];
@@ -2373,7 +2373,7 @@ export interface operations {
     listArticles: {
         parameters: {
             query?: {
-                /** @description Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see. */
+                /** @description Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity. */
                 q?: components["parameters"]["q"];
                 category?: components["parameters"]["category"];
             };

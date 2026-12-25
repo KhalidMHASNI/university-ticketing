@@ -519,7 +519,7 @@
       "waitingForMe": "En attente de ma réponse"
     },
     "search": "Recherche",
-    "searchHint": "Numéro, objet, mots",
+    "searchHint": "Numéro, mots ou nom",
     "searchSubmit": "Rechercher",
     "sortedBy": "Tri : {name}",
     "sorts": {

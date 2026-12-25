@@ -24,7 +24,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Feature | What it does |
 |---|---|
 | Announcements | Outages, warnings and news for everybody, in three languages, shown only during their period |
-| Help articles | Searchable in French, Arabic and English; drafts are visible to admins only |
+| Help articles | Searchable in French, Arabic and English, with a question as people type it; drafts are visible to admins only |
 | Ready-made replies | Agents answer common requests faster |
 | Due dates | Set by priority, paused while the requester is awaited, new after a reopening |
 | Classification | Agents correct the category and the priority; the history shows it |
@@ -36,7 +36,7 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them |
 | Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer, all kept by administrators with the year at a glance |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count |
-| Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note |
+| Search and filters | By words in any order, in subjects, descriptions, messages and the names of the requester and the entity, however accents, hyphens or a final ة are typed; requesters never find a ticket through an internal note |
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed |
 | Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work |
 | Audit log | Who changed what through admin-only operations; the database refuses to alter it |

@@ -519,7 +519,7 @@
       "waitingForMe": "Waiting for me"
     },
     "search": "Search",
-    "searchHint": "Number, subject, words",
+    "searchHint": "Number, words or name",
     "searchSubmit": "Search",
     "sortedBy": "Sort: {name}",
     "sorts": {

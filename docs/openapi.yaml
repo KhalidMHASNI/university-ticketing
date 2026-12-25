@@ -568,7 +568,7 @@ components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     number: { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
-    q: { name: q, in: query, description: "Part of a text, ignoring case, accents and Arabic hamzas. For tickets: number, subject, description and the messages the caller may see.", schema: { type: string, maxLength: 100 } }
+    q: { name: q, in: query, description: "Part of a text, ignoring case, accents, hyphens, Arabic hamzas and the difference between ة and ه or ى and ي. For tickets: words in any order, each in the number, subject, description, a message the caller may see, or the name of the requester or the entity.", schema: { type: string, maxLength: 100 } }
     priority: { name: priority, in: query, schema: { $ref: "#/components/schemas/Priority" } }
     category: { name: category, in: query, schema: { $ref: "#/components/schemas/Category" } }
     serviceId: { name: serviceId, in: query, description: "Also finds tickets of a service that is no longer active.", schema: { type: string, format: uuid } }

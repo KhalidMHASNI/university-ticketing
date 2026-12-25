@@ -128,7 +128,17 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
                   {/* Inline, so that a long name breaks instead of widening the cell */}
                   <p className="mt-0.5 text-sm text-muted">
                     <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
-                    <span className="me-3">{isRequester ? t(`categories.${ticket.category}`) : <bdi>{entityName(ticket.entity, locale)}</bdi>}</span>{" "}
+                    {isRequester ? (
+                      <span className="me-3">{t(`categories.${ticket.category}`)}</span>
+                    ) : (
+                      <>
+                        <span className="me-3">
+                          <span className="sr-only">{t("tickets.requester")} </span>
+                          <bdi>{ticket.requester.name}</bdi>
+                        </span>{" "}
+                        <bdi className="me-3">{entityName(ticket.entity, locale)}</bdi>
+                      </>
+                    )}{" "}
                     <span>
                       {t("ticketList.updated")} <Time value={ticket.updatedAt} />
                     </span>
