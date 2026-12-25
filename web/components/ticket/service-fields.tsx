@@ -34,11 +34,13 @@ export function ServiceFields({ services, serviceId = "", category, children }: 
     const { value, form } = target as HTMLElement as HTMLSelectElement;
     setPicked(value);
     // For a reload or a copied address. Not through the router, which would ask the server, and leave the page when offline.
-    history.replaceState(null, "", `?${new URLSearchParams({ service: value || NO_SERVICE })}`);
+    // Whose ticket it is stays there, for an agent.
+    const requesterId = new URLSearchParams(location.search).get("for");
+    history.replaceState(null, "", `?${new URLSearchParams({ ...(requesterId && { for: requesterId }), service: value || NO_SERVICE })}`);
     const next = find(value);
     if (!next) return;
-    // Straight into the fields: after a problem they start from what was sent, whatever the props say
-    for (const name of ["category", "priority"] as const) (form!.elements.namedItem(name) as HTMLSelectElement).value = next[name];
+    // Straight into the field: after a problem it starts from what was sent, whatever the props say
+    (form!.elements.namedItem("priority") as HTMLSelectElement).value = next.priority;
   }
 
   return (
@@ -58,23 +60,28 @@ export function ServiceFields({ services, serviceId = "", category, children }: 
         </div>
       )}
       {children}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField
-          name="category"
-          label={t("tickets.category")}
-          required
-          value={category ?? first?.category}
-          options={[
-            { value: "", label: t("newTicket.choose") },
-            ...categoryValues.map((value) => ({ value, label: t(`categories.${value}`) })),
-          ]}
-        />
+      <div className="grid gap-5">
+        {/* A service has its category already */}
+        {service ? (
+          <input type="hidden" name="category" value={service.category} />
+        ) : (
+          <SelectField
+            name="category"
+            label={t("tickets.category")}
+            required
+            value={category}
+            options={[
+              { value: "", label: t("newTicket.choose") },
+              ...categoryValues.map((value) => ({ value, label: t(`categories.${value}`) })),
+            ]}
+          />
+        )}
         <SelectField
           name="priority"
           label={t("tickets.priority")}
           required
           value={first?.priority ?? "NORMAL"}
-          options={priorityValues.map((value) => ({ value, label: t(`priorities.${value}`) }))}
+          options={priorityValues.map((value) => ({ value, label: t("newTicket.priority", { name: t(`priorities.${value}`), meaning: t(`newTicket.priorities.${value}`) }) }))}
         />
       </div>
       <div className={`grid gap-5 ${service ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}>
@@ -93,7 +100,7 @@ export function ServiceFields({ services, serviceId = "", category, children }: 
             </>
           )}
         </div>
-        <TextField name="description" label={t("newTicket.description")} hint={t("newTicket.descriptionHint")} rows={9} />
+        <TextField name="description" label={t("newTicket.description")} hint={t("newTicket.descriptionHint")} rows={6} />
       </div>
     </>
   );

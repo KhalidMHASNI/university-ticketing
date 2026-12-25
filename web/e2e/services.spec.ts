@@ -11,6 +11,8 @@ test("another service brings its own category and points, and leaves what was ty
   const points = page.getByRole("heading", { name: en.serviceChoice.hint }).locator("xpath=following-sibling::ul");
   const before = await points.textContent();
 
+  const category = page.locator('[name="category"]');
+
   await page.getByLabel(en.tickets.subject).fill("A subject");
   await page.getByRole("button", { name: en.newTicket.submit }).click();
   const description = page.getByLabel(en.newTicket.description);
@@ -21,10 +23,14 @@ test("another service brings its own category and points, and leaves what was ty
   await expect(page).toHaveURL(new RegExp(`service=${second}$`));
   await expect(page.getByLabel(en.tickets.subject)).toHaveValue("A subject");
   await expect(description).toHaveValue("Some text");
-  const chosen = await page.getByLabel(en.tickets.category).inputValue();
+  const chosen = await category.inputValue();
 
   // The address now brings the same
   await page.reload();
   await expect(service).toHaveValue(second!);
-  await expect(page.getByLabel(en.tickets.category)).toHaveValue(chosen);
+  await expect(category).toHaveValue(chosen);
+  // Only "Other request" asks for it
+  await expect(page.getByLabel(en.tickets.category)).toHaveCount(0);
+  await service.selectOption("");
+  await expect(page.getByLabel(en.tickets.category)).toBeVisible();
 });

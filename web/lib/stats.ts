@@ -1,17 +1,35 @@
 import type { Locale } from "@/i18n/routing";
 import type { components } from "./api-schema";
 import { regions } from "./format";
+import { toMoroccanClock } from "./moroccan-time";
 
 export type Stats = components["schemas"]["Stats"];
 export type Day = Stats["perDay"][number];
 
 export const periods = [7, 30, 90, 365] as const;
-export type Period = (typeof periods)[number];
+/** The last days including today, or a calendar month such as "2026-11". */
+export type Period = { days: (typeof periods)[number]; month?: undefined } | { days?: undefined; month: string };
 
-/** Reads ?days= of the address: 30 without it, null when it is not one of the choices. */
-export function parsePeriod(days: string | string[] | undefined): Period | null {
-  if (days === undefined) return 30;
-  return periods.find((period) => String(period) === days) ?? null;
+type Param = string | string[] | undefined;
+
+/** Reads ?days= or ?month= of the address: 30 days without them, null when it is not a choice there is. */
+export function parsePeriod({ days, month }: { days?: Param; month?: Param }, today = currentMonth()): Period | null {
+  // No month is before the app, and the figures of a month to come would all be zero
+  if (month !== undefined) return typeof month === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(month) && month <= today ? { month } : null;
+  if (days === undefined) return { days: 30 };
+  const known = periods.find((period) => String(period) === days);
+  return known ? { days: known } : null;
+}
+
+export const periodQuery = (period: Period) => (period.month ? `month=${period.month}` : `days=${period.days}`);
+
+/** In Morocco, where a month begins an hour earlier than in UTC for most of the year. */
+export const currentMonth = () => toMoroccanClock(new Date().toISOString()).slice(0, 7);
+
+/** The last two years, the newest first. */
+export function recentMonths(today = currentMonth()): string[] {
+  const [year, month] = today.split("-").map(Number) as [number, number];
+  return Array.from({ length: 24 }, (_, back) => new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 7));
 }
 
 /** What one column of the chart stands for: a day, or several from the first to the last. */
@@ -22,7 +40,7 @@ export interface Column {
   resolved: number;
 }
 
-/** One column per day. Beyond 90 days one per week, counted back from today; the first takes the days left over. */
+/** One column per day. Beyond 90 days one per week, counted back from the last day; the first takes the days left over. */
 export function toColumns(days: Day[]): Column[] {
   return group(days, days.length > 90 ? 7 : 1);
 }
@@ -82,6 +100,12 @@ const dayFormat = (locale: Locale, options: Intl.DateTimeFormatOptions) =>
 /** "12 Dec", for the axis. */
 export function formatDay(date: string, locale: Locale): string {
   return dayFormat(locale, { day: "numeric", month: "short" }).format(new Date(date));
+}
+
+/** "November 2026", with a capital in every language because it stands alone; "Nov 2026" at the head of a column. */
+export function formatMonth(date: string, locale: Locale, month: "long" | "short" = "long"): string {
+  const text = dayFormat(locale, { month, year: "numeric" }).format(new Date(date));
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
 /** "Saturday 12 December", or "6–12 Dec 2026". */

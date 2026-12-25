@@ -3,7 +3,7 @@ import { isTicketNumber, isUuid } from "./form";
 import type { Priority, Status, Ticket } from "./api";
 
 export const sortValues = componentsParametersSortValues as readonly Sort[];
-export type Sort = "UPDATED" | "CREATED" | "DUE" | "PRIORITY";
+export type Sort = "UPDATED" | "CREATED" | "DUE" | "NEEDED" | "PRIORITY";
 
 export interface TicketFilters {
   q?: string;
@@ -18,6 +18,8 @@ export interface TicketFilters {
   /** Opened by the user */
   mine?: boolean;
   overdue?: boolean;
+  /** Needed sooner than it is due */
+  neededBeforeDue?: boolean;
   /** Linked to this main ticket */
   mainNumber?: string;
 }
@@ -43,6 +45,7 @@ const rules: Record<Exclude<keyof TicketQuery, "q">, (value: string) => boolean>
   assignee: (value) => value === "me" || value === "none" || isUuid(value),
   mine: isTrue,
   overdue: isTrue,
+  neededBeforeDue: isTrue,
   mainNumber: isTicketNumber,
   sort: isOneOf(sortValues),
   page: (value) => /^[1-9]\d{0,5}$/.test(value),
@@ -57,13 +60,14 @@ export function parseTicketQuery(params: Record<string, string | string[] | unde
     return typeof value === "string" && rules[name as keyof typeof rules](value);
   });
   if (!isValid || Array.isArray(params.q)) return null;
-  const { mine, overdue, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
+  const { mine, overdue, neededBeforeDue, sort, page, ...values } = Object.fromEntries(given.map((name) => [name, params[name] as string]));
   return {
     // Cut like the search box does, rather than an error for a long text
     q: params.q?.trim().slice(0, Q_LENGTH) || undefined,
     ...values,
     mine: mine ? true : undefined,
     overdue: overdue ? true : undefined,
+    neededBeforeDue: neededBeforeDue ? true : undefined,
     sort: sort === "UPDATED" ? undefined : (sort as Sort | undefined),
     page: page ? Number(page) : 1,
   };
@@ -89,6 +93,26 @@ export function exportApiPath(query: TicketQuery): string {
 
 export function ticketsHref({ page = 1, ...query }: Partial<TicketQuery>, path = "/tickets"): string {
   return `${path}${search({ ...query, page: page > 1 ? page : undefined })}`;
+}
+
+// ---- From a list to its tickets, one after the other, and back ----
+
+const ROWS = 20;
+
+/**
+ * The address of a ticket that remembers its list: which one, and the tickets below this one. Their numbers and not a
+ * position, because work on a ticket moves it in the list or out of it.
+ */
+export function ticketHref(number: number, list: Partial<TicketQuery>, rest: number[]): string {
+  return `/tickets/${number}${search({ list: ticketsHref(list, "").slice(1), then: rest.join("-") })}`;
+}
+
+/** Reads that address again. What makes no sense counts as absent: the ticket itself can still be shown. */
+export function openedFrom(params: Record<string, string | string[] | undefined>): { list: TicketQuery; rest: number[] } {
+  const { list, then } = params;
+  const query = typeof list === "string" && parseTicketQuery(Object.fromEntries(new URLSearchParams(list)));
+  const rest = typeof then === "string" ? then.split("-") : [];
+  return { list: query || { page: 1 }, rest: rest.length < ROWS && rest.every(isTicketNumber) ? rest.map(Number) : [] };
 }
 
 // ---- Quick views: sets of filters with a name ----
@@ -131,7 +155,7 @@ function currentView(query: TicketQuery, isRequester: boolean): View {
   return matching.toSorted(([, a], [, b]) => size(b) - size(a))[0]![0];
 }
 
-const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue", "mainNumber"] as const;
+const filterNames = ["q", "status", "priority", "category", "serviceId", "entityId", "assignee", "mine", "overdue", "neededBeforeDue", "mainNumber"] as const;
 
 /** The filters on top of the current view: each one can be taken away. */
 export function extraFilters(query: TicketQuery, isRequester: boolean): (keyof TicketFilters)[] {

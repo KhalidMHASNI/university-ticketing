@@ -47,4 +47,9 @@ class EntityRepository {
                 .query(EntityToEdit.class)
                 .optional();
     }
+
+    /** False if there is none. The foreign keys refuse one that still has people or tickets, whoever comes in between. */
+    boolean delete(UUID id) {
+        return jdbc.sql("DELETE FROM entity WHERE id = :id").param("id", id).update() > 0;
+    }
 }

@@ -35,6 +35,8 @@ const ticket: TicketDetail = {
   createdAt: at,
   updatedAt: at,
   dueAt: "2026-08-25T14:30:00Z",
+  neededOn: null,
+  neededBeforeDue: false,
   overdue: false,
   resolvedAt: null,
   widerProblem: false, journey: [],

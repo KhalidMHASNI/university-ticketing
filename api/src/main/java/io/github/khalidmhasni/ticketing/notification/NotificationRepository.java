@@ -30,11 +30,12 @@ public class NotificationRepository {
 
     /**
      * Tells everyone concerned, except the actor. Call it after the change, in the same transaction.
-     * If other tickets changed along with this one: one notification per person, about this ticket if it concerns them.
+     * If the status of other tickets changed along with this one: one notification per person, about this ticket if it concerns them.
      */
     public void add(Notification.Type type, long ticketNumber, UUID actorId, Long... alongWithIt) {
         var recipients = switch (type) {
             case NEW_TICKET -> "u.role <> 'REQUESTER'";
+            case OPENED_FOR_YOU -> "u.id = t.requester_id";
             case ASSIGNED, INTERNAL_NOTE -> "u.id = t.assignee_id";
             // What a requester does on a ticket that no agent has would go unseen, so all of the unit is told.
             case REPLY, STATUS -> """
@@ -46,7 +47,8 @@ public class NotificationRepository {
         };
         jdbc.sql("""
                         INSERT INTO notification (recipient_id, ticket_number, type, actor_id)
-                        SELECT DISTINCT ON (u.id) u.id, t.number, :type, :actorId::uuid
+                        SELECT DISTINCT ON (u.id) u.id, t.number,
+                               CASE WHEN t.number = :ticketNumber THEN :type ELSE 'STATUS' END, :actorId::uuid
                         FROM ticket t JOIN app_user u ON %s
                         WHERE (t.number = :ticketNumber OR t.number = ANY (:alongWithIt)) AND u.id <> :actorId
                           AND (u.role <> 'REQUESTER' OR (u.entity_id = t.entity_id OR u.id = t.requester_id) AND :type <> 'INTERNAL_NOTE')

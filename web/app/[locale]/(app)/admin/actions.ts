@@ -18,6 +18,13 @@ export async function saveEntity(id: string | null, previous: FormState, form: F
   return change(`/api/entities/${id}`, previous, form, values, values);
 }
 
+export async function deleteEntity(id: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(id)) return rejected(previous);
+  const state = await submit(previous, {}, `/api/entities/${id}`, { method: "DELETE" });
+  if (state.failure !== "conflict") return state;
+  return { ...state, message: (await getTranslations("entities"))("inUse") };
+}
+
 export async function setUserEntity(userId: string, previous: FormState, form: FormData): Promise<FormState> {
   const entityId = form.get("entityId");
   if (!isUuid(userId) || typeof entityId !== "string" || (entityId !== "" && !isUuid(entityId))) return rejected(previous);

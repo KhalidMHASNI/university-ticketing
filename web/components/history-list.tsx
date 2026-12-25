@@ -1,7 +1,7 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { HistoryEntry, Status } from "@/lib/api";
 import type { TicketEvent } from "@/lib/conversation";
-import { isolate } from "@/lib/format";
+import { formatDay, isolate } from "@/lib/format";
 import { FileLink } from "./ticket/file-link";
 import { StatusTrack } from "./ui/badge";
 import { Icon } from "./ui/icon";
@@ -15,15 +15,25 @@ const statusColors: Record<Status, string> = {
   CLOSED: "text-closed",
 };
 
+/** Some entries need other words when there is nothing before or after. */
+function sentence({ type, from, to }: HistoryEntry) {
+  if (type === "ASSIGNEE" && to === null) return "UNASSIGNED";
+  if (type === "NEEDED_ON" && from === null) return "NEEDED_ON_SET";
+  return type === "NEEDED_ON" && to === null ? "NEEDED_ON_REMOVED" : type;
+}
+
 /** What happened to the ticket, as stops on a line. */
 export function HistoryList({ history }: { history: TicketEvent[] }) {
   const t = useTranslations();
+  const locale = useLocale();
   // `from` and `to` are values of the contract in some entries and names in others
   const texts = { STATUS: "statuses", CATEGORY: "categories", PRIORITY: "priorities" } as const;
   const describe = (type: HistoryEntry["type"], value: string | null) =>
     type in texts && value !== null
       ? t(`${texts[type as keyof typeof texts]}.${value}` as "statuses.NEW")
-      : isolate(value ?? "");
+      : type === "NEEDED_ON" && value !== null
+        ? formatDay(value, locale)
+        : isolate(value ?? "");
   return (
     <ol className="grid gap-1.5">
       {history.map((event) => (
@@ -43,7 +53,7 @@ export function HistoryList({ history }: { history: TicketEvent[] }) {
                   <FileLink file={event.file} number={event.number} />
                 </>
               ) : (
-                t(`history.${event.type === "ASSIGNEE" && event.to === null ? "UNASSIGNED" : event.type}`, {
+                t(`history.${sentence(event)}`, {
                   actor: isolate(event.actor.name),
                   from: describe(event.type, event.from),
                   to: describe(event.type, event.to),

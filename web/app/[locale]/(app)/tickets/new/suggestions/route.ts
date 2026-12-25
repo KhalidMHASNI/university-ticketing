@@ -15,20 +15,11 @@ export interface Suggestion {
 export async function GET(request: NextRequest, { params }: RouteContext<"/[locale]/tickets/new/suggestions">) {
   const { locale: requested } = await params;
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
-  // No article contains a whole sentence, so its longest words are looked for
   const subject = request.nextUrl.searchParams.get("q")?.slice(0, 150) ?? "";
-  const words = [...new Set(subject.match(/[\p{L}\p{M}\p{N}]{3,}/gu))].sort((a, b) => b.length - a.length).slice(0, 3);
   // Searched here as in the help centre. The API's own search would also use up the limit that uploads share.
-  const result = words.length > 0 && (await api<Article[]>("/api/articles"));
+  const result = /[\p{L}\p{N}]{3}/u.test(subject) && (await api<Article[]>("/api/articles"));
 
-  const hits = new Map<Article, number>();
-  if (result && result.ok) {
-    for (const word of words) {
-      for (const article of searchArticles(result.data, word)) hits.set(article, (hits.get(article) ?? 0) + 1);
-    }
-  }
-  const suggestions = [...hits.keys()]
-    .sort((a, b) => hits.get(b)! - hits.get(a)!)
+  const suggestions = (result && result.ok ? searchArticles(result.data, subject, true) : [])
     .slice(0, 3)
     .map((article): Suggestion => ({
       id: article.id,

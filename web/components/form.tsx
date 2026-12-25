@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, type ReactNode, type SubmitEvent, useActionState, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
@@ -19,6 +19,18 @@ function stopAtHalfFilledField(event: SubmitEvent<HTMLFormElement>, message: str
 
 const FormContext = createContext<FormState>(emptyForm);
 
+const HoldContext = createContext<{ sending: boolean; setSending: (sending: boolean) => void } | null>(null);
+
+/**
+ * For a page with several forms about one thing: while one is sending, the others wait. A form sent in between would
+ * carry the old version, and its user be told that somebody else changed the ticket.
+ */
+export function OneFormAtATime({ children }: { children: ReactNode }) {
+  const [sending, setSending] = useState(false);
+  const value = useMemo(() => ({ sending, setSending }), [sending]);
+  return <HoldContext value={value}>{children}</HoldContext>;
+}
+
 interface ActionFormProps {
   action: FormAction;
   /** Said after a success that stays on the page */
@@ -33,10 +45,17 @@ interface ActionFormProps {
 export function ActionForm({ action, done, active = true, className, children }: ActionFormProps) {
   const t = useTranslations("form");
   // On the server the action itself, which is what makes the form work without JavaScript
-  const [state, dispatch] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
+  const [state, dispatch, pending] = useActionState(typeof window === "undefined" ? action : keepingText(action), emptyForm);
   const outcome = useRef<HTMLDivElement>(null);
   // The attempt during which something was typed: a new attempt means that it was sent
   const [typedIn, setTypedIn] = useState<number>();
+
+  const setSending = useContext(HoldContext)?.setSending;
+  useEffect(() => {
+    if (!pending || !setSending) return;
+    setSending(true);
+    return () => setSending(false);
+  }, [pending, setSending]);
 
   useEffect(() => {
     if (state.attempt === 0) return;
@@ -128,12 +147,15 @@ interface TextFieldProps {
   /** Text goes in the direction of what is typed, unless this says otherwise */
   dir?: "ltr" | "rtl" | "auto";
   type?: "text" | "number" | "datetime-local" | "date" | "time";
+  /** What the browser offers to choose from, for a date */
+  min?: string;
+  max?: string;
   required?: boolean;
   /** For a label that is already shown for several fields together */
   labelHidden?: boolean;
 }
 
-export function TextField({ name, label, hint, value, rows, type, dir = "auto", required = true, labelHidden, lang }: TextFieldProps) {
+export function TextField({ name, label, hint, value, rows, type, min, max, dir = "auto", required = true, labelHidden, lang }: TextFieldProps) {
   const { typed, attributes, help } = useField(name, hint);
   // React empties the form when the answer arrives, together with anything typed in the meantime
   const { pending } = useFormStatus();
@@ -144,7 +166,7 @@ export function TextField({ name, label, hint, value, rows, type, dir = "auto", 
         {label}
       </label>
       {help}
-      <Control {...attributes} rows={rows} type={type} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
+      <Control {...attributes} rows={rows} type={type} min={min} max={max} lang={lang} dir={dir} required={required} readOnly={pending} defaultValue={typed ?? value} className="field" />
     </div>
   );
 }
@@ -201,10 +223,11 @@ interface SubmitButtonProps {
 
 export function SubmitButton({ className = "button", children, ...props }: SubmitButtonProps) {
   const { pending, data } = useFormStatus();
+  const hold = useContext(HoldContext);
   // Of several buttons, the one that was used
   const busy = pending && (!props.name || data.get(props.name) === props.value);
   return (
-    <button {...props} disabled={pending} className={className}>
+    <button {...props} disabled={pending || hold?.sending} className={className}>
       {busy && <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-e-transparent" />}
       {children}
     </button>

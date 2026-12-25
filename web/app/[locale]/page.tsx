@@ -27,6 +27,16 @@ export default async function LandingPage({ searchParams }: PageProps<"/[locale]
         <form action={signInWithKeycloak} className="mt-8">
           <button className="button min-h-12 px-7 text-lg">{t("signIn")}</button>
         </form>
+        {/* Here, because the help centre is behind the password */}
+        <details className="mt-5 max-w-[52ch]">
+          <summary className="link w-fit py-1">{t("forgotten")}</summary>
+          <ol className="mt-2 grid list-decimal gap-1.5 ps-5">
+            {(["ask", "tell", "receive"] as const).map((step) => (
+              <li key={step}>{t(`forgottenSteps.${step}`)}</li>
+            ))}
+          </ol>
+          <p className="mt-2 text-sm text-muted">{t("forgottenNever")}</p>
+        </details>
       </div>
       <dl className="mt-14 grid gap-x-8 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
         {(["who", "account", "first"] as const).map((key) => (

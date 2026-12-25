@@ -33,7 +33,7 @@ public class EmailJob {
     private final ObjectProvider<JavaMailSenderImpl> mailServer;
 
     EmailJob(EmailRepository emails, EmailSettings settings, ObjectProvider<JavaMailSenderImpl> mailServer) {
-        if (emails.on && (isBlank(settings.from()) || isBlank(settings.appUrl()))) {
+        if (emails.isOn() && (isBlank(settings.from()) || isBlank(settings.appUrl()))) {
             throw new IllegalStateException("With spring.mail.host, app.email.from and app.email.app-url are needed too");
         }
         this.emails = emails;
@@ -43,7 +43,7 @@ public class EmailJob {
 
     @Scheduled(cron = "${app.email.cron:*/20 * * * * *}")
     public void run() {
-        if (!emails.on || !emails.isAnyDue()) {
+        if (!emails.isOn() || !emails.isAnyDue()) {
             return;
         }
         var server = mailServer.getObject();

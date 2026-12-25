@@ -36,7 +36,7 @@ class TicketExport {
                    to_char(t.due_at AT TIME ZONE 'Africa/Casablanca', 'YYYY-MM-DD HH24:MI') AS "dueAt",
                    to_char(t.resolved_at AT TIME ZONE 'Africa/Casablanca', 'YYYY-MM-DD HH24:MI') AS "resolvedAt",
                    service.name_fr AS "serviceFr", service.name_ar AS "serviceAr", service.name_en AS "serviceEn",
-                   t.main_number AS "mainNumber"
+                   t.main_number AS "mainNumber", t.needed_on AS "neededOn"
             """ + TicketRepository.FROM_TICKET;
 
     private final JdbcClient jdbc;

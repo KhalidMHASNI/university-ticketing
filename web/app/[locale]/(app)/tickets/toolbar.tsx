@@ -61,6 +61,7 @@ export function Toolbar({ query, user, entities, agents, services, path = "/tick
     assignee: () => ({ label: t("tickets.assignee"), value: nameOf(people, query.assignee) }),
     mine: () => ({ label: t("ticketList.views.mine") }),
     overdue: () => ({ label: t("ticketList.overdue") }),
+    neededBeforeDue: () => ({ label: t("needed.filter") }),
     mainNumber: () => ({ label: t("linked.linkedTo"), value: t("ticketList.number", { number: query.mainNumber! }) }),
   };
 

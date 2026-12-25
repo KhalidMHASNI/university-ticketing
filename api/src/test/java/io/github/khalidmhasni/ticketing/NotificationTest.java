@@ -70,10 +70,10 @@ class NotificationTest extends ApiTest {
         assertThat(types(requester)).isEmpty();
         clear();
 
+        // The ticket is theirs, so the answer starts it: still one event
         reply(agent, "Quel étage ?");
-        move(agent, "IN_PROGRESS");
         move(agent, "WAITING");
-        assertThat(types(requester)).containsExactly("STATUS", "STATUS", "REPLY");
+        assertThat(types(requester)).containsExactly("STATUS", "REPLY");
         assertThat(types(agent)).isEmpty();
 
         // This reply also moves the ticket: still one event
@@ -81,7 +81,7 @@ class NotificationTest extends ApiTest {
         assertThat(types(agent)).containsExactly("REPLY");
         move(admin, "RESOLVED");
         assertThat(types(agent)).containsExactly("STATUS", "REPLY");
-        assertThat(types(requester)).hasSize(4);
+        assertThat(types(requester)).hasSize(3);
         assertThat(types(admin)).isEmpty();
     }
 
@@ -98,12 +98,24 @@ class NotificationTest extends ApiTest {
         assertThat(types(requester)).containsExactly("REPLY");
         assertThat(types(admin)).isEmpty();
 
-        move(agent, "IN_PROGRESS");
+        assign(agent, null);
         move(agent, "RESOLVED");
         clear();
         move(requester, "IN_PROGRESS");
         assertThat(types(agent)).containsExactly("STATUS");
         assertThat(types(admin)).containsExactly("STATUS");
+    }
+
+    @Test
+    void replyThatAlsoMovesTheTicketIsOneNotification() {
+        for (var status : List.of("WAITING", "RESOLVED")) {
+            clear();
+            json(post("/api/tickets/%d/messages".formatted(number), agent,
+                    "{\"body\": \"Voilà\", \"status\": \"%s\"}".formatted(status)));
+            assertThat(types(requester)).containsExactly("REPLY");
+            assertThat(types(agent)).isEmpty();
+            assertThat(types(admin)).isEmpty();
+        }
     }
 
     @Test

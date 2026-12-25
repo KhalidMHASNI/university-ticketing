@@ -11,7 +11,7 @@ import { adminApi } from "@/lib/admin";
 import type { EntityToEdit } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isolate } from "@/lib/format";
-import { saveEntity } from "../actions";
+import { deleteEntity, saveEntity } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("entities");
@@ -61,6 +61,12 @@ export default async function EntitiesPage() {
                   >
                     <EntityFields entity={entity} />
                     <SubmitButton className="button-secondary">{t("save")}</SubmitButton>
+                  </FormDetails>
+                </ActionForm>
+                <ActionForm action={deleteEntity.bind(null, entity.id)}>
+                  <FormDetails summary={t("remove", { name: isolate(entityName(entity, locale)) })} className="text-danger [overflow-wrap:anywhere]">
+                    <p className="mb-3 max-w-[60ch] text-sm text-muted">{t("removeText")}</p>
+                    <SubmitButton className="button-danger">{t("removeForGood")}</SubmitButton>
                   </FormDetails>
                 </ActionForm>
               </li>

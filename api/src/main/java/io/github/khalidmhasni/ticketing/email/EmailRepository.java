@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 public class EmailRepository {
 
     private final JdbcClient jdbc;
-    final boolean on;
+    private final boolean on;
 
     EmailRepository(JdbcClient jdbc, @Value("${spring.mail.host:}") String mailServer) {
         this.jdbc = jdbc;
@@ -47,6 +47,10 @@ public class EmailRepository {
                     .param("userId", userId)
                     .update();
         }
+    }
+
+    boolean isOn() {
+        return on;
     }
 
     boolean isAnyDue() {

@@ -18,7 +18,7 @@ vi.mock("@/lib/api", () => ({
   getTicket: async () => ({ ok: true, data: page.ticket }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
-vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async () => createTranslator({ locale: "en", messages }),
@@ -51,7 +51,7 @@ const file = (id: string, internal: boolean): TicketDetail["attachments"][number
   createdAt: "2026-08-22T10:00:00Z",
 });
 
-async function renderPage(me: User, status: Status, allowedStatuses: Status[], change: Partial<TicketDetail> = {}) {
+async function renderPage(me: User, status: Status, allowedStatuses: Status[], change: Partial<TicketDetail> = {}, searchParams = {}) {
   const at = "2026-08-22T10:00:00Z";
   const entity = { id: "e", nameFr: "Droit", nameAr: "الحقوق", nameEn: "Law" };
   page.me = me;
@@ -70,6 +70,8 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     createdAt: at,
     updatedAt: at,
     dueAt: at,
+    neededOn: null,
+    neededBeforeDue: false,
     overdue: false,
     resolvedAt: null,
     allowedStatuses,
@@ -83,7 +85,7 @@ async function renderPage(me: User, status: Status, allowedStatuses: Status[], c
     ...change,
   } satisfies TicketDetail;
   api.mockResolvedValue({ ok: true, data: [] });
-  const props = { params: Promise.resolve({ locale: "en", number: "7" }), searchParams: Promise.resolve({}) };
+  const props = { params: Promise.resolve({ locale: "en", number: "7" }), searchParams: Promise.resolve(searchParams) };
   const html = renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages}>
       {await TicketPage(props)}
@@ -137,6 +139,41 @@ test("a requester gets the reply form only", async () => {
   expect(written.map(({ sent }) => sent![1]!.body)).toEqual([{ body: "x", internal: false }]);
 });
 
+test("a reply can wait for the answer or resolve, in one step, where that makes sense", async () => {
+  const moves = async (me: User, status: Status) => {
+    const reply = (await render(me, status, [])).find(({ html }) => html.includes('name="body"'))!;
+    return [...reply.html.matchAll(/value="([A-Z]*)"[^>]* name="status"/g)].map((match) => match[1]);
+  };
+  for (const status of ["NEW", "IN_PROGRESS"] as const) expect(await moves(agent, status)).toEqual(["", "WAITING", "RESOLVED"]);
+  expect(await moves(agent, "WAITING")).toEqual(["", "RESOLVED"]);
+  expect(await moves(agent, "RESOLVED")).toEqual([""]);
+  expect(await moves({ ...agent, role: "REQUESTER" }, "IN_PROGRESS")).toEqual([""]);
+});
+
+test("the way back leads to the list the ticket was opened from, and the next one is the next of that list", async () => {
+  const from = { list: "status=NEW&sort=DUE&page=2", then: "9-4" };
+  const html = await renderPage(agent, "NEW", [], {}, from);
+  expect(html).toContain('href="/en/tickets?status=NEW&amp;sort=DUE&amp;page=2"');
+  expect(html.split('href="/en/tickets/9?list=status%3DNEW%26sort%3DDUE%26page%3D2&amp;then=4"')).toHaveLength(3);
+  expect(html).toContain("Next ticket (2 more)");
+
+  const last = await renderPage(agent, "NEW", [], {}, { list: from.list });
+  expect(last).toContain(messages.ticket.backToList);
+  expect(last).not.toContain("Next ticket");
+  // A requester has a way back, but no pile of work
+  const theirs = await renderPage({ ...agent, role: "REQUESTER" }, "NEW", [], {}, from);
+  expect(theirs).toContain('href="/en/tickets?status=NEW&amp;sort=DUE&amp;page=2"');
+  expect(theirs).not.toContain("Next ticket");
+});
+
+test("a ticket that an agent typed for a caller says so, to everybody", async () => {
+  const created = { id: 1, type: "CREATED" as const, from: null, to: "NEW", at: "2026-08-22T10:00:00Z" };
+  for (const me of [agent, { ...agent, id: "r", role: "REQUESTER" as const }]) {
+    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "z", name: "Agent Z" } }] })).toMatch(/Ticket typed by .?Agent Z/);
+    expect(await renderPage(me, "NEW", [], { history: [{ ...created, actor: { id: "r", name: "Salma" } }] })).not.toContain("typed by");
+  }
+});
+
 test("closing for good is folded away, with a warning", async () => {
   const [move] = await render(agent, "RESOLVED", ["CLOSED", "IN_PROGRESS"]);
   const [, folded] = move!.html.split("<details");
@@ -145,10 +182,28 @@ test("closing for good is folded away, with a warning", async () => {
   expect(folded).toContain(messages.ticket.closeWarning);
 });
 
+test("whoever meets a closed ticket learns what they can do", async () => {
+  expect(await renderPage(agent, "CLOSED", [])).toContain(messages.ticket.closed);
+  expect(await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "CLOSED", [])).toContain(messages.ticket.closedForRequester);
+});
+
+test("a ticket that waits for its requester begins with the question", async () => {
+  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, internal, createdAt: "2026-08-22T10:00:00Z" });
+  const change = { messages: [say(1, "First"), say(2, "Which room?"), say(3, "Mine", false, false)] };
+  const requester: User = { ...agent, id: "r", role: "REQUESTER" };
+  const [beforeAnswer] = (await renderPage(requester, "WAITING", [], change)).split(messages.ticket.answer);
+  expect(beforeAnswer).toContain("Which room?");
+  expect(beforeAnswer).not.toContain("First");
+  for (const html of [await renderPage(requester, "IN_PROGRESS", [], change), await renderPage(agent, "WAITING", [], change), await renderPage({ ...requester, id: "colleague" }, "WAITING", [], change)]) {
+    expect(html).not.toContain(messages.ticket.answer);
+  }
+});
+
 test("every form that changes the state of the ticket sends the version it shows", async () => {
   const forms = await render(agent, "RESOLVED", ["CLOSED"], { version: 12 });
   const changing = forms.filter(({ html }) => /name="(status|assigneeId|priority)"/.test(html));
-  expect(changing).toHaveLength(3);
+  // The move, who has it, the priority, and the reply that may come with a move
+  expect(changing).toHaveLength(4);
   for (const { html } of changing) expect(html).toContain('<input type="hidden" name="version" value="12"/>');
 });
 

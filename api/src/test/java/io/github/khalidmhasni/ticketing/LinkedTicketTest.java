@@ -132,7 +132,7 @@ class LinkedTicketTest extends ApiTest {
         assertThat(after.get("mainTicket").isNull()).isTrue();
         assertThat(after.get("linkedTickets")).isEmpty();
         assertThat(ticket(main, other).get("linkedTickets")).isEmpty();
-        assertThat(historyIds(mine, requester)).containsExactly(1, 2);
+        assertThat(historyIds(mine, requester)).containsExactly(1, 2, 3, 4);
         assertThat(json(get("/api/notifications", requester)).valueStream().map(n -> n.get("ticketNumber").asLong()))
                 .containsOnly(mine);
     }
@@ -182,7 +182,7 @@ class LinkedTicketTest extends ApiTest {
         assertThat(json(get("/api/tickets?mainNumber=" + main, agent)).get("totalItems").asInt()).isEqualTo(100);
         var csv = get("/api/tickets/export?mainNumber=" + main, agent).expectStatus().isOk()
                 .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(csv.lines().skip(1)).hasSize(100).allMatch(row -> row.endsWith(";\"" + main + "\""));
+        assertThat(csv.lines().skip(1)).hasSize(100).allMatch(row -> row.endsWith(";\"" + main + "\";"));
         expectProblem(get("/api/tickets?mainNumber=x", agent), BAD_REQUEST);
     }
 
@@ -229,9 +229,27 @@ class LinkedTicketTest extends ApiTest {
                 .isZero();
     }
 
+    @Test
+    void replyThatResolvesTheMainTicketResolvesTheLinkedOnes() {
+        var main = create(other);
+        var linked = create(requester);
+        var ofTheSamePerson = create(other);
+        link(main, linked, ofTheSamePerson).expectStatus().isOk();
+        jdbc.sql("DELETE FROM notification").update();
+
+        replyAndResolve(main).expectStatus().isOk();
+
+        assertThat(statuses(main, linked, ofTheSamePerson)).containsOnly("RESOLVED");
+        // The reply is only on the main ticket, so only its people are told of a reply
+        assertThat(ticket(linked, requester).get("messages")).isEmpty();
+        assertThat(jdbc.sql("SELECT recipient_id || ' ' || ticket_number || ' ' || type FROM notification")
+                .query(String.class).list())
+                .containsExactlyInAnyOrder(otherId + " " + main + " REPLY", requesterId + " " + linked + " STATUS");
+    }
+
     /** While someone has the lower ticket, the main one with its higher number stays free: or two requests deadlock. */
     @ParameterizedTest
-    @ValueSource(strings = {"link", "resolve"})
+    @ValueSource(strings = {"link", "resolve", "reply"})
     void ticketsAreLockedInTheOrderOfTheirNumbers(String operation) {
         var low = create(requester);
         var main = create(other);
@@ -259,7 +277,7 @@ class LinkedTicketTest extends ApiTest {
 
     /** An administrator who changes the calendar holds it and then needs the tickets. */
     @ParameterizedTest
-    @ValueSource(strings = {"link", "resolve"})
+    @ValueSource(strings = {"link", "resolve", "reply"})
     void calendarIsKeptBeforeAnyTicketIsLocked(String operation) {
         var low = create(requester);
         var main = create(other);
@@ -270,7 +288,7 @@ class LinkedTicketTest extends ApiTest {
 
     /** Or a ticket linked meanwhile would be locked last, whatever its number. */
     @ParameterizedTest
-    @ValueSource(strings = {"link", "resolve"})
+    @ValueSource(strings = {"link", "resolve", "reply"})
     void linksAreKeptBeforeAnyTicketIsLocked(String operation) {
         var low = create(requester);
         var main = create(other);
@@ -416,7 +434,11 @@ class LinkedTicketTest extends ApiTest {
         }
         link(main, low).expectStatus().isOk();
         move(main, agent, "IN_PROGRESS");
-        return () -> status(main, agent, "RESOLVED");
+        return () -> operation.equals("reply") ? replyAndResolve(main) : status(main, agent, "RESOLVED");
+    }
+
+    private ResponseSpec replyAndResolve(long number) {
+        return post("/api/tickets/%d/messages".formatted(number), agent, "{\"body\": \"Réparé\", \"status\": \"RESOLVED\"}");
     }
 
     /** Checks that these tickets are free while the request waits for what is held, and that it then succeeds. */

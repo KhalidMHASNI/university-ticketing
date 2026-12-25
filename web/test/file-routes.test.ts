@@ -28,8 +28,8 @@ afterEach(() => {
 
 const sameSite = { "sec-fetch-site": "same-origin" };
 
-function upload(headers: Record<string, string>, { number = "7", body = "--x--" as BodyInit } = {}) {
-  const request = new Request(`${ORIGIN}/api/tickets/${number}/attachments`, {
+function upload(headers: Record<string, string>, { number = "7", query = "", body = "--x--" as BodyInit } = {}) {
+  const request = new Request(`${ORIGIN}/api/tickets/${number}/attachments${query}`, {
     method: "POST",
     body,
     headers: { cookie: session, "content-type": "multipart/form-data; boundary=x", ...headers },
@@ -96,6 +96,9 @@ test("a form sent without JavaScript goes back to its ticket with the outcome", 
   expect([added.status, added.headers.get("location")]).toEqual([303, "/tickets/7?file=added"]);
   fetch.mockResolvedValueOnce(new Response("{}", { status: 415 }));
   expect((await upload(headers)).headers.get("location")).toBe("/tickets/7?file=type");
+  // The list it was opened from comes along, an older outcome does not
+  fetch.mockResolvedValueOnce(Response.json({}));
+  expect((await upload(headers, { query: "?list=status%3DNEW&then=9&file=type&missing=2" })).headers.get("location")).toBe("/tickets/7?list=status%3DNEW&then=9&file=added");
 });
 
 const download = (file = id) =>

@@ -14,6 +14,7 @@ import { isolate } from "@/lib/format";
 
 const looks: Record<Notification["type"], { icon: IconName; className: string }> = {
   NEW_TICKET: { icon: "ticket", className: "bg-new-soft text-new" },
+  OPENED_FOR_YOU: { icon: "ticket", className: "bg-new-soft text-new" },
   ASSIGNED: { icon: "user", className: "bg-progress-soft text-progress" },
   REPLY: { icon: "reply", className: "bg-sunken text-muted" },
   INTERNAL_NOTE: { icon: "lock", className: "bg-note-soft text-note" },

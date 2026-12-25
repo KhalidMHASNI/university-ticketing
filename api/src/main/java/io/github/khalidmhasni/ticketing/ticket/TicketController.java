@@ -1,5 +1,6 @@
 package io.github.khalidmhasni.ticketing.ticket;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -99,6 +100,12 @@ class TicketController {
         return tickets.setClassification(caller(token), number, classification);
     }
 
+    @PutMapping("/{number}/needed-on")
+    TicketDetail setNeededOn(@AuthenticationPrincipal Jwt token, @PathVariable long number,
+            @RequestBody NeededDay day) {
+        return tickets.setNeededOn(caller(token), number, day.neededOn(), day.version());
+    }
+
     @PutMapping("/{number}/rating")
     TicketDetail rate(@AuthenticationPrincipal Jwt token, @PathVariable long number,
             @Valid @RequestBody NewRating rating) {
@@ -120,16 +127,18 @@ class TicketController {
         return Caller.of(token, users);
     }
 
-    /** The service may be null. */
+    /** The service and the day may be null. */
     record NewTicket(
             UUID serviceId,
             @NotNull Category category,
             @NotNull Priority priority,
             @NotBlank @Size(max = 150) String subject,
-            @NotBlank @Size(max = 5000) String description) {
+            @NotBlank @Size(max = 5000) String description,
+            LocalDate neededOn) {
     }
 
-    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal) {
+    /** The status and the version may be null. */
+    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal, Status status, Integer version) {
 
         NewMessage {
             internal = internal != null && internal;
@@ -147,6 +156,10 @@ class TicketController {
     }
 
     record Links(@NotEmpty @Size(max = 100) List<@NotNull Long> numbers) {
+    }
+
+    /** Null takes the day away, so a forgotten field must be an error and not a null. */
+    record NeededDay(@JsonProperty(required = true) LocalDate neededOn, Integer version) {
     }
 
     /** Null unassigns, so a forgotten field must be an error and not a null. */

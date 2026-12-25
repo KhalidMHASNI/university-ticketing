@@ -7,12 +7,12 @@
   "skip": "Skip to content",
   "notifications": {
     "title": "Notifications",
-    "intro": "What happened on the tickets you follow, the latest 50.",
+    "intro": "The latest 50 updates on tickets that concern you.",
     "all": "See all",
     "close": "Close",
     "loading": "Loading your notifications",
     "none": "No notifications",
-    "noneText": "Replies and changes on the tickets you follow will show here.",
+    "noneText": "Replies and changes on tickets that concern you will show here.",
     "failed": "The notifications could not be loaded. Try again in a few minutes.",
     "unread": "Unread",
     "unreadCount": "{count, plural, one {{n} unread notification} other {{n} unread notifications}}",
@@ -26,11 +26,12 @@
       "REPLY": "{actor} replied on ticket no. {number}",
       "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
       "STATUS": "{actor} changed the status of ticket no. {number}",
-      "OVERDUE": "Ticket no. {number} is overdue"
+      "OVERDUE": "Ticket no. {number} is overdue",
+      "OPENED_FOR_YOU": "{actor} opened ticket no. {number} for you"
     }
   },
   "palette": {
-    "open": "Search or go to",
+    "open": "Find a ticket or a page",
     "label": "Ticket number, words, or page",
     "results": "Suggestions",
     "close": "Close",
@@ -70,7 +71,14 @@
       "IN_PROGRESS": "An agent of the unit takes it on and answers you in the ticket.",
       "WAITING": "Something is missing: your reply sets the work going again.",
       "RESOLVED": "You check the result. If the problem comes back, reopen the ticket."
-    }
+    },
+    "forgotten": "Forgotten your password?",
+    "forgottenSteps": {
+      "ask": "Ask a colleague of your entity to open a ticket for you, with the subject “Forgotten password”.",
+      "tell": "The ticket has to give your full name, your department and an extension where you can be reached.",
+      "receive": "An agent of the unit checks who you are, then gives you a temporary password."
+    },
+    "forgottenNever": "Never write a password in a ticket. The unit will not ask you for it."
   },
   "nav": {
     "label": "Main navigation",
@@ -89,12 +97,13 @@
     "templates": "Ready-made replies",
     "announcements": "Announcements",
     "articles": "Help articles",
-    "sla": "Due dates",
+    "sla": "Time limits",
     "audit": "Audit log",
     "signOut": "Sign out",
     "short": {
       "newTicket": "New",
-      "help": "Help"
+      "help": "Help",
+      "board": "Board"
     },
     "calendar": "Calendar",
     "services": "Services"
@@ -121,16 +130,17 @@
       "onTime": "Due {when}",
       "soon": "Due {when}",
       "overdue": "Overdue, was due {when}",
-      "paused": "Clock paused",
+      "paused": "Time limit paused",
       "met": "Resolved in time",
-      "missed": "Resolved after the due date"
+      "missed": "Resolved after the due date",
+      "needed": "Needed {when}"
     }
   },
   "home": {
     "title": "Home",
     "greeting": "Hello, {name}",
     "noEntityTitle": "Your account is not attached to an entity yet",
-    "noEntityText": "An administrator of the digitalisation unit has to attach it to your institution or service. You can then open tickets and see those of your entity."
+    "noEntityText": "An administrator of the digitalisation unit has to attach it to your institution or service. You can then open tickets and see those of your entity. There is nothing for you to do. If nothing has changed by the next working day, contact the unit."
   },
   "roles": {
     "REQUESTER": {
@@ -174,7 +184,7 @@
     },
     "unavailable": {
       "title": "The service is temporarily unavailable",
-      "text": "Your data is not lost. Try again in a few minutes."
+      "text": "What was already saved is safe. Try again in a few minutes."
     },
     "unexpected": {
       "title": "Something went wrong",
@@ -218,7 +228,14 @@
     "subjectHint": "The problem or need in one sentence, 150 characters at most.",
     "description": "Description",
     "descriptionHint": "What happens, since when, and on which device or service. Never give a password.",
-    "submit": "Open the ticket"
+    "submit": "Open the ticket",
+    "priority": "{name}: {meaning}",
+    "priorities": {
+      "LOW": "an improvement, or a nuisance without consequences",
+      "NORMAL": "I can work, but not as well",
+      "HIGH": "I can no longer do part of my work",
+      "URGENT": "a whole department or an exam is blocked"
+    }
   },
   "ticket": {
     "title": "Ticket no. {number}",
@@ -246,9 +263,16 @@
     "closeWarning": "A closed ticket cannot be reopened and takes no more messages.",
     "assign": "Assign the ticket",
     "assignSubmit": "Assign",
-    "take": "Assign it to me",
+    "take": "I’ll take it",
     "assigned": "Assignment saved.",
-    "history": "History"
+    "history": "History",
+    "sendAndWait": "Send and wait for the answer",
+    "sendAndResolve": "Send and resolve",
+    "next": "Next ticket ({n} more)",
+    "backToList": "Back to the list",
+    "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
+    "question": "{name} is waiting for your answer",
+    "answer": "Answer now"
   },
   "moves": {
     "NEW": "Move back to new",
@@ -288,7 +312,10 @@
     "LINKED": "{actor} linked this ticket to main ticket no. {to}.",
     "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
     "FILE_DELETED": "{actor} deleted the file “{from}”.",
-    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”."
+    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”.",
+    "NEEDED_ON": "{actor} changed the day it is needed from {from} to {to}.",
+    "NEEDED_ON_SET": "{actor} noted that the ticket is needed on {to}.",
+    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}."
   },
   "entities": {
     "title": "Entities",
@@ -302,11 +329,15 @@
     "added": "Entity added.",
     "edit": "Edit {name}",
     "save": "Save",
-    "saved": "Entity saved."
+    "saved": "Entity saved.",
+    "remove": "Delete {name}",
+    "removeText": "Only possible when it has no people and no tickets. This cannot be undone.",
+    "removeForGood": "Delete for good",
+    "inUse": "This entity still has people or tickets, so it was not deleted. Attach the people elsewhere first; an entity with tickets has to stay."
   },
   "users": {
     "title": "Users",
-    "intro": "People appear here after they first sign in. Their role is managed in Keycloak.",
+    "intro": "People appear here after they first sign in. Their role (requester, agent or administrator) is changed in Keycloak, the tool that manages accounts.",
     "name": "Name",
     "email": "Email",
     "role": "Role",
@@ -435,15 +466,15 @@
     "deleteText": "It disappears from the help centre in all three languages. To take it down without losing it, turn it back into a draft."
   },
   "sla": {
-    "title": "Due dates",
+    "title": "Time limits",
     "intro": "Working hours allowed to resolve a ticket, by priority. Time spent waiting for the requester does not count.",
-    "scope": "A change applies to tickets opened, reopened or reclassified afterwards.",
+    "scope": "A change applies to tickets opened or reopened afterwards, or whose priority changes.",
     "inHours": "in working hours",
     "days": "{count, plural, one {{n} working day} other {{n} working days}}",
     "hours": "{count, plural, one {{n} hour} other {{n} hours}}",
     "range": "Give a whole number of hours, from 1 to {n}.",
-    "save": "Save the due dates",
-    "saved": "Due dates saved.",
+    "save": "Save the time limits",
+    "saved": "Time limits saved.",
     "week": "A normal week has {hours} over {days}.",
     "calendar": "See the working calendar"
   },
@@ -470,7 +501,7 @@
       "articleAdded": "{actor} added a help article.",
       "articleChanged": "{actor} changed a help article.",
       "articleDeleted": "{actor} deleted a help article.",
-      "slaChanged": "{actor} changed the due dates.",
+      "slaChanged": "{actor} changed the time limits.",
       "unknown": "{actor} made another change.",
       "scheduleChanged": "{actor} changed the hours of the normal week.",
       "periodsChanged": "{actor} changed the special periods of the calendar.",
@@ -479,7 +510,8 @@
       "serviceChanged": "{actor} changed a service of the catalogue.",
       "accessChanged": "{actor} closed somebody’s access or gave it back.",
       "ticketsHandedOver": "{actor} passed on the open tickets of an agent.",
-      "ticketsExported": "{actor} exported a list of tickets."
+      "ticketsExported": "{actor} exported a list of tickets.",
+      "entityDeleted": "{actor} deleted an entity."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -538,14 +570,15 @@
       "waitingForMe": "Waiting for me"
     },
     "search": "Search",
-    "searchHint": "Number, subject, words",
+    "searchHint": "Number, words or name",
     "searchSubmit": "Search",
     "sortedBy": "Sort: {name}",
     "sorts": {
       "UPDATED": "Latest activity",
       "CREATED": "Newest first",
       "DUE": "Due soonest",
-      "PRIORITY": "Most urgent"
+      "PRIORITY": "Most urgent",
+      "NEEDED": "Needed soonest"
     },
     "any": "Show all",
     "me": "Me",
@@ -605,7 +638,7 @@
     "ticket": "No. {number}",
     "moved": "Ticket no. {number}: {to}.",
     "closeTitle": "Close ticket no. {number}?",
-    "cancel": "Keep it open",
+    "cancel": "Do not close it",
     "failures": {
       "conflict": "Ticket no. {number} was changed by somebody else in the meantime, so it was not moved. The board now shows where it stands.",
       "notFound": "Ticket no. {number} was not moved: it no longer exists.",
@@ -705,7 +738,7 @@
         "none": "Every new ticket has an agent."
       },
       "assignedToMe": {
-        "label": "In progress, mine",
+        "label": "My tickets in progress",
         "text": "Assigned to you.",
         "none": "You have nothing in progress."
       },
@@ -726,22 +759,33 @@
     },
     "setup": {
       "title": "First steps",
-      "text": "People can open tickets once their account is attached to an entity.",
+      "text": "Anyone can open tickets once their account is attached to an entity. A step is ticked when somebody has done it.",
       "done": "Done",
-      "entity": {
-        "title": "Add the entities",
-        "text": "The institutions and services that will send requests.",
-        "action": "Add an entity"
-      },
-      "person": {
-        "title": "Attach people to their entity",
-        "text": "They appear in the list after they first sign in.",
-        "action": "See the users"
-      },
       "article": {
         "title": "Publish a help article",
         "text": "Answer the most common question before it becomes a ticket. This step can wait.",
         "action": "Write an article"
+      },
+      "optional": "optional",
+      "entities": {
+        "title": "Put your entities in place of the examples",
+        "text": "Rename or delete the example entities, then add your institutions and departments.",
+        "action": "Manage the entities"
+      },
+      "people": {
+        "title": "Attach people to their entity",
+        "text": "They appear in the list after they first sign in.",
+        "action": "See the users"
+      },
+      "calendar": {
+        "title": "Complete the working calendar",
+        "text": "Due dates depend on it. Check the hours and add the religious days as soon as they are announced.",
+        "action": "Open the calendar"
+      },
+      "timeLimits": {
+        "title": "Set the time limits",
+        "text": "One limit per priority, in working hours. The original ones will do to start with.",
+        "action": "See the time limits"
       }
     },
     "requester": {
@@ -751,7 +795,7 @@
       "waitingText": "The unit needs something from you. Your reply sets the work going again.",
       "open": "Your open tickets",
       "openText": "The unit has them; there is nothing for you to do.",
-      "none": "None of your tickets is with the unit",
+      "none": "No request in progress",
       "noneText": "Is something not working, or do you need something? Open a ticket.",
       "past": "See all my tickets",
       "all": "See them all"
@@ -760,6 +804,11 @@
       "title": "Help articles",
       "text": "The answer may already be there.",
       "all": "Help centre"
+    },
+    "needed": {
+      "title": "Needed before they are due",
+      "text": "Without a decision, these tickets may not be ready in time. Check their priority.",
+      "all": "{count, plural, one {See {n} ticket} other {See all {n} tickets}}"
     }
   },
   "statistics": {
@@ -783,7 +832,7 @@
     },
     "time": {
       "label": "Average time to resolve",
-      "text": "From opening to resolution, waiting included.",
+      "text": "From opening to resolution, including nights, days off and waiting.",
       "none": "Nothing was resolved in this period."
     },
     "rating": {
@@ -794,7 +843,7 @@
     "flow": {
       "title": "Opened and resolved",
       "daily": "Day by day: opened above the line, resolved below it, on the same scale.",
-      "weekly": "In weeks counted back from today: opened above the line, resolved below it, on the same scale. The first column takes the extra day.",
+      "weekly": "One column per week: opened above the line, resolved below it, on the same scale. The last one ends with the period, the first has one day more.",
       "empty": "No ticket was opened or resolved in this period.",
       "whole": "Whole period",
       "created": "Opened",
@@ -828,7 +877,17 @@
     "byStatus": "Open tickets by status",
     "byPriority": "Open tickets by priority",
     "noneOpen": "No ticket is open.",
-    "report": "Report to print"
+    "report": "Report to print",
+    "month": "One month",
+    "choose": "Show",
+    "until": "{month}, until today",
+    "before": "{period}: {value}.",
+    "beforeDays": "{count, plural, one {The day before} other {The {n} days before}}",
+    "beforeCount": "before: {n}",
+    "byService": "By service asked for",
+    "byServiceText": "Tickets opened and resolved in the period.",
+    "noService": "No service",
+    "previous": "Before"
   },
   "serviceChoice": {
     "service": "Service",
@@ -841,7 +900,7 @@
   },
   "receipt": {
     "link": "Receipt",
-    "title": "Receipt of request no. {number}",
+    "title": "Receipt of the request (ticket no. {number})",
     "unit": "Digitalisation unit",
     "back": "Back to the ticket",
     "print": "Print",
@@ -853,7 +912,7 @@
     "printed": "Printed on {when}, Moroccan time"
   },
   "linked": {
-    "title": "Wide problem",
+    "title": "Same fault, several tickets",
     "intro": "Several tickets for the same outage? Link them to the main ticket: they will be resolved with it.",
     "linkedTo": "Linked to main ticket",
     "followsMain": "This ticket will be resolved together with the main ticket.",
@@ -884,7 +943,11 @@
     "count": "Tickets",
     "share": "Share",
     "byWeek": "By week",
-    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week also takes the days left over."
+    "method": "Tickets opened and resolved during the period, in Moroccan time. Shares are of the tickets opened; at most ten entities. The first week has a few days more.",
+    "current": "Period",
+    "highlights": "Highlights",
+    "highlightsHint": "Optional: what the figures do not say. Printed at the top of the report, stored nowhere.",
+    "figure": "Figure"
   },
   "calendar": {
     "title": "Working calendar",
@@ -1004,5 +1067,35 @@
     "switchOn": "Save and offer",
     "saved": "Service saved.",
     "created": "Service added."
+  },
+  "needed": {
+    "label": "When do you need it?",
+    "hint": "Optional. The day you need it, for example the day of the exam. If that day is close, an agent sees it and decides on the priority.",
+    "on": "Needed on",
+    "invalid": "Choose a day from today and less than a year away.",
+    "filter": "Needed before it is due",
+    "tooSoon": "Needed {when}, due {due}",
+    "decide": "The day it is needed does not bring the due date forward. If it is justified, raise the priority.",
+    "correct": "Change the day it is needed",
+    "correctHint": "A later day postpones the due date, a close one does not bring it forward. Leave it empty if there is none.",
+    "save": "Save the day",
+    "saved": "Day saved."
+  },
+  "forCaller": {
+    "open": "Open for someone",
+    "intro": "For a person on the phone or at the desk: find them, then describe their problem.",
+    "name": "Name of the requester",
+    "search": "Search",
+    "found": "{count, plural, one {{n} person found} other {{n} people found}}",
+    "tooMany": "The first 20 people. Add a word to narrow it down.",
+    "nobody": "Nobody was found",
+    "nobodyText": "Only requesters who have signed in once and are attached to an entity can have a ticket.",
+    "gone": "This person is no longer available",
+    "goneText": "They are no longer a requester or no longer attached to an entity. Search for someone else.",
+    "for": "This ticket will be opened for: {name}, {entity}.",
+    "change": "Choose someone else",
+    "openTickets": "Their open tickets",
+    "openTicketsText": "If the call is about one of them, open it rather than create another.",
+    "typedBy": "Ticket typed by {name}"
   }
 }

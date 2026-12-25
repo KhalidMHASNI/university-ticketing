@@ -19,15 +19,19 @@ const fields = [
   { view: "waiting", lamp: "warning" },
 ] as const;
 
-export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
+/** Of each list; the page of tickets has the rest */
+const SHOWN = 6;
+
+export function StaffHome({ attention, needed, due, stats, setup, unused }: StaffData) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
-  const firstSteps = setup && !setup.ready && <Setup steps={setup.steps} unattached={setup.unattached} />;
+  const ready = setup?.entities && setup.people && setup.calendar;
+  const firstSteps = setup && !ready && <Setup done={setup} />;
   if (firstSteps && unused) return firstSteps;
   return (
     <div className="grid gap-6">
       {firstSteps}
-      {setup?.ready && setup.unattached > 0 && (
+      {setup && ready && setup.unattached > 0 && (
         <Notice tone="info" title={t("unattached", { count: setup.unattached, n: formatNumber(setup.unattached, locale) })}>
           <Link href="/admin/users" className="font-semibold underline underline-offset-4">
             {t("attach")}
@@ -49,6 +53,28 @@ export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
         })}
       />
 
+      <Part result={needed}>
+        {({ items, totalItems }) =>
+          items.length > 0 && (
+            <Panel
+              flush
+              title={t("needed.title")}
+              description={t("needed.text")}
+              actions={
+                totalItems > SHOWN && (
+                  <Link href={`/tickets?${views.neededBeforeDue}`} className="link py-1 text-sm">
+                    {t("needed.all", { count: totalItems, n: formatNumber(totalItems, locale) })}
+                    <LinkPending />
+                  </Link>
+                )
+              }
+            >
+              <TicketList tickets={items.slice(0, SHOWN)} withEntity />
+            </Panel>
+          )
+        }
+      </Part>
+
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel flush title={t("due.title")} description={t("due.text")}>
           <Part result={due}>
@@ -56,7 +82,7 @@ export function StaffHome({ attention, due, stats, setup, unused }: StaffData) {
               tickets.length === 0 ? (
                 <EmptyState icon="check" title={t("due.none")} />
               ) : (
-                <TicketList tickets={tickets.slice(0, 6)} withEntity />
+                <TicketList tickets={tickets.slice(0, SHOWN)} withEntity />
               )
             }
           </Part>

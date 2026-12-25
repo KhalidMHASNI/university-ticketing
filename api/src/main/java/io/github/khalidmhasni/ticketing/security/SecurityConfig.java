@@ -58,7 +58,7 @@ class SecurityConfig {
                         // Only matches on the management port, which must not be reachable from outside.
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
-                        .requestMatchers("/api/audit").hasRole(ADMIN)
+                        .requestMatchers("/api/audit", "/api/setup").hasRole(ADMIN)
                         // Spring MVC answers HEAD wherever it answers GET, and most rules below only name GET.
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
                                 "/api/articles", "/api/calendar")
@@ -70,10 +70,10 @@ class SecurityConfig {
                         .requestMatchers("/api/calendar/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/settings/**").hasRole(ADMIN)
-                        .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers("/api/agents", "/api/requesters/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
                         .requestMatchers("/api/tickets/export", "/api/tickets/*/assignee", "/api/tickets/*/classification",
-                                "/api/tickets/*/linked", "/api/tickets/*/main")
+                                "/api/tickets/*/needed-on", "/api/tickets/*/linked", "/api/tickets/*/main")
                         .hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/tickets/**").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/templates").hasAnyRole(AGENT, ADMIN)

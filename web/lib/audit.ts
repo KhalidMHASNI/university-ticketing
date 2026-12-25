@@ -6,6 +6,7 @@ const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
 const routes = {
   "POST /api/entities": "entityAdded",
   "PUT /api/entities/{id}": "entityChanged",
+  "DELETE /api/entities/{id}": "entityDeleted",
   "PUT /api/users/{id}/entity": "userAttached",
   "PUT /api/users/{id}/active": "accessChanged",
   "PUT /api/users/{id}/open-tickets": "ticketsHandedOver",

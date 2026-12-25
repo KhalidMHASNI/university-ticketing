@@ -7,12 +7,12 @@
   "skip": "Aller au contenu",
   "notifications": {
     "title": "Notifications",
-    "intro": "Ce qui s’est passé sur les tickets que vous suivez, les 50 dernières.",
+    "intro": "Les 50 dernières nouvelles des tickets qui vous concernent.",
     "all": "Tout voir",
     "close": "Fermer",
     "loading": "Chargement de vos notifications",
     "none": "Aucune notification",
-    "noneText": "Les réponses et les changements sur les tickets que vous suivez s’afficheront ici.",
+    "noneText": "Les réponses et les changements sur les tickets qui vous concernent s’afficheront ici.",
     "failed": "Les notifications n’ont pas pu être chargées. Réessayez dans quelques minutes.",
     "unread": "Non lue",
     "unreadCount": "{count, plural, one {{n} notification non lue} other {{n} notifications non lues}}",
@@ -26,11 +26,12 @@
       "REPLY": "{actor} a répondu au ticket n° {number}",
       "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
       "STATUS": "{actor} a changé le statut du ticket n° {number}",
-      "OVERDUE": "Le ticket n° {number} est en retard"
+      "OVERDUE": "Le ticket n° {number} est en retard",
+      "OPENED_FOR_YOU": "{actor} a ouvert le ticket n° {number} pour vous"
     }
   },
   "palette": {
-    "open": "Rechercher ou aller à",
+    "open": "Trouver un ticket ou une page",
     "label": "Numéro de ticket, mots ou page",
     "results": "Suggestions",
     "close": "Fermer",
@@ -70,7 +71,14 @@
       "IN_PROGRESS": "Un agent du pôle s’en charge et vous répond dans le ticket.",
       "WAITING": "Il manque une information : votre réponse relance le traitement.",
       "RESOLVED": "Vous vérifiez. Si le problème revient, rouvrez le ticket."
-    }
+    },
+    "forgotten": "Mot de passe oublié ?",
+    "forgottenSteps": {
+      "ask": "Demandez à un collègue de votre entité d’ouvrir un ticket pour vous, au sujet « Mot de passe oublié ».",
+      "tell": "Le ticket doit donner votre nom complet, votre service et un poste où vous joindre.",
+      "receive": "Un agent du pôle vérifie votre identité, puis vous remet un mot de passe provisoire."
+    },
+    "forgottenNever": "N’écrivez jamais un mot de passe dans un ticket. Le pôle ne vous le demandera pas."
   },
   "nav": {
     "label": "Navigation principale",
@@ -82,7 +90,7 @@
     "shortcuts": "Raccourcis",
     "menu": "Menu",
     "administration": "Administration",
-    "board": "Tableau",
+    "board": "Tableau de suivi",
     "stats": "Statistiques",
     "help": "Centre d’aide",
     "notifications": "Notifications",
@@ -94,7 +102,8 @@
     "signOut": "Se déconnecter",
     "short": {
       "newTicket": "Nouveau",
-      "help": "Aide"
+      "help": "Aide",
+      "board": "Tableau"
     },
     "calendar": "Calendrier",
     "services": "Services"
@@ -120,17 +129,18 @@
     "due": {
       "onTime": "Échéance {when}",
       "soon": "Échéance {when}",
-      "overdue": "En retard, échéance {when}",
+      "overdue": "Échéance dépassée {when}",
       "paused": "Délai suspendu",
       "met": "Résolu dans les délais",
-      "missed": "Résolu après l’échéance"
+      "missed": "Résolu après l’échéance",
+      "needed": "Nécessaire {when}"
     }
   },
   "home": {
     "title": "Accueil",
     "greeting": "Bonjour, {name}",
     "noEntityTitle": "Votre compte n’est pas encore rattaché à une entité",
-    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre établissement ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité."
+    "noEntityText": "Un administrateur du pôle de digitalisation doit le rattacher à votre établissement ou service. Vous pourrez ensuite ouvrir des tickets et voir ceux de votre entité. Vous n’avez rien à faire. Si rien n’a changé le prochain jour ouvré, contactez le pôle."
   },
   "roles": {
     "REQUESTER": {
@@ -174,7 +184,7 @@
     },
     "unavailable": {
       "title": "Le service est momentanément indisponible",
-      "text": "Vos données ne sont pas perdues. Réessayez dans quelques minutes."
+      "text": "Ce qui était déjà enregistré est conservé. Réessayez dans quelques minutes."
     },
     "unexpected": {
       "title": "Une erreur est survenue",
@@ -218,7 +228,14 @@
     "subjectHint": "Le problème ou le besoin en une phrase, 150 caractères au maximum.",
     "description": "Description",
     "descriptionHint": "Ce qui se passe, depuis quand, et sur quel équipement ou service. N’indiquez jamais de mot de passe.",
-    "submit": "Ouvrir le ticket"
+    "submit": "Ouvrir le ticket",
+    "priority": "{name} : {meaning}",
+    "priorities": {
+      "LOW": "une amélioration, ou une gêne sans conséquence",
+      "NORMAL": "je peux travailler, mais moins bien",
+      "HIGH": "je ne peux plus faire une partie de mon travail",
+      "URGENT": "tout un service ou un examen est bloqué"
+    }
   },
   "ticket": {
     "title": "Ticket n° {number}",
@@ -246,9 +263,16 @@
     "closeWarning": "Un ticket clos ne peut pas être rouvert et n’accepte plus de message.",
     "assign": "Assigner le ticket",
     "assignSubmit": "Assigner",
-    "take": "Me l’assigner",
+    "take": "Je m’en charge",
     "assigned": "Assignation enregistrée.",
-    "history": "Historique"
+    "history": "Historique",
+    "sendAndWait": "Envoyer et attendre la réponse",
+    "sendAndResolve": "Envoyer et résoudre",
+    "next": "Ticket suivant (encore {n})",
+    "backToList": "Retour à la liste",
+    "closedForRequester": "Ce ticket est clos et n’accepte plus de message. Si le problème revient, ouvrez un nouveau ticket en rappelant ce numéro.",
+    "question": "{name} attend votre réponse",
+    "answer": "Répondre maintenant"
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",
@@ -288,7 +312,10 @@
     "LINKED": "{actor} a rattaché ce ticket au ticket principal n° {to}.",
     "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}.",
     "FILE_DELETED": "{actor} a supprimé le fichier « {from} ».",
-    "INTERNAL_FILE_DELETED": "{actor} a supprimé le fichier interne « {from} »."
+    "INTERNAL_FILE_DELETED": "{actor} a supprimé le fichier interne « {from} ».",
+    "NEEDED_ON": "{actor} a changé la date demandée du {from} au {to}.",
+    "NEEDED_ON_SET": "{actor} a indiqué que le ticket est nécessaire le {to}.",
+    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}."
   },
   "entities": {
     "title": "Entités",
@@ -302,11 +329,15 @@
     "added": "Entité ajoutée.",
     "edit": "Modifier {name}",
     "save": "Enregistrer",
-    "saved": "Entité enregistrée."
+    "saved": "Entité enregistrée.",
+    "remove": "Supprimer {name}",
+    "removeText": "Possible seulement sans personne rattachée et sans ticket. Cette suppression est définitive.",
+    "removeForGood": "Supprimer définitivement",
+    "inUse": "Cette entité a encore des personnes ou des tickets : elle n’a pas été supprimée. Changez d’abord le rattachement des personnes ; une entité qui a des tickets doit rester."
   },
   "users": {
     "title": "Utilisateurs",
-    "intro": "Une personne apparaît ici après sa première connexion. Son rôle se gère dans Keycloak.",
+    "intro": "Une personne apparaît ici après sa première connexion. Son rôle (demandeur, agent ou administrateur) se change dans Keycloak, l’outil de gestion des comptes.",
     "name": "Nom",
     "email": "Adresse électronique",
     "role": "Rôle",
@@ -437,7 +468,7 @@
   "sla": {
     "title": "Délais",
     "intro": "Heures de travail accordées pour résoudre un ticket, selon sa priorité. L’attente d’une réponse du demandeur n’est pas comptée.",
-    "scope": "Un changement vaut pour les tickets ouverts, rouverts ou reclassés ensuite.",
+    "scope": "Un changement vaut pour les tickets ouverts ou rouverts ensuite, ou dont la priorité change.",
     "inHours": "en heures de travail",
     "days": "{count, plural, one {{n} jour de travail} other {{n} jours de travail}}",
     "hours": "{count, plural, one {{n} heure} other {{n} heures}}",
@@ -479,7 +510,8 @@
       "serviceChanged": "{actor} a modifié un service du catalogue.",
       "accessChanged": "{actor} a fermé ou rendu un accès.",
       "ticketsHandedOver": "{actor} a transmis les tickets ouverts d’un agent.",
-      "ticketsExported": "{actor} a exporté une liste de tickets."
+      "ticketsExported": "{actor} a exporté une liste de tickets.",
+      "entityDeleted": "{actor} a supprimé une entité."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
@@ -538,14 +570,15 @@
       "waitingForMe": "En attente de ma réponse"
     },
     "search": "Recherche",
-    "searchHint": "Numéro, objet, mots",
+    "searchHint": "Numéro, mots ou nom",
     "searchSubmit": "Rechercher",
     "sortedBy": "Tri : {name}",
     "sorts": {
       "UPDATED": "Dernière activité",
       "CREATED": "Plus récents",
       "DUE": "Échéance proche",
-      "PRIORITY": "Plus urgents"
+      "PRIORITY": "Plus urgents",
+      "NEEDED": "Date demandée proche"
     },
     "any": "Tout afficher",
     "me": "Moi",
@@ -605,7 +638,7 @@
     "ticket": "N° {number}",
     "moved": "Ticket n° {number} : {to}.",
     "closeTitle": "Clore le ticket n° {number} ?",
-    "cancel": "Le laisser ouvert",
+    "cancel": "Ne pas le clore",
     "failures": {
       "conflict": "Le ticket n° {number} a été modifié entre-temps par quelqu’un d’autre et n’a donc pas été déplacé. Le tableau montre maintenant où il en est.",
       "notFound": "Le ticket n° {number} n’a pas été déplacé : il n’existe plus.",
@@ -670,15 +703,15 @@
   },
   "rating": {
     "title": "Évaluation du demandeur",
-    "ask": "Êtes-vous satisfait du traitement de votre demande ?",
+    "ask": "Comment jugez-vous le traitement de votre demande ?",
     "yours": "Votre évaluation",
     "score": "Votre note, de 1 à 5",
     "scores": {
-      "1": "Très insatisfait",
-      "2": "Insatisfait",
-      "3": "Neutre",
-      "4": "Satisfait",
-      "5": "Très satisfait"
+      "1": "Très insatisfaisant",
+      "2": "Insatisfaisant",
+      "3": "Moyen",
+      "4": "Satisfaisant",
+      "5": "Très satisfaisant"
     },
     "comment": "Commentaire (facultatif)",
     "submit": "Envoyer l’évaluation",
@@ -700,13 +733,13 @@
         "none": "Aucun retard."
       },
       "unassigned": {
-        "label": "Nouveaux, non attribués",
+        "label": "Nouveaux, non assignés",
         "text": "Personne ne les a encore pris.",
         "none": "Chaque nouveau ticket a son agent."
       },
       "assignedToMe": {
-        "label": "En cours, à moi",
-        "text": "Ils vous sont attribués.",
+        "label": "Mes tickets en cours",
+        "text": "Ils vous sont assignés.",
         "none": "Vous n’avez rien en cours."
       },
       "waiting": {
@@ -726,22 +759,33 @@
     },
     "setup": {
       "title": "Premiers pas",
-      "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité.",
+      "text": "On peut ouvrir des tickets dès que son compte est rattaché à une entité. Une étape est cochée quand quelqu’un l’a faite.",
       "done": "Fait",
-      "entity": {
-        "title": "Ajouter les entités",
-        "text": "Les établissements et services qui enverront des demandes.",
-        "action": "Ajouter une entité"
-      },
-      "person": {
-        "title": "Rattacher les personnes à leur entité",
-        "text": "Elles apparaissent dans la liste après leur première connexion.",
-        "action": "Voir les utilisateurs"
-      },
       "article": {
         "title": "Publier un article d’aide",
         "text": "Répondez à la question la plus fréquente avant qu’elle ne devienne un ticket. Cette étape peut attendre.",
         "action": "Écrire un article"
+      },
+      "optional": "facultatif",
+      "entities": {
+        "title": "Mettre vos entités à la place des exemples",
+        "text": "Renommez les entités d’exemple ou supprimez-les, puis ajoutez vos établissements et services.",
+        "action": "Gérer les entités"
+      },
+      "people": {
+        "title": "Rattacher les personnes à leur entité",
+        "text": "Elles apparaissent dans la liste après leur première connexion.",
+        "action": "Voir les utilisateurs"
+      },
+      "calendar": {
+        "title": "Compléter le calendrier de travail",
+        "text": "Les échéances en dépendent. Vérifiez les horaires et ajoutez les jours religieux dès leur annonce.",
+        "action": "Ouvrir le calendrier"
+      },
+      "timeLimits": {
+        "title": "Régler les délais de résolution",
+        "text": "Un délai par priorité, en heures de travail. Ceux d’origine conviennent pour commencer.",
+        "action": "Voir les délais"
       }
     },
     "requester": {
@@ -751,7 +795,7 @@
       "waitingText": "Le pôle a besoin d’une précision. Votre réponse relance le traitement.",
       "open": "Vos tickets ouverts",
       "openText": "Le pôle s’en occupe, vous n’avez rien à faire.",
-      "none": "Aucun de vos tickets n’est chez le pôle",
+      "none": "Aucune demande en cours de traitement",
       "noneText": "Quelque chose ne marche pas, ou il vous manque quelque chose ? Ouvrez un ticket.",
       "past": "Voir tous mes tickets",
       "all": "Tout voir"
@@ -760,6 +804,11 @@
       "title": "Articles d’aide",
       "text": "La réponse s’y trouve peut-être déjà.",
       "all": "Centre d’aide"
+    },
+    "needed": {
+      "title": "Nécessaires avant leur échéance",
+      "text": "Sans décision du pôle, ces tickets risquent de ne pas être prêts à temps. Vérifiez leur priorité.",
+      "all": "{count, plural, one {Voir {n} ticket} other {Voir les {n} tickets}}"
     }
   },
   "statistics": {
@@ -777,13 +826,13 @@
       "text": "Quelle que soit leur date d’ouverture. Les tickets rouverts ne comptent pas."
     },
     "inTime": {
-      "label": "Résolus à temps",
+      "label": "Résolus dans les délais",
       "text": "Part des tickets résolus avant leur échéance.",
       "none": "Rien n’a été résolu pendant la période."
     },
     "time": {
       "label": "Délai moyen de résolution",
-      "text": "De l’ouverture à la résolution, attente comprise.",
+      "text": "De l’ouverture à la résolution, nuits, jours chômés et attente compris.",
       "none": "Rien n’a été résolu pendant la période."
     },
     "rating": {
@@ -794,7 +843,7 @@
     "flow": {
       "title": "Ouverts et résolus",
       "daily": "Jour par jour : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle.",
-      "weekly": "Par semaines comptées à rebours depuis aujourd’hui : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La première colonne prend le jour restant.",
+      "weekly": "Une colonne par semaine : ouverts au-dessus de la ligne, résolus en dessous, à la même échelle. La dernière finit avec la période, la première compte un jour de plus.",
       "empty": "Aucun ticket ouvert ni résolu pendant la période.",
       "whole": "Toute la période",
       "created": "Ouverts",
@@ -818,7 +867,7 @@
       "text": "Nouveaux, en cours ou en attente du demandeur."
     },
     "unassigned": {
-      "label": "Non attribués",
+      "label": "Non assignés",
       "text": "Parmi les non résolus, ceux que personne n’a pris."
     },
     "overdue": {
@@ -828,7 +877,17 @@
     "byStatus": "Tickets non résolus par statut",
     "byPriority": "Tickets non résolus par priorité",
     "noneOpen": "Aucun ticket à résoudre.",
-    "report": "Rapport à imprimer"
+    "report": "Rapport à imprimer",
+    "month": "Un mois",
+    "choose": "Afficher",
+    "until": "{month}, jusqu’à aujourd’hui",
+    "before": "{period} : {value}.",
+    "beforeDays": "{count, plural, one {Le jour précédent} other {Les {n} jours précédents}}",
+    "beforeCount": "avant : {n}",
+    "byService": "Par service demandé",
+    "byServiceText": "Tickets ouverts et résolus pendant la période.",
+    "noService": "Sans service",
+    "previous": "Avant"
   },
   "serviceChoice": {
     "service": "Service",
@@ -841,7 +900,7 @@
   },
   "receipt": {
     "link": "Récépissé",
-    "title": "Récépissé de la demande n° {number}",
+    "title": "Récépissé de la demande (ticket n° {number})",
     "unit": "Pôle de digitalisation",
     "back": "Retour au ticket",
     "print": "Imprimer",
@@ -853,7 +912,7 @@
     "printed": "Imprimé le {when}, heure du Maroc"
   },
   "linked": {
-    "title": "Problème étendu",
+    "title": "Même panne, plusieurs tickets",
     "intro": "Plusieurs tickets pour la même panne ? Rattachez-les au ticket principal : ils seront résolus avec lui.",
     "linkedTo": "Rattaché au ticket principal",
     "followsMain": "Ce ticket sera résolu en même temps que le ticket principal.",
@@ -874,7 +933,7 @@
       "HAS_LINKED_TICKETS": "A déjà ses propres tickets rattachés : {numbers}."
     },
     "widerTitle": "Un problème plus large",
-    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Vous serez prévenu ici dès qu’il sera résolu.",
+    "widerText": "D’autres personnes rencontrent le même problème et le pôle de digitalisation s’en occupe. Une notification vous l’annoncera ici dès qu’il sera résolu.",
     "resolvesToo": "{count, plural, =1 {Le résoudre résout aussi 1 ticket rattaché.} other {Le résoudre résout aussi {n} tickets rattachés.}}"
   },
   "report": {
@@ -884,7 +943,11 @@
     "count": "Tickets",
     "share": "Part",
     "byWeek": "Par semaine",
-    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine prend aussi les jours restants."
+    "method": "Tickets ouverts et résolus pendant la période, en heure du Maroc. Les parts se rapportent aux tickets ouverts ; dix entités au plus. La première semaine compte quelques jours de plus.",
+    "current": "Période",
+    "highlights": "Faits marquants",
+    "highlightsHint": "Facultatif : ce que les chiffres ne disent pas. Imprimé en haut du rapport, enregistré nulle part.",
+    "figure": "Indicateur"
   },
   "calendar": {
     "title": "Calendrier de travail",
@@ -1004,5 +1067,35 @@
     "switchOn": "Enregistrer et proposer",
     "saved": "Service enregistré.",
     "created": "Service ajouté."
+  },
+  "needed": {
+    "label": "Pour quand ?",
+    "hint": "Facultatif. Le jour où il vous le faut, par exemple celui de l’examen. Si ce jour est proche, un agent le voit et décide de la priorité.",
+    "on": "Nécessaire le",
+    "invalid": "Choisissez un jour à partir d’aujourd’hui et dans moins d’un an.",
+    "filter": "Nécessaire avant l’échéance",
+    "tooSoon": "Nécessaire {when}, échéance {due}",
+    "decide": "La date demandée n’avance pas l’échéance. Si elle est justifiée, augmentez la priorité.",
+    "correct": "Modifier la date demandée",
+    "correctHint": "Une date plus lointaine repousse l’échéance, une date proche ne l’avance pas. Laissez vide s’il n’y en a pas.",
+    "save": "Enregistrer la date",
+    "saved": "Date enregistrée."
+  },
+  "forCaller": {
+    "open": "Ouvrir pour quelqu’un",
+    "intro": "Pour une personne au téléphone ou au guichet : cherchez-la, puis décrivez son problème.",
+    "name": "Nom du demandeur",
+    "search": "Chercher",
+    "found": "{count, plural, one {{n} personne trouvée} other {{n} personnes trouvées}}",
+    "tooMany": "Les 20 premières personnes. Ajoutez un mot pour préciser.",
+    "nobody": "Personne n’a été trouvé",
+    "nobodyText": "Seuls les demandeurs déjà connectés une fois et rattachés à une entité peuvent avoir un ticket.",
+    "gone": "Cette personne n’est plus disponible",
+    "goneText": "Elle n’est plus demandeur ou n’est plus rattachée à une entité. Cherchez quelqu’un d’autre.",
+    "for": "Ce ticket sera ouvert pour : {name}, {entity}.",
+    "change": "Changer de personne",
+    "openTickets": "Ses tickets en cours",
+    "openTicketsText": "Si l’appel concerne l’un d’eux, ouvrez-le plutôt que d’en créer un autre.",
+    "typedBy": "Ticket saisi par {name}"
   }
 }

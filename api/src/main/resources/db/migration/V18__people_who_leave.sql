@@ -4,9 +4,8 @@ ALTER TABLE app_user
     ADD COLUMN active boolean NOT NULL DEFAULT true,
     ADD CONSTRAINT closed_access_has_no_role CHECK (active OR role IS NULL);
 
--- For the open tickets of an agent, and for those that somebody opened before they changed entity.
+-- For the open tickets of an agent.
 CREATE INDEX ON ticket (assignee_id, updated_at, number);
-CREATE INDEX ON ticket (requester_id, updated_at, number);
 
 -- Only the assignee was told that these are overdue. Forgetting it lets the next check tell the whole unit.
 -- Here, because a role is lost in three ways: by a token with another one, by a token with none, by an administrator.

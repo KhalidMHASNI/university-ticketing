@@ -79,6 +79,54 @@ class TicketSearchTest extends ApiTest {
     }
 
     @Test
+    void eachWordIsFoundOnItsOwnAndSpeltTheWayPeopleType() {
+        var cable = create("Câble réseau coupé");
+        var printer = create("الطابعة معطلة في المستشفى");
+        var wifi = create("Wi-Fi de l’amphi");
+        say(cable, "Bâtiment Ouest", false);
+
+        for (var words : List.of("reseau cable", "cable reseau", "OUEST  réseau", "coup ouest câble")) {
+            assertThat(numbers("q=" + words, requester)).as(words).containsExactly(cable);
+        }
+        assertThat(search("cable amphi")).isEmpty();
+        for (var words : List.of("الطابعه", "معطله الطابعه", "المستشفي")) {
+            assertThat(search(words)).as(words).containsExactly(printer);
+        }
+        for (var words : List.of("wifi", "wi-fi", "WIFI l'amphi", "wi\u2011fi")) {
+            assertThat(search(words)).as(words).containsExactly(wifi);
+        }
+    }
+
+    @Test
+    void findsTheTicketsOfAPersonAndOfAnEntity() {
+        var ticket = create("Écran noir");
+        set("entity", "name_fr = 'Unité Ibn-Sina', name_ar = 'وحدة الدراسة'", "id = '%s'".formatted(entity));
+
+        for (var words : List.of("amina", "écran Amina", "ibnsina ecran", "الدراسه", "unite amina noir")) {
+            assertThat(search(words)).as(words).containsExactly(ticket);
+        }
+        assertThat(search("amina clavier")).isEmpty();
+
+        var strangerId = UUID.randomUUID();
+        var stranger = KEYCLOAK.token(strangerId, "Youssef", "requester");
+        attach(strangerId, stranger);
+        for (var words : List.of("amina", "ibn-sina", "écran amina")) {
+            assertThat(numbers("q=" + words, stranger)).as(words).isEmpty();
+        }
+    }
+
+    @Test
+    void aSecondWordTellsARequesterNothingAboutNotesEither() {
+        var ticket = create("Imprimante");
+        say(ticket, "Matériel volé", true);
+
+        for (var words : List.of("imprimante volé", "volé amina", "matériel volé")) {
+            assertThat(numbers("q=" + words, agent)).as(words).containsExactly(ticket);
+            assertThat(numbers("q=" + words, requester)).as(words).isEmpty();
+        }
+    }
+
+    @Test
     void requesterOnlySearchesTheirEntity() {
         create("Imprimante");
         var strangerId = UUID.randomUUID();
@@ -176,13 +224,13 @@ class TicketSearchTest extends ApiTest {
         var csv = response.expectBody(String.class).returnResult().getResponseBody();
 
         assertThat(csv).startsWith("\uFEFFnumber;status;priority;category;subject;entityFr;entityAr;entityEn;"
-                + "requester;assignee;createdAt;updatedAt;dueAt;resolvedAt;serviceFr;serviceAr;serviceEn;mainNumber\r\n");
+                + "requester;assignee;createdAt;updatedAt;dueAt;resolvedAt;serviceFr;serviceAr;serviceEn;mainNumber;neededOn\r\n");
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"Écran \"\"4K\"\"; noir\nالطابعة\";\"Test\""
                 .formatted(quoted));
         assertThat(csv).contains("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"a,'=1+1\"".formatted(hidden));
         // Morocco is one hour ahead, except during Ramadan
         assertThat(csv).endsWith(("\"%d\";\"NEW\";\"LOW\";\"OTHER\";\"'=1+1\";\"Test\";\"Test\";\"Test\";\"Amina\";;"
-                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";;;;;\r\n").formatted(formula));
+                + "\"2025-12-23 13:00\";\"2025-03-10 12:00\";\"2025-12-24 13:00\";;;;;;\r\n").formatted(formula));
         assertThat(csv.indexOf("\"" + quoted)).isLessThan(csv.indexOf("\"" + formula));
     }
 
@@ -211,13 +259,15 @@ class TicketSearchTest extends ApiTest {
         assertThat(version(ticket)).isEqualTo(1);
 
         say(ticket, "Note", true);
-        say(ticket, "Réponse", false);
         assertThat(version(ticket)).isEqualTo(1);
 
         change(ticket, "status", "\"status\": \"IN_PROGRESS\", \"version\": 1").expectStatus().isOk();
         assertThat(version(ticket)).isEqualTo(2);
         var assign = "\"assigneeId\": \"%s\"".formatted(agentId);
         change(ticket, "assignee", assign + ", \"version\": 2").expectStatus().isOk();
+        assertThat(version(ticket)).isEqualTo(3);
+        // It has an agent and is in progress: this reply changes neither
+        say(ticket, "Réponse", false);
         assertThat(version(ticket)).isEqualTo(3);
         change(ticket, "assignee", assign).expectStatus().isOk();
         assertThat(version(ticket)).isEqualTo(3);

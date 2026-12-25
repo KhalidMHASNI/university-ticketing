@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -24,6 +25,12 @@ public class UserRepository {
                    (SELECT count(*) FROM ticket
                     WHERE assignee_id = u.id AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')) AS open_tickets
             FROM app_user u LEFT JOIN entity e ON e.id = u.entity_id
+            """;
+
+    private static final String SELECT_REQUESTER = """
+            SELECT u.id, u.name, u.entity_id, e.name_fr, e.name_ar, e.name_en
+            FROM app_user u JOIN entity e ON e.id = u.entity_id
+            WHERE u.role = 'REQUESTER'
             """;
 
     private final JdbcClient jdbc;
@@ -94,6 +101,28 @@ public class UserRepository {
                 .list();
     }
 
+    /** The first 20 whose name has all of these words, in any order. */
+    public List<Requester> findRequesters(String words) {
+        var patterns = Stream.of(words.strip().split("\\s+"))
+                .map(word -> "%" + word.replaceAll("[\\\\%_]", "\\\\$0") + "%").toArray(String[]::new);
+        return jdbc.sql(SELECT_REQUESTER + """
+                        AND NOT EXISTS (SELECT FROM unnest(:patterns) AS pattern
+                                        WHERE searchable(u.name) NOT LIKE searchable(pattern))
+                        ORDER BY u.name, u.id LIMIT 20
+                        """)
+                .param("patterns", patterns)
+                .query(UserRepository::toRequester)
+                .list();
+    }
+
+    /** Empty also for an agent and for someone without an entity: neither can have a ticket opened for them. */
+    public Optional<Requester> findRequester(UUID id) {
+        return jdbc.sql(SELECT_REQUESTER + "AND u.id = :id")
+                .param("id", id)
+                .query(UserRepository::toRequester)
+                .optional();
+    }
+
     void setEntity(UUID id, UUID entityId) {
         jdbc.sql("UPDATE app_user SET entity_id = :entityId WHERE id = :id")
                 .param("id", id)
@@ -111,6 +140,11 @@ public class UserRepository {
 
     private static ManagedUser toManagedUser(ResultSet row, int rowNumber) throws SQLException {
         return new ManagedUser(toUser(row, rowNumber), row.getBoolean("active"), row.getInt("open_tickets"));
+    }
+
+    private static Requester toRequester(ResultSet row, int rowNumber) throws SQLException {
+        return new Requester(row.getObject("id", UUID.class), row.getString("name"), new Entity(
+                row.getObject("entity_id", UUID.class), row.getString("name_fr"), row.getString("name_ar"), row.getString("name_en")));
     }
 
     private static User toUser(ResultSet row, int rowNumber) throws SQLException {

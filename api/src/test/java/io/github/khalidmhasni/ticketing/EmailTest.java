@@ -19,7 +19,6 @@ import java.util.stream.Stream;
 
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,16 +40,10 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.email.from=tickets@example.org", "app.email.app-url=https://tickets.example.org/", "app.email.cron=-"})
 class EmailTest extends ApiTest {
 
-    /** Free while no test has a mail server there: that is the outage. */
-    private static final int PORT;
+    private static final MailServer SERVER = new MailServer();
 
     static {
-        try (var probe = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            PORT = probe.getLocalPort();
-            System.setProperty("test.mail.port", String.valueOf(PORT));
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
+        System.setProperty("test.mail.port", String.valueOf(SERVER.socket.getLocalPort()));
     }
 
     private static final String SECRET = "Mot de passe oublié de Mme X";
@@ -65,18 +58,12 @@ class EmailTest extends ApiTest {
     private final String requester = KEYCLOAK.token(requesterId, "Demandeur A",
             claims -> claims.claim("email", requesterId + "@example.org"), "requester");
     private final String agent = agent();
-    private MailServer server;
 
     @BeforeEach
     void forgetOlderEmails() {
         jdbc.sql("DELETE FROM email").update();
-    }
-
-    @AfterEach
-    void stopServer() throws IOException {
-        if (server != null) {
-            server.close();
-        }
+        SERVER.received.clear();
+        SERVER.refusal = null;
     }
 
     @ParameterizedTest
@@ -87,13 +74,11 @@ class EmailTest extends ApiTest {
             """)
     void requesterIsToldInTheirLanguageWithNothingButTheNumberAndTheLink(String language, String attached,
             String question, String resolved) throws Exception {
-        server = new MailServer(null);
         openApp(language);
 
         attach(requesterId);
         var ticket = create();
         post(path(ticket) + "/messages", agent, "{\"body\": \"%s ?\", \"internal\": false}".formatted(SECRET)).expectStatus().isOk();
-        move(ticket, "IN_PROGRESS");
         move(ticket, "WAITING");
         job.run();
         move(ticket, "IN_PROGRESS");
@@ -101,35 +86,36 @@ class EmailTest extends ApiTest {
         job.run();
         job.run();
 
-        assertThat(server.received).hasSize(3);
-        for (var message : server.received) {
+        assertThat(SERVER.received).hasSize(3);
+        for (var message : SERVER.received) {
             assertThat(message.getAllRecipients()).extracting(Object::toString).containsExactly(requesterId + "@example.org");
             assertThat(message.getFrom()).extracting(Object::toString).containsExactly("tickets@example.org");
             assertThat(message.getSubject() + message.getContent()).doesNotContain(SECRET, "Demandeur A");
         }
-        assertThat(server.received.get(0).getSubject()).isEqualTo(attached);
-        assertThat(server.received.get(0).getContent().toString()).contains("https://tickets.example.org/" + language + "/tickets/new");
-        assertThat(server.received.get(1).getSubject()).contains(question, String.valueOf(ticket));
-        assertThat(server.received.get(2).getSubject()).contains(resolved, String.valueOf(ticket));
-        assertThat(server.received.get(2).getContent().toString())
+        assertThat(SERVER.received.get(0).getSubject()).isEqualTo(attached);
+        assertThat(SERVER.received.get(0).getContent().toString()).contains("https://tickets.example.org/" + language + "/tickets/new");
+        assertThat(SERVER.received.get(1).getSubject()).contains(question, String.valueOf(ticket));
+        assertThat(SERVER.received.get(2).getSubject()).contains(resolved, String.valueOf(ticket));
+        assertThat(SERVER.received.get(2).getContent().toString())
                 .contains("https://tickets.example.org/" + language + "/tickets/" + ticket);
     }
 
     @Test
     void duringAnOutageRequestsWorkAndTheEmailIsSentOnceAfterIt() throws Exception {
+        SERVER.refusal = "CONNECT hang up";
         openApp("fr");
         attach(requesterId);
         job.run();
         job.run();
         assertThat(waiting()).isEqualTo(1);
 
-        server = new MailServer(null);
+        SERVER.refusal = null;
         // As two replicas would
         CompletableFuture.allOf(Stream.generate(() -> CompletableFuture.runAsync(job::run)).limit(4)
                 .toArray(CompletableFuture[]::new)).join();
         job.run();
 
-        assertThat(server.received).hasSize(1);
+        assertThat(SERVER.received).hasSize(1);
         assertThat(waiting()).isZero();
     }
 
@@ -137,28 +123,27 @@ class EmailTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"RCPT 450", "DATA 451", ". 452"})
     void refusedForNowIsTriedAgainLater(String refusal) throws Exception {
-        server = new MailServer(refusal);
+        SERVER.refusal = refusal;
         openApp("fr");
         attach(requesterId);
         job.run();
         job.run();
-        assertThat(server.received).isEmpty();
+        assertThat(SERVER.received).isEmpty();
         assertThat(waiting()).isEqualTo(1);
-        server.close();
 
-        server = new MailServer(null);
+        SERVER.refusal = null;
         job.run();
-        assertThat(server.received).isEmpty();
+        assertThat(SERVER.received).isEmpty();
         jdbc.sql("UPDATE email SET not_before = now()").update();
         job.run();
-        assertThat(server.received).hasSize(1);
+        assertThat(SERVER.received).hasSize(1);
     }
 
     /** Refused for good, or gone silent once it had the whole email: it may have been delivered. */
     @ParameterizedTest
     @ValueSource(strings = {"RCPT 550", ". hang up"})
     void neverSentAgainWhenRefusedOrPerhapsDelivered(String refusal) throws Exception {
-        server = new MailServer(refusal);
+        SERVER.refusal = refusal;
         openApp("fr");
         attach(requesterId);
         job.run();
@@ -175,10 +160,9 @@ class EmailTest extends ApiTest {
         post(path(ticket) + "/messages", requester, "{\"body\": \"Au 2e étage\", \"internal\": false}").expectStatus().isOk();
         put("/api/users/%s/active".formatted(requesterId), admin(), "{\"active\": false}").expectStatus().isOk();
 
-        server = new MailServer(null);
         job.run();
 
-        assertThat(server.received).isEmpty();
+        assertThat(SERVER.received).isEmpty();
         assertThat(waiting()).isZero();
     }
 
@@ -238,14 +222,18 @@ class EmailTest extends ApiTest {
     }
 
     /** Just enough SMTP. It refuses at one command with a code or, for "hang up", without an answer. */
-    private static class MailServer implements AutoCloseable {
+    private static class MailServer {
 
         final List<MimeMessage> received = new CopyOnWriteArrayList<>();
-        private final ServerSocket socket = new ServerSocket(PORT, 50, InetAddress.getLoopbackAddress());
-        private final String refusal;
+        final ServerSocket socket;
+        volatile String refusal;
 
-        MailServer(String refusal) throws IOException {
-            this.refusal = refusal;
+        MailServer() {
+            try {
+                socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
             Thread.ofVirtual().start(() -> {
                 while (!socket.isClosed()) {
                     try {
@@ -260,6 +248,9 @@ class EmailTest extends ApiTest {
 
         private void talk(Socket client) {
             try (client; var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))) {
+                if (refuses(client, "CONNECT")) {
+                    return;
+                }
                 answer(client, "220 test");
                 for (String line; (line = in.readLine()) != null;) {
                     var command = line.split("[ :]")[0].toUpperCase();
@@ -299,11 +290,6 @@ class EmailTest extends ApiTest {
 
         private static void answer(Socket client, String text) throws IOException {
             client.getOutputStream().write((text + "\r\n").getBytes(StandardCharsets.US_ASCII));
-        }
-
-        @Override
-        public void close() throws IOException {
-            socket.close();
         }
     }
 }

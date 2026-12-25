@@ -9,6 +9,6 @@ public record Notification(long id, Type type, long ticketNumber, String subject
         boolean read) {
 
     public enum Type {
-        NEW_TICKET, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE
+        NEW_TICKET, OPENED_FOR_YOU, ASSIGNED, REPLY, INTERNAL_NOTE, STATUS, OVERDUE
     }
 }
