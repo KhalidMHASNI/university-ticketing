@@ -35,7 +35,7 @@ Released one feature at a time. "API" means that the pages follow later.
 | On paper | A receipt of a ticket in French and Arabic for the paper file, and an activity report of the unit; the browser prints them or saves them as PDF | Yes |
 | Attachments | PDF, images, text and office files, recognised by their content; internal ones stay hidden from requesters | Yes |
 | Ratings | The person who opened a resolved ticket rates it from 1 to 5; the statistics show the average | Yes |
-| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them through the API for now | Yes |
+| Catalogue of services | Ten things a university asks its digital unit for, each with what to tell the agents; chosen when opening a ticket, and a filter in the list; administrators change them | Yes |
 | Working calendar | Due dates count Moroccan working time: opening hours, national days off, other hours in Ramadan or summer, all kept by administrators with the year at a glance | Yes |
 | Notifications | New tickets, assignments, replies, status changes and overdue tickets, with an unread count | Yes |
 | Search and filters | In subjects, descriptions and messages, in any of the languages; requesters never find a ticket through an internal note | Yes |
