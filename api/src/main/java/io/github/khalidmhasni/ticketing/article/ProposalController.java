@@ -43,14 +43,14 @@ class ProposalController {
         this.users = users;
     }
 
-    /** The subject and the public answers of the unit, the latest first, without what is personal. */
+    /** The subject and the public answers of the unit, the latest first, without what is personal. A question for missing points is no answer. */
     @GetMapping("/tickets/{number}/article-draft")
     Draft draft(@AuthenticationPrincipal Jwt token, @PathVariable long number) {
         var ticket = tickets.get(Caller.of(token, users), number);
         var personal = new PersonalDetails(ticket);
         return new Draft(personal.removedFrom(ticket.ticket().subject()), proposals.exists(number),
                 ticket.messages().reversed().stream()
-                        .filter(message -> message.fromStaff() && !message.internal())
+                        .filter(message -> message.fromStaff() && !message.internal() && message.points().isEmpty())
                         .map(message -> new Answer(message.id(), personal.removedFrom(message.body()), message.createdAt()))
                         .toList());
     }

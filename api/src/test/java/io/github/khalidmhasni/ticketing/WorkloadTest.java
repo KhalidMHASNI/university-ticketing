@@ -103,6 +103,21 @@ class WorkloadTest extends ApiTest {
         assertThat(assignee(number)).isEqualTo("Agent K");
     }
 
+    @Test
+    void whatIsResolvedWithItsMainTicketIsNoWorkOfNobody() {
+        var main = ticket(karimId, "IN_PROGRESS");
+        var before = load(null) == null ? 0 : load(null).get("open").asInt();
+        var linked = ticket(null, "NEW");
+        post("/api/tickets/" + main + "/linked", karim, "{\"numbers\": [" + linked + "]}").expectStatus().isOk();
+        assertThat(load(null) == null ? 0 : load(null).get("open").asInt()).isEqualTo(before);
+
+        // Reopened alone, it is work again
+        put("/api/tickets/" + main + "/status", karim, "{\"status\": \"RESOLVED\"}").expectStatus().isOk();
+        put("/api/tickets/" + linked + "/status", karim, "{\"status\": \"IN_PROGRESS\"}").expectStatus().isOk();
+        jdbc.sql("UPDATE ticket SET assignee_id = NULL WHERE number = ?").param(linked).update();
+        assertThat(load(null).get("open").asInt()).isEqualTo(before + 1);
+    }
+
     private long ticket(UUID assignee, String... statuses) {
         var number = json(post("/api/tickets", requester, """
                 {"category": "HARDWARE", "priority": "LOW", "subject": "a", "description": "b"}""")).get("number").asLong();

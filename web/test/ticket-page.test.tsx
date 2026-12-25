@@ -201,7 +201,8 @@ test("a question is read in the language of the page", async () => {
   const at = "2026-08-22T10:00:00Z";
   const html = await renderPage({ ...agent, id: "r", role: "REQUESTER" }, "WAITING", [], { messages: [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "", points: [point], internal: false, createdAt: at }] });
   expect(html).toContain(messages.ask.asked);
-  expect(html).toContain("The room");
+  // Also in the notice above everything else
+  for (const part of html.split(messages.ticket.answer)) expect(part).toContain("The room");
   expect(html).not.toContain("La salle");
 });
 
@@ -219,7 +220,7 @@ test("whoever meets a closed ticket learns what they can do", async () => {
 });
 
 test("a ticket that waits for its requester begins with the question", async () => {
-  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, internal, createdAt: "2026-08-22T10:00:00Z" });
+  const say = (id: number, body: string, internal = false, fromStaff = true) => ({ id, author: { id: "a", name: "Imane" }, fromStaff, body, points: [], internal, createdAt: "2026-08-22T10:00:00Z" });
   const change = { messages: [say(1, "First"), say(2, "Which room?"), say(3, "Mine", false, false)] };
   const requester: User = { ...agent, id: "r", role: "REQUESTER" };
   const [beforeAnswer] = (await renderPage(requester, "WAITING", [], change)).split(messages.ticket.answer);
@@ -318,7 +319,7 @@ test("a linked ticket shows its main ticket and takes no others", async () => {
 });
 
 test("an answer can become a help article once the ticket is resolved, and only the unit is asked", async () => {
-  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "Restart it", internal: false, createdAt: "2026-08-22T10:00:00Z" }];
+  const messages: TicketDetail["messages"] = [{ id: 1, author: { id: "a", name: "Imane" }, fromStaff: true, body: "Restart it", points: [], internal: false, createdAt: "2026-08-22T10:00:00Z" }];
   const link = 'href="/en/tickets/7/article"';
   expect(await renderPage(agent, "RESOLVED", [], { messages })).toContain(link);
   expect(await renderPage(agent, "IN_PROGRESS", [], { messages })).not.toContain(link);

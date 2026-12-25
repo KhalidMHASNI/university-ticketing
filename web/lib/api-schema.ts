@@ -981,7 +981,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Unresolved tickets of nobody, of each agent, and of whoever else still has any. Admin only. */
+        /** Unresolved tickets of nobody, of each agent, and of whoever else still has any. One that nobody has and that is linked to an unresolved main ticket is left out here and in the list below. Admin only. */
         get: operations["listWorkload"];
         put?: never;
         post?: never;

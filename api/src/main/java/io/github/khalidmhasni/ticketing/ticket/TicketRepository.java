@@ -410,6 +410,13 @@ class TicketRepository {
                 .update();
     }
 
+    /** Not resolved. One that nobody has and that will be resolved with its main ticket is no work of its own. */
+    private static final String TO_DEAL_WITH = """
+            (t.status IN ('NEW', 'IN_PROGRESS', 'WAITING') AND (t.assignee_id IS NOT NULL OR NOT EXISTS (
+                SELECT FROM ticket main
+                WHERE main.number = t.main_number AND main.status IN ('NEW', 'IN_PROGRESS', 'WAITING'))))
+            """;
+
     /** Every agent, whoever else still has tickets to deal with, and nobody, who comes first. */
     List<Load> findWorkload() {
         return jdbc.sql("""
@@ -417,12 +424,12 @@ class TicketRepository {
                                count(*) FILTER (WHERE t.status IN ('NEW', 'IN_PROGRESS')) AS open,
                                count(*) FILTER (WHERE t.status = 'WAITING') AS waiting,
                                count(*) FILTER (WHERE %s) AS late
-                        FROM (SELECT * FROM ticket WHERE status IN ('NEW', 'IN_PROGRESS', 'WAITING')) t
+                        FROM (SELECT * FROM ticket t WHERE %s) t
                         FULL JOIN (SELECT id, name, role FROM app_user) u ON u.id = t.assignee_id
                         WHERE t.number IS NOT NULL OR u.role IN ('AGENT', 'ADMIN')
                         GROUP BY u.id, u.name, u.role
                         ORDER BY u.id IS NOT NULL, u.name, u.id
-                        """.formatted(TicketFilter.OVERDUE))
+                        """.formatted(TicketFilter.OVERDUE, TO_DEAL_WITH))
                 .query((row, rowNumber) -> new Load(toPerson(row, "person"), row.getBoolean("agent"),
                         row.getInt("open"), row.getInt("waiting"), row.getInt("late")))
                 .list();
@@ -430,8 +437,8 @@ class TicketRepository {
 
     /** The assignee may be null: those of nobody. */
     List<Ticket> findUnresolved(UUID assigneeId, int limit) {
-        return jdbc.sql(SELECT_TICKET + """
-                        WHERE t.status IN ('NEW', 'IN_PROGRESS', 'WAITING') AND t.assignee_id IS NOT DISTINCT FROM :assigneeId::uuid
+        return jdbc.sql(SELECT_TICKET + " WHERE " + TO_DEAL_WITH + """
+                        AND t.assignee_id IS NOT DISTINCT FROM :assigneeId::uuid
                         ORDER BY t.due_at NULLS LAST, t.number LIMIT :limit
                         """)
                 .param("assigneeId", assigneeId)

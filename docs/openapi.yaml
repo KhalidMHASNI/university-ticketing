@@ -770,7 +770,8 @@ paths:
     get:
       operationId: listWorkload
       summary: >-
-        Unresolved tickets of nobody, of each agent, and of whoever else still has any. Admin only.
+        Unresolved tickets of nobody, of each agent, and of whoever else still has any. One that nobody has and that is
+        linked to an unresolved main ticket is left out here and in the list below. Admin only.
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Load" } } } } }
         "403": { $ref: "#/components/responses/Problem" }

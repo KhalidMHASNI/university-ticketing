@@ -1168,7 +1168,7 @@
   },
   "workload": {
     "title": "Charge des agents",
-    "intro": "Les tickets que chacun doit encore traiter. Avant un congé ou un départ, ouvrez une ligne pour confier ses tickets à un collègue.",
+    "intro": "Les tickets que chacun doit encore traiter. Avant un congé ou un départ, ouvrez une ligne pour confier ses tickets à un collègue. Un ticket sans agent rattaché à un ticket principal encore ouvert n’est pas compté : il sera résolu avec lui.",
     "person": "Agent",
     "open": "À traiter",
     "waiting": "En attente du demandeur",

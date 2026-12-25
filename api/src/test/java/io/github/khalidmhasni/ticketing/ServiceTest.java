@@ -139,6 +139,7 @@ class ServiceTest extends ApiTest {
         expectProblem(ask(path, requester, "WAITING", "La date"), FORBIDDEN);
         expectProblem(ask(path, requester, "", "La date"), BAD_REQUEST);
         assertThat(json(get(path, agent)).get("messages")).hasSize(1);
+        assertThat(json(get(path + "/article-draft", agent)).get("answers")).isEmpty();
     }
 
     private ResponseSpec ask(String path, String token, String status, String point) {

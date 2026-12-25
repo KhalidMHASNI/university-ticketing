@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
 import { ActionForm, FormDetails, OneFormAtATime, SelectField, SubmitButton, TextField } from "@/components/form";
-import { MessageList } from "@/components/message-list";
+import { AskedPoints, MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
 import { JourneyLine } from "@/components/ticket/journey-line";
@@ -76,7 +76,8 @@ export default async function TicketPage(props: Props) {
   const assignable = agents?.ok ? agents.data : [];
   const isListed = assignable.some(({ id }) => id === assignee?.id);
   const followers = ticket.linkedTickets.filter(({ status }) => status !== "RESOLVED" && status !== "CLOSED").length;
-  const question = ticket.messages.findLast(({ fromStaff, internal }) => fromStaff && !internal);
+  const answers = ticket.messages.filter(({ fromStaff, internal }) => fromStaff && !internal);
+  const question = answers.at(-1);
   const version = <input type="hidden" name="version" value={ticket.version} />;
 
   const isOpen = !isClosed && ticket.status !== "RESOLVED";
@@ -109,7 +110,7 @@ export default async function TicketPage(props: Props) {
               {t("receipt.link")}
               <LinkPending />
             </ButtonLink>
-            {!isRequester && question && (isClosed || ticket.status === "RESOLVED") && (
+            {!isRequester && answers.some(({ points }) => points.length === 0) && (isClosed || ticket.status === "RESOLVED") && (
               <ButtonLink href={`/tickets/${ticket.number}/article`} variant="quiet" icon="book">
                 {t("proposal.link")}
                 <LinkPending />
@@ -151,9 +152,12 @@ export default async function TicketPage(props: Props) {
       {/* Before everything else: on a phone the conversation is far down */}
       {me.data.id === ticket.requester.id && ticket.status === "WAITING" && question && (
         <Notice tone="warning" className="mb-6" title={t("ticket.question", { name: isolate(question.author.name) })}>
-          <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
-            {question.body}
-          </p>
+          {question.points.length > 0 && <AskedPoints points={question.points} />}
+          {question.body && (
+            <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+              {question.body}
+            </p>
+          )}
           <a href="#reply" className="button mt-3">
             <Icon name="reply" />
             {t("ticket.answer")}

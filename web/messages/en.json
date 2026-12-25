@@ -1168,7 +1168,7 @@
   },
   "workload": {
     "title": "Workload",
-    "intro": "The tickets each person still has to deal with. Before leave or a departure, open a line to hand its tickets over to a colleague.",
+    "intro": "The tickets each person still has to deal with. Before leave or a departure, open a line to hand its tickets over to a colleague. A ticket that nobody has and that is linked to a main ticket still open is not counted: it is resolved with that one.",
     "person": "Agent",
     "open": "To deal with",
     "waiting": "Waiting for the requester",
