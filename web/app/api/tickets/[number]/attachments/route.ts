@@ -16,9 +16,12 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
   if (!isSameOrigin(request.headers)) return new Response(null, { status: 403 });
   const status = await forward(request, number);
   if (!request.headers.get("accept")?.includes("text/html")) return new Response(null, { status });
+  // The rest of the query is the list that the ticket was opened from
+  const query = new URL(request.url).searchParams;
+  query.delete("missing");
+  query.set("file", status === 204 ? "added" : fileProblem(status));
   // proxy.ts adds the language
-  const location = `/tickets/${number}?file=${status === 204 ? "added" : fileProblem(status)}`;
-  return new Response(null, { status: 303, headers: { Location: location } });
+  return new Response(null, { status: 303, headers: { Location: `/tickets/${number}?${query}` } });
 }
 
 /** The session cookie comes with a form of another site of the same domain too. */

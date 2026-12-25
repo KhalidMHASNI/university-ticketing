@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { GET } from "@/app/[locale]/(app)/tickets/export/route";
 import { servicesWith } from "@/app/[locale]/(app)/tickets/toolbar";
 import type { Ticket } from "@/lib/api";
-import { exportApiPath, extraFilters, forRequester, parseTicketQuery, type TicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
+import { exportApiPath, extraFilters, forRequester, openedFrom, parseTicketQuery, ticketHref, type TicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
 
 const id = "10000000-0000-4000-8000-000000000001";
 const { readTokens } = vi.hoisted(() => ({ readTokens: vi.fn() }));
@@ -66,6 +66,19 @@ test("the filter by a service that is no longer offered has its name from a tick
   expect(ids("old")).toEqual(["new", "old"]);
   expect(ids("new")).toEqual(["new"]);
   expect(ids()).toEqual(["new"]);
+});
+
+test("a ticket remembers its list and what comes after it", () => {
+  const list = parseTicketQuery({ q: "wifi & réseau", assignee: "none", page: "3" })!;
+  const read = (href: string) => openedFrom(Object.fromEntries(new URL(href, "http://x").searchParams));
+  expect(read(ticketHref(7, list, [9, 4]))).toEqual({ list, rest: [9, 4] });
+  expect(ticketHref(7, { page: 1 }, [])).toBe("/tickets/7");
+  expect(openedFrom({})).toEqual({ list: { page: 1 }, rest: [] });
+  // Whatever somebody put in a link: the ticket is still shown, and nothing leads out of the app
+  for (const nonsense of [{ list: "status=x" }, { list: ["a"] }, { then: "9-x" }, { then: "../1" }, { then: Array(20).fill("1").join("-") }]) {
+    expect(openedFrom(nonsense)).toEqual({ list: { page: 1 }, rest: [] });
+  }
+  expect(ticketsHref(openedFrom({ list: "//evil.example?next=//evil.example" }).list)).toBe("/tickets");
 });
 
 // ---- The export ----

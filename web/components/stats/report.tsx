@@ -2,11 +2,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { Figures } from "@/components/figures";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
-import { formatDuration, formatPercent, formatRating, type Period, shares, type Stats } from "@/lib/stats";
+import { inLanguage } from "@/lib/languages";
+import { currentMonth, formatDuration, formatMonth, formatPercent, formatRating, type Period, shares, type Stats } from "@/lib/stats";
 import { BarList } from "./bar-list";
 import { FlowChart } from "./flow-chart";
 
@@ -25,32 +27,66 @@ export function StatsReport({ stats, period }: { stats: Stats; period: Period })
   const locale = useLocale();
   const number = (value: number) => formatNumber(value, locale);
   /** Nothing to measure is not zero */
-  const measured = (name: "inTime" | "time" | "rating", value: number | null, format: (value: number, locale: Locale) => string) => ({
+  const before = period.month ? formatMonth(stats.previous.from, locale) : t("beforeDays", { count: period.days!, n: number(period.days!) });
+  const measured = (
+    name: "created" | "resolved" | "inTime" | "time" | "rating",
+    value: number | null,
+    previous: number | null,
+    format: (value: number, locale: Locale) => string = formatNumber,
+  ) => ({
     label: t(`${name}.label`),
     value: value === null ? "–" : format(value, locale),
-    text: t(`${name}.${value === null ? "none" : "text"}`),
+    text: `${t("before", { period: before, value: previous === null ? "–" : format(previous, locale) })} ${
+      value === null ? t(`${name as "time"}.none`) : t(`${name}.text`)
+    }`,
   });
+  const month = period.month && formatMonth(period.month, locale);
   const noneOpen = <p className="text-muted">{t("noneOpen")}</p>;
   const noneCreated = <p className="text-muted">{t("noneCreated")}</p>;
   return (
     <>
       <section aria-labelledby="period">
         <h2 id="period" className="mb-3 text-xl">
-          {t("last", { count: period, n: number(period) })}
+          {month ? (period.month === currentMonth() ? t("until", { month }) : month) : t("last", { count: period.days!, n: number(period.days!) })}
         </h2>
         <div className="grid gap-6">
           <Figures
             label={t("figures")}
             items={[
-              { label: t("created.label"), value: number(stats.created), text: t("created.text") },
-              { label: t("resolved.label"), value: number(stats.resolved), text: t("resolved.text") },
-              measured("inTime", stats.resolvedInTimePercent, formatPercent),
-              measured("time", stats.averageResolutionHours, formatDuration),
-              measured("rating", stats.averageRating, formatRating),
+              measured("created", stats.created, stats.previous.created),
+              measured("resolved", stats.resolved, stats.previous.resolved),
+              measured("inTime", stats.resolvedInTimePercent, stats.previous.resolvedInTimePercent, formatPercent),
+              measured("time", stats.averageResolutionHours, stats.previous.averageResolutionHours, formatDuration),
+              measured("rating", stats.averageRating, stats.previous.averageRating, formatRating),
             ]}
           />
-          <Panel level={3} title={t("flow.title")} description={t(period > 90 ? "flow.weekly" : "flow.daily")}>
+          <Panel level={3} title={t("flow.title")} description={t(stats.perDay.length > 90 ? "flow.weekly" : "flow.daily")}>
             <FlowChart days={stats.perDay} />
+          </Panel>
+          <Panel level={3} title={t("byService")} description={t("byServiceText")} flush={stats.byService.length > 0}>
+            {stats.byService.length === 0 ? (
+              noneCreated
+            ) : (
+              <Table
+                columns={[
+                  { label: t("byService") },
+                  { label: t("created.label"), className: "w-28" },
+                  { label: before, className: "w-44" },
+                  { label: t("resolved.label"), className: "w-28" },
+                  { label: t("inTime.label"), className: "w-40" },
+                ]}
+              >
+                {stats.byService.map(({ service, created, previousCreated, resolved, resolvedInTimePercent }) => (
+                  <Row key={service?.id ?? ""}>
+                    <Cell wide>{service ? inLanguage(service, "name", locale) : t("noService")}</Cell>
+                    <Cell label={t("created.label")}>{number(created)}</Cell>
+                    <Cell label={before}>{number(previousCreated)}</Cell>
+                    <Cell label={t("resolved.label")}>{number(resolved)}</Cell>
+                    <Cell label={t("inTime.label")}>{resolvedInTimePercent === null ? "–" : formatPercent(resolvedInTimePercent, locale)}</Cell>
+                  </Row>
+                ))}
+              </Table>
+            )}
           </Panel>
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Panel level={3} title={t("byCategory")} description={t("byCategoryText")}>
@@ -69,9 +105,10 @@ export function StatsReport({ stats, period }: { stats: Stats; period: Period })
                 noneCreated
               ) : (
                 <BarList
-                  items={shares(stats.byEntity, stats.created).map(({ entity, count, share }) => ({
+                  items={shares(stats.byEntity, stats.created).map(({ entity, count, previous, share }) => ({
                     key: entity.id,
                     count,
+                    previous,
                     share,
                     label: (
                       <Link href={`/tickets?entityId=${entity.id}&sort=CREATED`} className="hover:text-accent hover:underline">

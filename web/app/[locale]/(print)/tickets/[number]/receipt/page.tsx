@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { getTicket } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { isTicketNumber } from "@/lib/form";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDay } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { receiptOf } from "@/lib/receipt";
 import "../../../sheet.css";
@@ -51,6 +51,7 @@ export default async function ReceiptPage({ params }: Props) {
         [t("receipt.opened"), formatDate(ticket.createdAt, locale)],
         [t("ticketList.due"), formatDate(ticket.dueAt, locale)],
       ];
+      if (ticket.neededOn) rows.push([t("needed.on"), formatDay(ticket.neededOn, locale)]);
       if (ticket.resolvedAt) rows.push([t("receipt.resolved"), formatDate(ticket.resolvedAt, locale)]);
       return { t, language: { lang: locale, dir: locale === "ar" ? "rtl" : "ltr" }, rows, printed: formatDate(printed, locale) };
     }),

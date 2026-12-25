@@ -25,7 +25,7 @@ function ticket(number: number, status: Status, dueAt = "2026-12-24T10:00:00Z"):
   const at = "2026-12-01T10:00:00Z";
   return {
     number, status, dueAt, entity, service: null, version: 0, category: "OTHER", priority: "LOW", subject: `Ticket ${number}`,
-    requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
+    requester: { id: "r", name: "Salma" }, assignee: null, createdAt: at, updatedAt: at, neededOn: null, neededBeforeDue: false, overdue: false, resolvedAt: null, widerProblem: false, journey: [],
   };
 }
 
@@ -33,6 +33,7 @@ function stats(open: number): Stats {
   return {
     open, unassigned: 0, waiting: 0, overdue: 0, created: 0, resolved: 0, averageResolutionHours: null, resolvedInTimePercent: null,
     averageRating: null, byStatus: statusValues.map((key) => ({ key, count: key === "NEW" ? open : 0 })), byPriority: [], byCategory: [],
+    previous: { from: "2026-11-23", to: "2026-12-22", created: 0, resolved: 0, averageResolutionHours: null, resolvedInTimePercent: null, averageRating: null }, byService: [],
     byEntity: [], perDay: [{ date: "2026-12-23", created: 0, resolved: 0 }],
   };
 }
@@ -76,7 +77,7 @@ test("the lists are asked for without waiting for the person", async () => {
   const { promise, resolve } = Promise.withResolvers<void>();
   page.answer = promise;
   const pending = render(user("AGENT"));
-  await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(5));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(6));
   resolve();
   await pending;
 });
@@ -93,6 +94,21 @@ test("the next due tickets come first, whatever their status", async () => {
   expect(html.indexOf("Ticket 2")).toBeLessThan(html.indexOf("Ticket 1"));
 });
 
+test("what is needed before it is due has a place of its own, only when there is some", async () => {
+  const needed = "/api/tickets?neededBeforeDue=true&sort=NEEDED";
+  answer({ "/api/tickets": tickets(), "/api/stats": stats(2) });
+  expect((await render(user("AGENT"))).html).not.toContain(messages.dashboard.needed.title);
+
+  answer({ "/api/tickets": tickets(), [needed]: { ...tickets(...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...ticket(n, "NEW"), neededOn: "2026-12-24", neededBeforeDue: true }))), totalItems: 23 }, "/api/stats": stats(2) });
+  const { html, calls } = await render(user("AGENT"));
+  expect(calls).toContain(needed);
+  expect(html).toContain(messages.dashboard.needed.title);
+  expect(html).toContain("Ticket 6");
+  expect(html).not.toContain("Ticket 7");
+  expect(html).toContain("See all 23 tickets");
+  expect(html).toContain('href="/en/tickets?neededBeforeDue=true&amp;sort=NEEDED"');
+});
+
 test("a part that fails leaves the others", async () => {
   answer({ "/api/stats": { ...stats(1), waiting: 1 } });
   const { html } = await render(user("AGENT"));
@@ -103,18 +119,28 @@ test("a part that fails leaves the others", async () => {
 });
 
 test("a new admin is told what to do first, and later only who is waiting", async () => {
-  const fresh = { "/api/tickets": tickets(), "/api/entities": [], "/api/users": [user("ADMIN")] };
-  answer({ ...fresh, "/api/stats": stats(0) });
+  const none = { entities: false, people: false, calendar: false, timeLimits: false, article: false, unattached: 0 };
+  const words = messages.dashboard;
+  const ticks = (html: string) => html.split(`>${words.setup.done}<`).length - 1;
+  answer({ "/api/tickets": tickets(), "/api/setup": none, "/api/stats": stats(0) });
   let { html } = await render(user("ADMIN"));
-  expect(html).toContain(messages.dashboard.setup.title);
-  expect(html).not.toContain(messages.dashboard.attention.overdue.label);
+  expect(html).toContain(words.setup.title);
+  expect(ticks(html)).toBe(0);
+  expect(html).not.toContain(words.attention.overdue.label);
 
-  const users = [user("REQUESTER", entity), user("REQUESTER"), user("REQUESTER")];
-  answer({ ...fresh, "/api/entities": [entity], "/api/users": users, "/api/stats": stats(1) });
+  // Tickets can come in, but the due dates still follow the calendar of the example
+  const people = { ...none, entities: true, people: true, unattached: 2 };
+  answer({ "/api/tickets": tickets(), "/api/setup": people, "/api/stats": stats(1) });
   ({ html } = await render(user("ADMIN")));
-  expect(html).not.toContain(messages.dashboard.setup.title);
+  expect(html).toContain(words.setup.calendar.title);
+  expect(ticks(html)).toBe(2);
+  expect(html).toContain(words.attention.overdue.label);
+
+  answer({ "/api/tickets": tickets(), "/api/setup": { ...people, calendar: true }, "/api/stats": stats(1) });
+  ({ html } = await render(user("ADMIN")));
+  expect(html).not.toContain(words.setup.title);
   expect(html).toContain("2 people are waiting");
-  expect(html).toContain(messages.dashboard.attention.overdue.label);
+  expect(html).toContain(words.attention.overdue.label);
 });
 
 test("a requester sees their own tickets, those that wait for them first, and no figures of the unit", async () => {

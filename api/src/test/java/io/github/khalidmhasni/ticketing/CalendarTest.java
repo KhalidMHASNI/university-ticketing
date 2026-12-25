@@ -130,6 +130,49 @@ class CalendarTest extends ApiTest {
         assertThat(localDueDate(number)).as(description).isEqualTo(due);
     }
 
+    /** Opened on Wednesday 10 June 2026 at 9:00 with 8 hours, so without a day it is due on Thursday at 9:00. */
+    @ParameterizedTest
+    @CsvSource({
+            "the evening before,            2026-06-16, , 2026-06-15 16:30, false",
+            "before the weekend,            2026-06-15, , 2026-06-12 16:30, false",
+            "on a day without work,         2026-06-21, , 2026-06-19 16:30, false",
+            "after a day off and Ramadan hours, 2026-06-25, , 2026-06-23 15:00, false",
+            "in another year,               2027-05-02, , 2027-04-30 16:30, false",
+            "too soon,                      2026-06-11, , 2026-06-11 09:00, true",
+            "the same day,                  2026-06-10, , 2026-06-11 09:00, true",
+            "a wait that ends before it,    2026-06-16, '{[2026-06-10 10:00,2026-06-12 10:00)}', 2026-06-15 16:30, false",
+            "a wait that goes beyond it,    2026-06-12, '{[2026-06-10 10:00,2026-06-12 10:00)}', 2026-06-15 09:00, true",
+    })
+    void neededDayPostponesTheDueDateAndNeverBringsItForward(String description, String day, String waits, String due,
+            boolean tooSoon) {
+        change("periods", "periods", "[" + PERIOD.formatted("2026-06-22", "2026-06-26", week("09:00", "15:00")) + "]");
+        addDayOff("2026-06-24");
+        var number = create();
+        transaction.executeWithoutResult(status -> {
+            jdbc.sql("SET LOCAL TIME ZONE 'Africa/Casablanca'").update();
+            count(number, "'2026-06-10 09:00'", 8);
+            jdbc.sql("UPDATE ticket SET needed_on = :day::date, waits = coalesce(:waits, '{}')::tstzmultirange WHERE number = :number")
+                    .param("day", day).param("waits", waits).param("number", number).update();
+            calculate(number);
+        });
+
+        assertThat(localDueDate(number)).as(description).isEqualTo(due);
+        assertThat(ticket(number).get("neededBeforeDue").asBoolean()).as(description).isEqualTo(tooSoon);
+    }
+
+    @Test
+    void newDayOffMovesTheEveningBeforeTheNeededDay() {
+        var number = create();
+        count(number, "'2026-06-10 09:00 Africa/Casablanca'", 8);
+        jdbc.sql("UPDATE ticket SET needed_on = '2026-06-19' WHERE number = ?").param(number).update();
+        calculate(number);
+        assertThat(localDueDate(number)).isEqualTo("2026-06-18 16:30");
+
+        addDayOff("2026-06-18");
+
+        assertThat(localDueDate(number)).isEqualTo("2026-06-17 16:30");
+    }
+
     /** The night of 21 March 2026, Morocco went from UTC to UTC+1. */
     @Test
     void openingFollowsTheClocksOfMorocco() {

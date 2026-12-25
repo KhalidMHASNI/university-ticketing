@@ -54,7 +54,7 @@ test("the audit log knows its routes, whatever the id, and admits what it does n
   expect(describeAudit({ method: "POST", path: "/api/entities" })).toEqual({ sentence: "entityAdded", id: undefined });
   for (const [method, path] of [
     ["POST", `/api/entities/${id}`],
-    ["DELETE", `/api/entities/${id}`],
+    ["DELETE", "/api/entities"],
     ["PUT", "/api/entities/{id}/x"],
     ["PUT", "/api/later"],
   ]) {

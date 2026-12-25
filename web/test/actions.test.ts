@@ -34,6 +34,16 @@ test("a reply goes to the requester, a note does not", async () => {
   ]);
 });
 
+test("a reply takes along the move that its button stands for, with the version that was on the page", async () => {
+  await sendReply(7, emptyForm, form({ body: "x", status: "RESOLVED", version: "3" }));
+  await sendReply(7, emptyForm, form({ body: "x", status: "", version: "3" }));
+  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: false, status: "RESOLVED", version: 3 }, { body: "x", internal: false }]);
+  api.mockClear();
+  expect(await sendReply(7, emptyForm, form({ body: "x", status: "CLOSED" }))).toMatchObject({ failure: "invalid" });
+  await addNote(7, emptyForm, form({ body: "x", status: "RESOLVED" }));
+  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: true }]);
+});
+
 test("a success refreshes the page, a conflict too but keeps the text", async () => {
   expect(await sendReply(7, emptyForm, form({ body: "x" }))).toMatchObject({ attempt: 1, done: true, values: {} });
   expect(refresh).toHaveBeenCalledTimes(1);
@@ -57,7 +67,7 @@ test("a new ticket opens its page in the same language", async () => {
   await expect(createTicket(emptyForm, form(fields))).rejects.toMatchObject({
     digest: expect.stringContaining(";/ar/tickets/7;"),
   });
-  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null, serviceId: null }]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null, serviceId: null, neededOn: null }]]);
 });
 
 test("every attempt at a new ticket carries the same id, until its text was changed after it got through", async () => {
@@ -73,11 +83,20 @@ test("every attempt at a new ticket carries the same id, until its text was chan
   expect(changed.values.requestId).not.toBe(id);
 });
 
+test("a ticket for a caller goes to that person, and only to a real id", async () => {
+  api.mockResolvedValue({ ok: false, failure: "forbidden" });
+  const fields = { category: "OTHER", priority: "LOW", subject: "s", description: "d" };
+  await openTicket(emptyForm, form({ ...fields, requesterId: id }));
+  expect(sent()).toEqual([["POST", `/api/requesters/${id}/tickets`, { ...fields, requestId: null, serviceId: null, neededOn: null }]]);
+  for (const requesterId of ["", "../users"]) expect(await openTicket(emptyForm, form({ ...fields, requesterId }))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
 test("a service that was withdrawn in the meantime is said at its field, and nothing typed is lost", async () => {
   const fields = { serviceId: id, category: "OTHER", priority: "LOW", subject: "s", description: "d" };
   api.mockResolvedValue({ ok: false, failure: "invalid" });
   expect(await openTicket(emptyForm, form(fields))).toMatchObject({ errors: { serviceId: { text: "goneText" } }, values: fields });
-  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null }]]);
+  expect(sent()).toEqual([["POST", "/api/tickets", { ...fields, requestId: null, neededOn: null }]]);
   expect((await openTicket(emptyForm, form({ ...fields, serviceId: "" }))).errors).toEqual({});
 });
 

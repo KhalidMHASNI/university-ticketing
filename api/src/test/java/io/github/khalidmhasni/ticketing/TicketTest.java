@@ -204,7 +204,7 @@ class TicketTest extends ApiTest {
         var ticket = json(reply(number, agent, "Une précision"));
 
         assertThat(ticket.get("status").asString()).isEqualTo("WAITING");
-        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW");
+        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW", "Karim ASSIGNEE null Karim");
     }
 
     @Test
@@ -408,6 +408,81 @@ class TicketTest extends ApiTest {
 
     private long create() {
         return create(requester);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "NEW,         ,         IN_PROGRESS",
+            "IN_PROGRESS, ,         IN_PROGRESS",
+            "WAITING,     ,         WAITING",
+            "RESOLVED,    ,         RESOLVED",
+            "NEW,         WAITING,  WAITING",
+            "NEW,         RESOLVED, RESOLVED",
+            "IN_PROGRESS, WAITING,  WAITING",
+            "IN_PROGRESS, RESOLVED, RESOLVED",
+            "WAITING,     WAITING,  WAITING",
+            "WAITING,     RESOLVED, RESOLVED",
+    })
+    void replyTakesTheTicketAndMovesItInOneStep(String from, String asked, String to) {
+        var number = create(requester);
+        forceStatus(number, from);
+
+        var ticket = json(replyAnd(number, agent, asked, null));
+
+        assertThat(ticket.get("status").asString()).isEqualTo(to);
+        assertThat(ticket.get("messages")).hasSize(1);
+        assertThat(ticket.get("assignee").get("id").asString()).isEqualTo(agentId.toString());
+        var moved = "Karim STATUS %s %s".formatted(from, to);
+        assertThat(history(ticket)).containsExactlyElementsOf(from.equals(to)
+                ? List.of("Amina CREATED null NEW", "Karim ASSIGNEE null Karim")
+                : List.of("Amina CREATED null NEW", "Karim ASSIGNEE null Karim", moved));
+    }
+
+    @Test
+    void replyLeavesTheTicketOfAColleagueWithThem() {
+        var number = create(requester);
+        var colleague = UUID.randomUUID();
+        get("/api/me", KEYCLOAK.token(colleague, "Salma", "agent")).expectStatus().isOk();
+        assign(number, agent, colleague).expectStatus().isOk();
+
+        var ticket = json(reply(number, agent, "Elle arrive"));
+        assertThat(ticket.get("status").asString()).isEqualTo("NEW");
+        assertThat(ticket.get("assignee").get("id").asString()).isEqualTo(colleague.toString());
+
+        assertThat(json(replyAnd(number, agent, "RESOLVED", null)).get("assignee").get("id").asString())
+                .isEqualTo(colleague.toString());
+        // A note is not an answer
+        var other = create(requester);
+        note(other, agent, "À voir").expectStatus().isOk()
+                .expectBody().jsonPath("$.status").isEqualTo("NEW").jsonPath("$.assignee").isEqualTo(null);
+    }
+
+    @Test
+    void replyThatCannotMoveTheTicketIsNotSentAtAll() {
+        var number = create(requester);
+        var version = json(get(path(number), agent)).get("version").asInt();
+        assign(number, agent, agentId).expectStatus().isOk();
+
+        expectProblem(replyAnd(number, agent, "RESOLVED", version), CONFLICT);
+        for (var status : List.of("NEW", "IN_PROGRESS", "CLOSED")) {
+            expectProblem(replyAnd(number, agent, status, null), BAD_REQUEST);
+        }
+        expectProblem(post(path(number) + "/messages", agent,
+                "{\"body\": \"x\", \"internal\": true, \"status\": \"RESOLVED\"}"), BAD_REQUEST);
+        // The same for a ticket that does not exist, or the answer would tell
+        expectProblem(replyAnd(number, requester, "RESOLVED", null), FORBIDDEN);
+        expectProblem(replyAnd(MISSING, requester, "RESOLVED", null), FORBIDDEN);
+        for (var status : List.of("RESOLVED", "CLOSED")) {
+            forceStatus(number, status);
+            expectProblem(replyAnd(number, agent, "RESOLVED", null), CONFLICT);
+        }
+
+        assertThat(json(get(path(number), agent)).get("messages")).isEmpty();
+    }
+
+    private ResponseSpec replyAnd(long number, String token, String status, Integer version) {
+        return post(path(number) + "/messages", token, "{\"body\": \"Voilà\", \"status\": %s, \"version\": %s}"
+                .formatted(status == null ? "null" : '"' + status + '"', version));
     }
 
     private long create(String token) {

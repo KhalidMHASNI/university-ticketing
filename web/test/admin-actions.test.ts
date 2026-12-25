@@ -107,3 +107,13 @@ test("ids that are not ids never reach the API", async () => {
   }
   expect(api).not.toHaveBeenCalled();
 });
+
+test("an entity that is still used stays, and the page says why", async () => {
+  expect(await actions.deleteEntity(id, emptyForm)).toMatchObject({ done: true });
+  expect(sent()).toEqual([["DELETE", `/api/entities/${id}`, undefined]]);
+  api.mockResolvedValue({ ok: false, failure: "conflict" });
+  expect(await actions.deleteEntity(id, emptyForm)).toMatchObject({ failure: "conflict", message: "inUse" });
+  api.mockClear();
+  expect(await actions.deleteEntity("x", emptyForm)).toMatchObject({ failure: "invalid" });
+  expect(api).not.toHaveBeenCalled();
+});

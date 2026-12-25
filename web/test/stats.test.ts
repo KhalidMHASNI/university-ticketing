@@ -4,10 +4,12 @@ import {
   type Day,
   formatColumn,
   formatDuration,
+  formatMonth,
   formatPercent,
   labelled,
   parsePeriod,
   place,
+  recentMonths,
   shares,
   ticks,
   toColumns,
@@ -21,9 +23,21 @@ const days = (count: number): Day[] =>
   }));
 
 test("only the periods on offer are read from the address", () => {
-  expect(parsePeriod(undefined)).toBe(30);
-  expect(parsePeriod("365")).toBe(365);
-  for (const days of ["", "8", "07", "30.0", "-7", ["7", "30"]]) expect(parsePeriod(days)).toBeNull();
+  expect(parsePeriod({})).toEqual({ days: 30 });
+  expect(parsePeriod({ days: "365" })).toEqual({ days: 365 });
+  for (const days of ["", "8", "07", "30.0", "-7", ["7", "30"]]) expect(parsePeriod({ days })).toBeNull();
+  expect(parsePeriod({ month: "2026-12" }, "2026-12")).toEqual({ month: "2026-12" });
+  for (const month of ["", "2027-01", "2026-13", "2026-1", "1999-12", ["2026-01", "2026-02"]]) expect(parsePeriod({ month }, "2026-12")).toBeNull();
+});
+
+test("two years of months, the newest first, in the words of each language", () => {
+  const months = recentMonths("2026-02");
+  expect(months.slice(0, 3)).toEqual(["2026-02", "2026-01", "2025-12"]);
+  expect(months).toHaveLength(24);
+  expect(months.at(-1)).toBe("2024-03");
+  expect(formatMonth("2026-11", "fr")).toBe("Novembre 2026");
+  expect(formatMonth("2026-11", "en", "short")).toBe("Nov 2026");
+  expect(formatMonth("2026-11", "ar")).toContain("نونبر");
 });
 
 test("up to 90 days each has its column, a year is shown in weeks that end today and lose no day", () => {

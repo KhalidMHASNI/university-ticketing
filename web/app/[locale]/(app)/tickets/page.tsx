@@ -20,7 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { api, type Entity, getMe, getRole, type Person, type Service, type TicketPage } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
-import { extraFilters, forRequester, parseTicketQuery, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
+import { extraFilters, forRequester, parseTicketQuery, ticketHref, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
 import { servicesWith, SortMenu, Toolbar } from "./toolbar";
 
 /** What the API puts in one file */
@@ -76,13 +76,18 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
               {t("nav.newTicket")}
             </ButtonLink>
           ) : (
-            totalItems > 0 && (
-              // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
-              <a href={`/${locale}${ticketsHref({ ...query, page: 1 }, "/tickets/export")}`} className="button-secondary">
-                <Icon name="download" />
-                {t("ticketList.export")}
-              </a>
-            )
+            <>
+              {totalItems > 0 && (
+                // Not a <Link>: it is a file, which the router must neither prefetch nor open as a page
+                <a href={`/${locale}${ticketsHref({ ...query, page: 1 }, "/tickets/export")}`} className="button-secondary">
+                  <Icon name="download" />
+                  {t("ticketList.export")}
+                </a>
+              )}
+              <ButtonLink href="/tickets/new" icon="plus">
+                {t("forCaller.open")}
+              </ButtonLink>
+            </>
           )
         }
       />
@@ -120,18 +125,28 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
               { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
             ]}
           >
-            {items.map((ticket) => (
+            {items.map((ticket, index) => (
               <Row key={ticket.number}>
                 <Cell wide>
                   {/* Prefetching would ask the API for every ticket in the list */}
-                  <Link href={`/tickets/${ticket.number}`} prefetch={false} className="font-semibold hover:text-accent hover:underline">
+                  <Link href={ticketHref(ticket.number, query, items.slice(index + 1).map(({ number }) => number))} prefetch={false} className="font-semibold hover:text-accent hover:underline">
                     <bdi>{ticket.subject}</bdi>
                     <LinkPending />
                   </Link>
                   {/* Inline, so that a long name breaks instead of widening the cell */}
                   <p className="mt-0.5 text-sm text-muted">
                     <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
-                    <span className="me-3">{isRequester ? t(`categories.${ticket.category}`) : <bdi>{entityName(ticket.entity, locale)}</bdi>}</span>{" "}
+                    {isRequester ? (
+                      <span className="me-3">{t(`categories.${ticket.category}`)}</span>
+                    ) : (
+                      <>
+                        <span className="me-3">
+                          <span className="sr-only">{t("tickets.requester")} </span>
+                          <bdi>{ticket.requester.name}</bdi>
+                        </span>{" "}
+                        <bdi className="me-3">{entityName(ticket.entity, locale)}</bdi>
+                      </>
+                    )}{" "}
                     <span>
                       {t("ticketList.updated")} <Time value={ticket.updatedAt} />
                     </span>
