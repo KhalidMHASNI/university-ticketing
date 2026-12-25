@@ -41,7 +41,7 @@ export default async function ServicePage({ params }: Props) {
           service && <Badge tone={service.active ? "success" : "neutral"}>{t(service.active ? "services.on" : "services.off")}</Badge>
         }
       />
-      <ActionForm action={saveService.bind(null, service?.id ?? null)} done={t("services.saved")} className="grid gap-6">
+      <ActionForm action={saveService.bind(null, service?.id ?? null)} done={t("services.saved")} draft="service" className="grid gap-6">
         <Panel>
           <div className="grid gap-5">
             <ServiceIconField value={service?.icon ?? "OTHER"} />

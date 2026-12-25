@@ -30,7 +30,7 @@ export function NewTicketForm({ requestId, children }: { requestId: string; chil
 
   return (
     // On the server the action itself, which is what makes the form work without JavaScript
-    <ActionForm action={typeof window === "undefined" ? createTicket : createWithFiles} className="grid gap-5">
+    <ActionForm action={typeof window === "undefined" ? createTicket : createWithFiles} draft="ticket" className="grid gap-5">
       <RequestId value={requestId} />
       {children}
       <section aria-labelledby="new-ticket-files">

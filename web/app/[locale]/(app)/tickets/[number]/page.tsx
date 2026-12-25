@@ -288,6 +288,7 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={rateTicket.bind(null, ticket.number)}
               done={t("rating.saved")}
+              draft="rating"
               active={canRate}
               className="panel mt-6 p-5"
             >
@@ -305,6 +306,7 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={sendReply.bind(null, ticket.number)}
               done={t("ticket.replySent")}
+              draft="reply"
               active={!isClosed}
               className="panel mt-6 p-5"
             >
@@ -327,6 +329,7 @@ export default async function TicketPage(props: Props) {
             <ActionForm
               action={addNote.bind(null, ticket.number)}
               done={t("ticket.noteSaved")}
+              draft="note"
               active={!isClosed}
               className="internal-note mt-5"
             >

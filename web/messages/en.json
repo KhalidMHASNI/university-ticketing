@@ -492,6 +492,8 @@
     "related": "In the same category"
   },
   "form": {
+    "restored": "The text that you had not sent yet is back.",
+    "discard": "Discard it",
     "required": "This field is required.",
     "incomplete": "Complete or correct this value.",
     "tooLong": "This text is over {max, plural, one {{n} character} other {{n} characters}}. Shorten it.",

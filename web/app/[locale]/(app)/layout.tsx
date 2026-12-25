@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { cookies } from "next/headers";
+import { Drafts } from "@/components/drafts";
 import { BottomNavigation, MainNavigation } from "@/components/main-navigation";
 import { Announcements } from "@/components/shell/announcements";
 import { Brand } from "@/components/shell/brand";
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
     <Shell user={me.ok ? me.data : undefined} theme={readPreference("theme", jar.get("theme")?.value)}>
       {/* An extra: when it cannot be had, the page does without */}
       {announcements.ok && <Announcements announcements={announcements.data} />}
-      {children}
+      <Drafts person={me.ok ? me.data.id : undefined}>{children}</Drafts>
     </Shell>
   );
 }
