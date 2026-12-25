@@ -85,6 +85,7 @@ const article: Article = {
   bodyAr: "ar",
   bodyEn: "<img src=x onerror=alert(1)>\n\n- <b>one</b>",
   published: true,
+  version: 1,
 };
 const draft = { ...article, id: id.replace("1", "2"), titleEn: "Unfinished", published: false };
 

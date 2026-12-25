@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import io.github.khalidmhasni.ticketing.ticket.Category;
 
-/** A help article; a draft until it is published. The id is ignored in requests. */
+/** A help article; a draft until it is published. The id is ignored in requests, and so is the version of a new one. */
 record Article(
         UUID id,
         @NotNull Category category,
@@ -18,5 +18,6 @@ record Article(
         @NotBlank @Size(max = 10000) String bodyFr,
         @NotBlank @Size(max = 10000) String bodyAr,
         @NotBlank @Size(max = 10000) String bodyEn,
-        @NotNull Boolean published) {
+        @NotNull Boolean published,
+        Integer version) {
 }

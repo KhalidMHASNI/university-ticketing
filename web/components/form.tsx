@@ -149,6 +149,18 @@ export function TextField({ name, label, hint, value, rows, type, dir = "auto", 
   );
 }
 
+/**
+ * The version of what the form edits. It stays the one that the fields were filled from until the API has refused it: only
+ * then does the administrator know that saving again replaces what somebody else wrote.
+ */
+export function VersionField({ version }: { version: number }) {
+  const { attempt, done, failure, values } = useOutcome();
+  const told = done || failure === "conflict" || values.version === undefined;
+  const [shown, setShown] = useState({ version: told ? version : Number(values.version), attempt });
+  if (shown.attempt !== attempt) setShown({ version: told ? version : shown.version, attempt });
+  return <input type="hidden" name="version" value={shown.version} />;
+}
+
 interface SelectFieldProps {
   name: string;
   label: string;

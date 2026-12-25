@@ -227,6 +227,15 @@ public class TicketService {
         tickets.touch(number);
     }
 
+    /** The file is gone, but who deleted it stays in the history: for requesters only if they could see the file. */
+    public void addDeletedFile(Caller caller, long number, String fileName, boolean internal) {
+        tickets.addHistory(number, caller.id(),
+                internal ? HistoryEntry.Type.INTERNAL_FILE_DELETED : HistoryEntry.Type.FILE_DELETED, fileName, null);
+        if (!internal) {
+            tickets.touch(number);
+        }
+    }
+
     private void changeStatus(Caller caller, Ticket ticket, Status status, Long... followers) {
         var numbers = Stream.concat(Stream.of(ticket.number()), Stream.of(followers)).toArray(Long[]::new);
         tickets.addWaitingTime(numbers).forEach(tickets::updateDueDate);

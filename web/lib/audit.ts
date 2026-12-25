@@ -24,11 +24,14 @@ const routes = {
   "PUT /api/calendar/periods": "periodsChanged",
   "PUT /api/calendar/days-off": "daysOffChanged",
   "PUT /api/settings/sla": "slaChanged",
+  "GET /api/tickets/export": "ticketsExported",
 } as const;
 
 /** What an entry of the log says, and the id of what it is about. Null for a route this version does not know. */
 export function describeAudit({ method, path }: Pick<AuditEntry, "method" | "path">) {
-  const id = UUID.exec(path)?.[0];
-  const route = `${method} ${path.replace(UUID, "{id}")}`;
+  // The filters of an export follow a question mark
+  const [resource = ""] = path.split("?");
+  const id = UUID.exec(resource)?.[0];
+  const route = `${method} ${resource.replace(UUID, "{id}")}`;
   return route in routes ? { sentence: routes[route as keyof typeof routes], id } : null;
 }

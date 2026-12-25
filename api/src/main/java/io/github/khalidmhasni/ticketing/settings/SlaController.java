@@ -25,6 +25,6 @@ class SlaController {
     @PutMapping
     Sla set(@Valid @RequestBody Sla sla) {
         slas.save(sla);
-        return sla;
+        return slas.find();
     }
 }

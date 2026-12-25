@@ -20,7 +20,7 @@ vi.mock("next-intl/server", () => ({
 const id = (last: number) => `10000000-0000-4000-8000-00000000000${last}`;
 const service = (last: number, changes: Partial<Service>): Service => ({
   id: id(last), nameFr: "f", nameAr: "a", nameEn: `Service ${last}`, descriptionFr: "f", descriptionAr: "a", descriptionEn: `About ${last}`,
-  hintFr: "f", hintAr: "a", hintEn: "First point\r\n\nSecond point", category: "OTHER", priority: "LOW", icon: "OTHER", position: last, active: true,
+  hintFr: "f", hintAr: "a", hintEn: "First point\r\n\nSecond point", category: "OTHER", priority: "LOW", icon: "OTHER", position: last, active: true, version: 1,
   ...changes,
 });
 const services = [service(1, { category: "NETWORK", priority: "HIGH", icon: "NETWORK" }), service(2, {})];

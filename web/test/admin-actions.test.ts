@@ -12,9 +12,9 @@ vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslations: async () => (key: string) => key }));
 
 const id = "10000000-0000-4000-8000-000000000001";
-const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "" };
-const article = { category: "OTHER", titleFr: "a", titleAr: "b", titleEn: "c", bodyFr: "d", bodyAr: "e", bodyEn: "f" };
-const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "2000" };
+const announcement = { level: "WARNING", textFr: "a", textAr: "b", textEn: "c", startsAt: "2026-08-01T13:00", endsAt: "", version: "3" };
+const article = { category: "OTHER", titleFr: "a", titleAr: "b", titleEn: "c", bodyFr: "d", bodyAr: "e", bodyEn: "f", version: "3" };
+const hours = { URGENT: "4", HIGH: "24", NORMAL: "72", LOW: "2000", version: "3" };
 
 beforeEach(() => api.mockResolvedValue({ ok: true, data: undefined }));
 afterEach(() => vi.resetAllMocks());
@@ -31,8 +31,8 @@ test("an announcement is typed in Moroccan time and sent in UTC", async () => {
   await actions.saveAnnouncement(id, emptyForm, form({ ...announcement, endsAt: "2026-12-01T13:00" }));
   await actions.saveAnnouncement(id, emptyForm, form(announcement));
   expect(sent()).toEqual([
-    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-12-01T13:00:00.000Z" }],
-    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: null }],
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-12-01T13:00:00.000Z", version: 3 }],
+    ["PUT", `/api/announcements/${id}`, { ...announcement, startsAt: "2026-08-01T12:00:00.000Z", endsAt: null, version: 3 }],
   ]);
 });
 
@@ -51,16 +51,16 @@ test("dates that make no sense are explained and stay in the form", async () => 
 test("the button decides whether an article is published", async () => {
   await actions.saveArticle(id, emptyForm, form({ ...article, published: "true" }));
   await actions.saveArticle(id, emptyForm, form({ ...article, published: "false" }));
-  expect(sent().map(([, , body]) => body)).toEqual([{ ...article, published: true }, { ...article, published: false }]);
+  expect(sent().map(([, , body]) => body)).toEqual([{ ...article, version: 3, published: true }, { ...article, version: 3, published: false }]);
   expect(await actions.saveArticle(id, emptyForm, form(article))).toMatchObject({ failure: "invalid" });
   expect(api).toHaveBeenCalledTimes(2);
 });
 
 test("a service is sent whole, whether it is saved or switched off", async () => {
   const texts = { nameFr: "a", nameAr: "b", nameEn: "c", descriptionFr: "d", descriptionAr: "e", descriptionEn: "f", hintFr: "g\nh", hintAr: "i", hintEn: "j" };
-  const service = { ...texts, category: "NETWORK", priority: "HIGH", icon: "VIDEO", position: "0" };
+  const service = { ...texts, category: "NETWORK", priority: "HIGH", icon: "VIDEO", position: "0", version: "3" };
   await actions.saveService(id, emptyForm, form({ ...service, active: "false" }));
-  expect(sent()).toEqual([["PUT", `/api/services/${id}`, { ...service, position: 0, active: false }]]);
+  expect(sent()).toEqual([["PUT", `/api/services/${id}`, { ...service, position: 0, active: false, version: 3 }]]);
   for (const position of ["", "-1", "1001", "1.5"]) {
     const { errors, values } = await actions.saveService(id, emptyForm, form({ ...service, position, active: "true" }));
     expect([Object.keys(errors), values.nameFr]).toEqual([["position"], "a"]);
@@ -72,7 +72,7 @@ test("a service is sent whole, whether it is saved or switched off", async () =>
 
 test("hours are whole numbers within the limits of the API", async () => {
   await actions.saveSla(emptyForm, form(hours));
-  expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 2000 }]]);
+  expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 2000, version: 3 }]]);
   for (const value of ["", "0", "2001", "1.5", "-1", "1e3", "x"]) {
     const { errors, values } = await actions.saveSla(emptyForm, form({ ...hours, HIGH: value }));
     expect([Object.keys(errors), values.HIGH]).toEqual([["HIGH"], value]);
@@ -127,4 +127,22 @@ test("access is closed and tickets are passed on for the person of the row only"
     expect(answer).toMatchObject({ failure: "invalid" });
   }
   expect(api).toHaveBeenCalledTimes(3);
+});
+
+test("a form says which version it was filled from, and a newer one is not overwritten", async () => {
+  const save = (fields: Record<string, string>) => actions.saveTemplate(id, emptyForm, form({ title: "a", body: "b", ...fields }));
+  await save({ version: "3" });
+  expect(sent()).toEqual([["PUT", `/api/templates/${id}`, { title: "a", body: "b", version: 3 }]]);
+
+  api.mockResolvedValue({ ok: false, failure: "conflict" });
+  // The message, and what was typed: the page behind it has been read again
+  expect(await save({ version: "3" })).toMatchObject({ failure: "conflict", message: "conflict", values: { title: "a", body: "b" } });
+  expect(refresh).toHaveBeenCalledTimes(2);
+
+  // Without JavaScript the page is built again after a mistake: the version must stay the old one
+  expect(await save({ version: "3", title: "" })).toMatchObject({ errors: { title: { key: "required" } }, values: { version: "3" } });
+  for (const fields of [{}, { version: "" }, { version: "x" }] as Record<string, string>[]) {
+    expect(await save(fields)).toMatchObject({ failure: "invalid" });
+  }
+  expect(api).toHaveBeenCalledTimes(2);
 });

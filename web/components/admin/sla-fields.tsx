@@ -10,11 +10,13 @@ import { inWorkingDays } from "@/lib/calendar";
 import { formatNumber } from "@/lib/format";
 import { useTyped } from "./previews";
 
+const priorities = ["URGENT", "HIGH", "NORMAL", "LOW"] as const;
+
 /** The working hours of each priority, with what they come to in days of a normal week. */
 export function SlaFields({ sla, schedule }: { sla: Sla; schedule: WorkingHours[] }) {
   return (
     <div className="mb-5 divide-y divide-line">
-      {(["URGENT", "HIGH", "NORMAL", "LOW"] as const).map((priority) => (
+      {priorities.map((priority) => (
         <SlaField key={priority} priority={priority} sla={sla} schedule={schedule} />
       ))}
     </div>
@@ -48,7 +50,7 @@ function SlaField({ priority, sla, schedule }: { priority: Priority; sla: Sla; s
           {new Intl.ListFormat(locale).format(parts.map(({ unit, count }) => t(unit, { count, n: formatNumber(count, locale) })))}
         </span>
         {/* Next to the longest one saved, so that the four can be compared */}
-        <Progress value={known ? hours / Math.max(...Object.values(sla)) : 0} />
+        <Progress value={known ? hours / Math.max(...priorities.map((other) => sla[other])) : 0} />
       </div>
     </div>
   );

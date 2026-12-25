@@ -37,13 +37,13 @@ paths:
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Entity" } } } }
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EntityToEdit" } } } }
     post:
       operationId: createEntity
       summary: Admin only.
       requestBody: { $ref: "#/components/requestBodies/Entity" }
       responses:
-        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/EntityToEdit" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
   /api/entities/{id}:
@@ -51,12 +51,13 @@ paths:
     put:
       operationId: updateEntity
       summary: Admin only.
-      requestBody: { $ref: "#/components/requestBodies/Entity" }
+      requestBody: { $ref: "#/components/requestBodies/EditedEntity" }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EntityToEdit" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/users:
     get:
       operationId: listUsers
@@ -263,7 +264,7 @@ paths:
   /api/tickets/export:
     get:
       operationId: exportTickets
-      summary: Agent and admin only. The filtered list as CSV, at most 10000 rows.
+      summary: Agent and admin only. The filtered list as CSV, at most 10000 rows. Each export is recorded in the audit log, with its filters but without q.
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/Status" } }
         - { name: entityId, in: query, schema: { type: string, format: uuid } }
@@ -395,6 +396,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Sla" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/calendar:
     get:
       operationId: getCalendar
@@ -489,12 +491,13 @@ paths:
     put:
       operationId: updateTemplate
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewTemplate" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewTemplate" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteTemplate
       summary: Admin only.
@@ -523,12 +526,13 @@ paths:
     put:
       operationId: updateAnnouncement
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewAnnouncement" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewAnnouncement" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Announcement" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteAnnouncement
       summary: Admin only.
@@ -557,12 +561,13 @@ paths:
     put:
       operationId: updateService
       summary: Admin only. A service is never deleted, because tickets refer to it; active=false takes it out of the catalogue.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewService" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewService" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Service" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/articles:
     get:
       operationId: listArticles
@@ -584,12 +589,13 @@ paths:
     put:
       operationId: updateArticle
       summary: Admin only.
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NewArticle" } } } }
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewArticle" }, { $ref: "#/components/schemas/EditedVersion" }] } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Article" } } } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteArticle
       summary: Admin only.
@@ -600,7 +606,7 @@ paths:
   /api/audit:
     get:
       operationId: listAudit
-      summary: Successful changes made through admin-only operations, newest first, 50 per page. Admin only.
+      summary: Successful changes made through admin-only operations and exports of the ticket list, newest first, 50 per page. Admin only.
       parameters: [{ name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
@@ -624,15 +630,10 @@ components:
   requestBodies:
     Entity:
       required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [nameFr, nameAr, nameEn]
-            properties:
-              nameFr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
-              nameAr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
-              nameEn: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+      content: { application/json: { schema: { $ref: "#/components/schemas/NewEntity" } } }
+    EditedEntity:
+      required: true
+      content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/NewEntity" }, { $ref: "#/components/schemas/EditedVersion" }] } } }
   responses:
     Problem:
       description: Error
@@ -642,6 +643,22 @@ components:
     Status: { type: string, enum: [NEW, IN_PROGRESS, WAITING, RESOLVED, CLOSED] }
     Priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
     Category: { type: string, enum: [ACCOUNT, NETWORK, HARDWARE, SOFTWARE, WEBSITE, OTHER] }
+    NewEntity:
+      type: object
+      required: [nameFr, nameAr, nameEn]
+      properties:
+        nameFr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+        nameAr: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+        nameEn: { type: string, minLength: 1, maxLength: 150, description: Not blank. }
+    Version: { type: integer, description: "Starts at 1 and goes up with every change." }
+    EditedVersion:
+      type: object
+      required: [version]
+      properties: { version: { type: integer, description: "The one the administrator was looking at. If it is no longer current: 409." } }
+    EntityToEdit:
+      allOf:
+        - { $ref: "#/components/schemas/Entity" }
+        - { type: object, required: [version], properties: { version: { $ref: "#/components/schemas/Version" } } }
     Entity:
       type: object
       required: [id, nameFr, nameAr, nameEn]
@@ -725,7 +742,7 @@ components:
               description: Statuses the caller may move this ticket to now.
               items: { $ref: "#/components/schemas/Status" }
             messages: { type: array, description: Oldest first. Internal notes are left out for requesters., items: { $ref: "#/components/schemas/Message" } }
-            history: { type: array, description: Oldest first. LINKED and UNLINKED are left out for requesters., items: { $ref: "#/components/schemas/HistoryEntry" } }
+            history: { type: array, description: "Oldest first. LINKED, UNLINKED and INTERNAL_FILE_DELETED are left out for requesters.", items: { $ref: "#/components/schemas/HistoryEntry" } }
             attachments: { type: array, description: Oldest first. Internal ones are left out for requesters., items: { $ref: "#/components/schemas/Attachment" } }
             rating: { oneOf: [{ $ref: "#/components/schemas/Rating" }, { type: "null" }] }
             mainTicket: { oneOf: [{ $ref: "#/components/schemas/LinkedTicket" }, { type: "null" }], description: The ticket this one is linked to. Always null for requesters. }
@@ -769,8 +786,8 @@ components:
       properties:
         id: { type: integer, format: int64, description: Counts from 1 within this answer. }
         actor: { $ref: "#/components/schemas/Person" }
-        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED] }
-        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED." }
+        type: { type: string, enum: [CREATED, STATUS, ASSIGNEE, CATEGORY, PRIORITY, LINKED, UNLINKED, FILE_DELETED, INTERNAL_FILE_DELETED] }
+        from: { type: [string, "null"], description: "Previous status, or previous assignee's name, or the main ticket's number for UNLINKED, or the name of the deleted file." }
         to: { type: [string, "null"], description: "New status, or new assignee's name, or the main ticket's number for LINKED." }
         at: { type: string, format: date-time }
     ExpectedVersion: { type: [integer, "null"], description: "The version the caller was looking at. If given and no longer current: 409." }
@@ -807,12 +824,13 @@ components:
         createdAt: { type: string, format: date-time }
     Sla:
       type: object
-      required: [URGENT, HIGH, NORMAL, LOW]
+      required: [URGENT, HIGH, NORMAL, LOW, version]
       properties:
         URGENT: { type: integer, minimum: 1, maximum: 2000 }
         HIGH: { type: integer, minimum: 1, maximum: 2000 }
         NORMAL: { type: integer, minimum: 1, maximum: 2000 }
         LOW: { type: integer, minimum: 1, maximum: 2000 }
+        version: { type: integer, description: "Goes up with every change. In a change, the one the administrator was looking at: 409 if it is no longer current." }
     Calendar:
       type: object
       required: [version, schedule, periods, daysOff]
@@ -914,11 +932,12 @@ components:
         body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
     Template:
       type: object
-      required: [id, title, body]
+      required: [id, title, body, version]
       properties:
         id: { type: string, format: uuid }
         title: { type: string, minLength: 1, maxLength: 100, description: Not blank. }
         body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
+        version: { $ref: "#/components/schemas/Version" }
     NewAnnouncement:
       type: object
       required: [level, textFr, textAr, textEn, startsAt, endsAt]
@@ -931,7 +950,7 @@ components:
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
     Announcement:
       type: object
-      required: [id, level, textFr, textAr, textEn, startsAt, endsAt]
+      required: [id, level, textFr, textAr, textEn, startsAt, endsAt, version]
       properties:
         id: { type: string, format: uuid }
         level: { type: string, enum: [INFO, WARNING, OUTAGE] }
@@ -940,6 +959,7 @@ components:
         textEn: { type: string, minLength: 1, maxLength: 500, description: Not blank. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: [string, "null"], format: date-time, description: After startsAt. }
+        version: { $ref: "#/components/schemas/Version" }
     ServiceIcon: { type: string, enum: [ACCOUNT, NETWORK, LEARNING, RECORDS, EXAM, VIDEO, EQUIPMENT, SOFTWARE, WEBSITE, PRINTING, OTHER] }
     ServiceSummary:
       type: object
@@ -970,7 +990,7 @@ components:
         active: { type: boolean }
     Service:
       type: object
-      required: [id, nameFr, nameAr, nameEn, descriptionFr, descriptionAr, descriptionEn, hintFr, hintAr, hintEn, category, priority, icon, position, active]
+      required: [id, nameFr, nameAr, nameEn, descriptionFr, descriptionAr, descriptionEn, hintFr, hintAr, hintEn, category, priority, icon, position, active, version]
       properties:
         id: { type: string, format: uuid }
         nameFr: { type: string, minLength: 1, maxLength: 100, description: Not blank. }
@@ -987,6 +1007,7 @@ components:
         icon: { $ref: "#/components/schemas/ServiceIcon" }
         position: { type: integer, minimum: 0, maximum: 1000, description: Lowest first. }
         active: { type: boolean }
+        version: { $ref: "#/components/schemas/Version" }
     NewArticle:
       type: object
       required: [category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published]
@@ -1001,7 +1022,7 @@ components:
         published: { type: boolean }
     Article:
       type: object
-      required: [id, category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published]
+      required: [id, category, titleFr, titleAr, titleEn, bodyFr, bodyAr, bodyEn, published, version]
       properties:
         id: { type: string, format: uuid }
         category: { $ref: "#/components/schemas/Category" }
@@ -1012,6 +1033,7 @@ components:
         bodyAr: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
         bodyEn: { type: string, minLength: 1, maxLength: 10000, description: Not blank. }
         published: { type: boolean }
+        version: { $ref: "#/components/schemas/Version" }
     AuditEntry:
       type: object
       required: [id, actor, method, path, at]

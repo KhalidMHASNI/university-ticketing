@@ -39,7 +39,7 @@ class AnnouncementRepository {
     Optional<Announcement> update(UUID id, Announcement announcement) {
         return write("""
                 UPDATE announcement SET level = :level, text_fr = :textFr, text_ar = :textAr, text_en = :textEn,
-                    starts_at = :startsAt, ends_at = :endsAt
+                    starts_at = :startsAt, ends_at = :endsAt, version = :version
                 WHERE id = :id
                 RETURNING *
                 """, id, announcement);
@@ -54,6 +54,7 @@ class AnnouncementRepository {
                 .param("textEn", announcement.textEn())
                 .param("startsAt", announcement.startsAt())
                 .param("endsAt", announcement.endsAt())
+                .param("version", announcement.version())
                 .query(Announcement.class)
                 .optional();
     }

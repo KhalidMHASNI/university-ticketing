@@ -12,10 +12,10 @@ import { submit } from "@/lib/submit";
 /** Creates an entity, or changes it when `id` is given. */
 export async function saveEntity(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { nameFr: 150, nameAr: 150, nameEn: 150 });
-  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  if (!valid) return incomplete(previous, form, errors, values);
   if (id === null) return submit(previous, values, "/api/entities", { method: "POST", body: values });
   if (!isUuid(id)) return rejected(previous);
-  return submit(previous, values, `/api/entities/${id}`, { method: "PUT", body: values });
+  return change(`/api/entities/${id}`, previous, form, values, values);
 }
 
 export async function setUserEntity(userId: string, previous: FormState, form: FormData): Promise<FormState> {
@@ -44,8 +44,8 @@ export async function handOverTickets(userId: string, previous: FormState, form:
 
 export async function saveTemplate(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const { values, errors, valid } = readForm(form, { title: 100, body: 5000 });
-  if (!valid) return { attempt: previous.attempt + 1, errors, values };
-  return save("templates", id, previous, values, values);
+  if (!valid) return incomplete(previous, form, errors, values);
+  return save("templates", id, previous, form, values, values);
 }
 
 export async function saveAnnouncement(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -60,8 +60,8 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   if (values.endsAt !== "" && !endsAt) errors.endsAt = { text: t("invalidDate") };
   else if (startsAt && endsAt && endsAt <= startsAt) errors.endsAt = { text: t("endBeforeStart") };
 
-  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
-  return save("announcements", id, previous, values, { ...values, startsAt, endsAt });
+  if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
+  return save("announcements", id, previous, form, values, { ...values, startsAt, endsAt });
 }
 
 export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -74,11 +74,11 @@ export async function saveArticle(id: string | null, previous: FormState, form: 
     bodyAr: 10_000,
     bodyEn: 10_000,
   });
-  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  if (!valid) return incomplete(previous, form, errors, values);
   // The button that was used
   const published = form.get("published");
   if (published !== "true" && published !== "false") return rejected(previous);
-  return save("articles", id, previous, values, { ...values, published: published === "true" });
+  return save("articles", id, previous, form, values, { ...values, published: published === "true" });
 }
 
 export async function saveService(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -104,11 +104,11 @@ export async function saveService(id: string | null, previous: FormState, form: 
     const t = await getTranslations("services");
     errors.position = { text: t("positionRange", { n: "1000" }) };
   }
-  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
   // The button that was used
   const active = form.get("active");
   if (active !== "true" && active !== "false") return rejected(previous);
-  return save("services", id, previous, values, { ...values, position, active: active === "true" });
+  return save("services", id, previous, form, values, { ...values, position, active: active === "true" });
 }
 
 export async function deleteTemplate(id: string, previous: FormState): Promise<FormState> {
@@ -137,17 +137,46 @@ export async function saveSla(previous: FormState, form: FormData): Promise<Form
       errors[priority] = { text: t("range", { n: String(MAX_HOURS) }) };
     }
   }
-  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
-  return submit(previous, values, "/api/settings/sla", { method: "PUT", body: hours });
+  if (Object.keys(errors).length > 0) return incomplete(previous, form, errors, values);
+  return change("/api/settings/sla", previous, form, values, hours);
 }
 
 type Kind = "templates" | "announcements" | "articles" | "services";
 
 /** Something new ends on the list, a change stays on its page. */
-async function save(kind: Kind, id: string | null, previous: FormState, values: FormState["values"], body: object): Promise<FormState> {
+async function save(
+  kind: Kind,
+  id: string | null,
+  previous: FormState,
+  form: FormData,
+  values: FormState["values"],
+  body: object,
+): Promise<FormState> {
   if (id === null) return leave(kind, "created", previous, values, await api(`/api/${kind}`, { method: "POST", body }));
   if (!isUuid(id)) return rejected(previous);
-  return submit(previous, values, `/api/${kind}/${id}`, { method: "PUT", body });
+  return change(`/api/${kind}/${id}`, previous, form, values, body);
+}
+
+/** Refused when somebody else changed it since the page was read. */
+async function change(
+  path: string,
+  previous: FormState,
+  form: FormData,
+  values: FormState["values"],
+  body: object,
+): Promise<FormState> {
+  const version = String(form.get("version"));
+  if (!/^\d{1,9}$/.test(version)) return rejected(previous);
+  const state = await submit(previous, { ...values, version }, path, { method: "PUT", body: { ...body, version: Number(version) } });
+  if (state.failure !== "conflict") return state;
+  const t = await getTranslations("admin");
+  return { ...state, message: t("conflict") };
+}
+
+/** With the version that the fields were filled from: without JavaScript the page is built again, with a newer one. */
+function incomplete(previous: FormState, form: FormData, errors: FormState["errors"], values: FormState["values"]): FormState {
+  const version = form.get("version");
+  return { attempt: previous.attempt + 1, errors, values: version === null ? values : { ...values, version: String(version) } };
 }
 
 async function remove(kind: Kind, id: string, previous: FormState): Promise<FormState> {

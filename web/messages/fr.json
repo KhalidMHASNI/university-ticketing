@@ -286,7 +286,9 @@
     "CATEGORY": "{actor} a changé la catégorie de « {from} » à « {to} ».",
     "PRIORITY": "{actor} a changé la priorité de « {from} » à « {to} ».",
     "LINKED": "{actor} a rattaché ce ticket au ticket principal n° {to}.",
-    "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}."
+    "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}.",
+    "FILE_DELETED": "{actor} a supprimé le fichier « {from} ».",
+    "INTERNAL_FILE_DELETED": "{actor} a supprimé le fichier interne « {from} »."
   },
   "entities": {
     "title": "Entités",
@@ -343,7 +345,8 @@
     "previewEmpty": "Le texte s’affichera ici tel qu’il sera lu.",
     "delete": "Supprimer",
     "save": "Enregistrer",
-    "deleteForGood": "Supprimer définitivement"
+    "deleteForGood": "Supprimer définitivement",
+    "conflict": "Quelqu’un d’autre a modifié cet élément entre-temps : rien n’a été enregistré. Votre saisie est toujours là. Ouvrez cette page dans un autre onglet pour lire l’autre version. Si vous enregistrez à nouveau, la vôtre la remplacera."
   },
   "templates": {
     "title": "Réponses types",
@@ -446,9 +449,9 @@
   },
   "audit": {
     "title": "Journal d’audit",
-    "intro": "Modifications faites par les administrateurs, de la plus récente à la plus ancienne. Heures du Maroc.",
-    "none": "Aucune modification pour le moment",
-    "noneText": "Chaque ajout, modification ou suppression dans l’administration apparaîtra ici.",
+    "intro": "Modifications faites par les administrateurs et exports de la liste des tickets, du plus récent au plus ancien. Heures du Maroc.",
+    "none": "Rien dans le journal pour le moment",
+    "noneText": "Chaque ajout, modification ou suppression dans l’administration et chaque export apparaîtront ici.",
     "raw": "Détail technique",
     "entry": "Entrée",
     "request": "Requête",
@@ -475,7 +478,8 @@
       "serviceAdded": "{actor} a ajouté un service au catalogue.",
       "serviceChanged": "{actor} a modifié un service du catalogue.",
       "accessChanged": "{actor} a fermé ou rendu un accès.",
-      "ticketsHandedOver": "{actor} a transmis les tickets ouverts d’un agent."
+      "ticketsHandedOver": "{actor} a transmis les tickets ouverts d’un agent.",
+      "ticketsExported": "{actor} a exporté une liste de tickets."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",

@@ -44,7 +44,8 @@ class AnnouncementTest extends ApiTest {
     void adminChangesAndDeletesAnAnnouncement() {
         var path = "/api/announcements/" + create("INFO", "text", now.minusHours(1), null);
 
-        put(path, admin(), body("OUTAGE", "changed", "2026-01-01T10:00:00+01:00", "\"2026-01-01T12:00:00+01:00\""))
+        put(path, admin(), withVersion(
+                body("OUTAGE", "changed", "2026-01-01T10:00:00+01:00", "\"2026-01-01T12:00:00+01:00\""), 1))
                 .expectStatus().isOk().expectBody()
                 .jsonPath("$.level").isEqualTo("OUTAGE")
                 .jsonPath("$.textAr").isEqualTo("نص")

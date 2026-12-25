@@ -37,7 +37,7 @@ class EntityTest extends ApiTest {
         var id = jdbc.sql("SELECT id FROM entity WHERE name_en = 'Institution Z'").query(UUID.class).single();
 
         var renamed = INSTITUTION.replace("Institution Z", "Institution Y");
-        put("/api/entities/" + id, admin(), renamed).expectStatus().isOk()
+        put("/api/entities/" + id, admin(), withVersion(renamed, 1)).expectStatus().isOk()
                 .expectBody().json(renamed).jsonPath("$.id").isEqualTo(id.toString());
     }
 

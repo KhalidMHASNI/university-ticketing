@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, SubmitButton, TextField, VersionField } from "@/components/form";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { adminApi } from "@/lib/admin";
@@ -42,6 +42,7 @@ export default async function TemplatePage({ params }: Props) {
       />
       <Panel className="max-w-3xl">
         <ActionForm action={saveTemplate.bind(null, template?.id ?? null)} done={t("templates.saved")}>
+          {template && <VersionField version={template.version} />}
           <div className="mb-5 grid gap-5">
             <TextField name="title" label={t("templates.name")} hint={t("templates.nameHint")} value={template?.title} />
             <TextField name="body" label={t("templates.text")} hint={t("templates.textHint")} rows={12} value={template?.body} />

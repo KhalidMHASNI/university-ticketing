@@ -103,15 +103,16 @@ class TicketRepository {
     }
 
     /** Numbered like the messages: between two tickets resolved together, the real ids would tell how many others were. */
-    List<HistoryEntry> findHistory(long number, boolean includeLinks) {
+    List<HistoryEntry> findHistory(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY id) AS id, actor_id, actor_name, type, old_value, new_value, at
                         FROM ticket_history
-                        WHERE ticket_number = :number AND (:includeLinks OR type NOT IN ('LINKED', 'UNLINKED'))
+                        WHERE ticket_number = :number AND (:includeInternal
+                              OR type NOT IN ('LINKED', 'UNLINKED', 'INTERNAL_FILE_DELETED'))
                         ORDER BY ticket_history.id
                         """)
                 .param("number", number)
-                .param("includeLinks", includeLinks)
+                .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new HistoryEntry(row.getLong("id"), toPerson(row, "actor"),
                         HistoryEntry.Type.valueOf(row.getString("type")), row.getString("old_value"),
                         row.getString("new_value"), toTime(row, "at")))

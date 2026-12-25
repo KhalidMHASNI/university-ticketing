@@ -40,7 +40,7 @@ class ArticleTest extends ApiTest {
         }
         assertThat(titles(word, admin())).containsExactly("Accès à distance");
 
-        put(path, admin(), draft).expectStatus().isOk().expectBody().json(draft);
+        put(path, admin(), withVersion(draft, 1)).expectStatus().isOk().expectBody().json(withVersion(draft, 2));
         assertThat(titles(word, requester())).containsExactly("Accès à distance");
 
         call(DELETE, path, admin(), null).expectStatus().isNoContent();

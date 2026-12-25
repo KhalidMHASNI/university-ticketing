@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.khalidmhasni.ticketing.user.Person;
 
 @Repository
-class AuditLog {
+public class AuditLog {
 
     private static final int PAGE_SIZE = 50;
 
@@ -28,16 +28,20 @@ class AuditLog {
     Object perform(MethodInvocation change, HttpServletRequest request) throws Throwable {
         var result = change.proceed();
         if (!(result instanceof ResponseEntity<?> response && response.getStatusCode().isError())) {
-            jdbc.sql("""
-                            INSERT INTO audit_log (actor_id, actor_name, method, path)
-                            SELECT id, name, :method, :path FROM app_user WHERE id = :actorId
-                            """)
-                    .param("actorId", UUID.fromString(request.getUserPrincipal().getName()))
-                    .param("method", request.getMethod())
-                    .param("path", request.getRequestURI())
-                    .update();
+            add(UUID.fromString(request.getUserPrincipal().getName()), request.getMethod(), request.getRequestURI());
         }
         return result;
+    }
+
+    public void add(UUID actorId, String method, String path) {
+        jdbc.sql("""
+                        INSERT INTO audit_log (actor_id, actor_name, method, path)
+                        SELECT id, name, :method, :path FROM app_user WHERE id = :actorId
+                        """)
+                .param("actorId", actorId)
+                .param("method", method)
+                .param("path", path)
+                .update();
     }
 
     AuditPage findPage(int page) {

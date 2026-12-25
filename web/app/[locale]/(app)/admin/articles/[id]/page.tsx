@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteForm } from "@/components/admin/delete-form";
 import { ArticlePreview } from "@/components/admin/previews";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, SelectField, SubmitButton, TextField, VersionField } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -61,6 +61,7 @@ export default async function ArticlePage({ params }: Props) {
         }
       />
       <ActionForm action={saveArticle.bind(null, article?.id ?? null)} done={t("articles.saved")} className="grid gap-6">
+        {article && <VersionField version={article.version} />}
         <Panel>
           <div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-2">
             <SelectField

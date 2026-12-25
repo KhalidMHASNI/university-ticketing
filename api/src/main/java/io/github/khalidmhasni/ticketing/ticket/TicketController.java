@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -26,7 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import io.github.khalidmhasni.ticketing.audit.AuditLog;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @RestController
@@ -36,11 +39,13 @@ class TicketController {
     private final TicketService tickets;
     private final TicketExport export;
     private final UserRepository users;
+    private final AuditLog audit;
 
-    TicketController(TicketService tickets, TicketExport export, UserRepository users) {
+    TicketController(TicketService tickets, TicketExport export, UserRepository users, AuditLog audit) {
         this.tickets = tickets;
         this.export = export;
         this.users = users;
+        this.audit = audit;
     }
 
     @GetMapping
@@ -51,8 +56,12 @@ class TicketController {
 
     @GetMapping("/export")
     void export(@AuthenticationPrincipal Jwt token, @Valid @ModelAttribute TicketFilter filter,
-            HttpServletResponse response) {
-        export.write(caller(token), filter, response);
+            HttpServletRequest request, HttpServletResponse response) {
+        var caller = caller(token);
+        // A file with everybody's tickets leaves the app. What was searched for may name a person and stays out.
+        audit.add(caller.id(), "GET", UriComponentsBuilder.fromPath(request.getRequestURI())
+                .query(request.getQueryString()).replaceQueryParam("q").build().toUriString());
+        export.write(caller, filter, response);
     }
 
     @PostMapping

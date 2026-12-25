@@ -10,5 +10,6 @@ record Sla(
         @JsonProperty("URGENT") @NotNull @Min(1) @Max(2000) Integer urgent,
         @JsonProperty("HIGH") @NotNull @Min(1) @Max(2000) Integer high,
         @JsonProperty("NORMAL") @NotNull @Min(1) @Max(2000) Integer normal,
-        @JsonProperty("LOW") @NotNull @Min(1) @Max(2000) Integer low) {
+        @JsonProperty("LOW") @NotNull @Min(1) @Max(2000) Integer low,
+        Integer version) {
 }

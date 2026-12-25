@@ -286,7 +286,9 @@
     "CATEGORY": "{actor} changed the category from “{from}” to “{to}”.",
     "PRIORITY": "{actor} changed the priority from “{from}” to “{to}”.",
     "LINKED": "{actor} linked this ticket to main ticket no. {to}.",
-    "UNLINKED": "{actor} took this ticket off main ticket no. {from}."
+    "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
+    "FILE_DELETED": "{actor} deleted the file “{from}”.",
+    "INTERNAL_FILE_DELETED": "{actor} deleted the internal file “{from}”."
   },
   "entities": {
     "title": "Entities",
@@ -343,7 +345,8 @@
     "previewEmpty": "The text will appear here as people will read it.",
     "delete": "Delete",
     "save": "Save",
-    "deleteForGood": "Delete for good"
+    "deleteForGood": "Delete for good",
+    "conflict": "Somebody else changed this in the meantime: nothing was saved. What you typed is still here. Open this page in another tab to read the other version. If you save again, yours will replace it."
   },
   "templates": {
     "title": "Ready-made replies",
@@ -446,9 +449,9 @@
   },
   "audit": {
     "title": "Audit log",
-    "intro": "Changes made by administrators, newest first. Moroccan time.",
-    "none": "No changes yet",
-    "noneText": "Everything added, changed or deleted in the administration will appear here.",
+    "intro": "Changes made by administrators and exports of the ticket list, newest first. Moroccan time.",
+    "none": "Nothing in the log yet",
+    "noneText": "Every addition, change or deletion in the administration and every export will appear here.",
     "raw": "Technical detail",
     "entry": "Entry",
     "request": "Request",
@@ -475,7 +478,8 @@
       "serviceAdded": "{actor} added a service to the catalogue.",
       "serviceChanged": "{actor} changed a service of the catalogue.",
       "accessChanged": "{actor} closed somebody’s access or gave it back.",
-      "ticketsHandedOver": "{actor} passed on the open tickets of an agent."
+      "ticketsHandedOver": "{actor} passed on the open tickets of an agent.",
+      "ticketsExported": "{actor} exported a list of tickets."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",

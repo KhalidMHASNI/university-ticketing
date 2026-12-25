@@ -50,6 +50,7 @@ test("an announcement is planned, then shown, then over", () => {
 
 test("the audit log knows its routes, whatever the id, and admits what it does not know", () => {
   expect(describeAudit({ method: "PUT", path: `/api/users/${id}/entity` })).toEqual({ sentence: "userAttached", id });
+  expect(describeAudit({ method: "GET", path: `/api/tickets/export?entityId=${id}` })).toEqual({ sentence: "ticketsExported", id: undefined });
   expect(describeAudit({ method: "DELETE", path: `/api/articles/${id}` })).toEqual({ sentence: "articleDeleted", id });
   expect(describeAudit({ method: "POST", path: "/api/entities" })).toEqual({ sentence: "entityAdded", id: undefined });
   for (const [method, path] of [
@@ -94,7 +95,7 @@ test("the help centre reads its address and writes it back", () => {
 });
 
 test("an article is found in any language, with the apostrophe of the keyboard, and never while it is a draft", () => {
-  const article = { id, category: "OTHER" as const, titleFr: "L’accès à distance", titleAr: "الولوج", titleEn: "Access", bodyFr: "x", bodyAr: "y", bodyEn: "z", published: true };
+  const article = { id, category: "OTHER" as const, titleFr: "L’accès à distance", titleAr: "الولوج", titleEn: "Access", bodyFr: "x", bodyAr: "y", bodyEn: "z", published: true, version: 1 };
   for (const query of ["l'acces", "L’ACCÈS distance", "الولوج", "access"]) expect(searchArticles([article], query)).toEqual([article]);
   expect(searchArticles([article], "wifi")).toEqual([]);
   expect(searchArticles([{ ...article, published: false }])).toEqual([]);

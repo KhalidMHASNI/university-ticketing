@@ -46,7 +46,8 @@ public class ServiceRepository {
                 UPDATE service SET name_fr = :nameFr, name_ar = :nameAr, name_en = :nameEn,
                     description_fr = :descriptionFr, description_ar = :descriptionAr, description_en = :descriptionEn,
                     hint_fr = :hintFr, hint_ar = :hintAr, hint_en = :hintEn,
-                    category = :category, priority = :priority, icon = :icon, position = :position, active = :active
+                    category = :category, priority = :priority, icon = :icon, position = :position, active = :active,
+                    version = :version
                 WHERE id = :id
                 RETURNING *
                 """, id, service);
@@ -69,6 +70,7 @@ public class ServiceRepository {
                 .param("icon", service.icon().name())
                 .param("position", service.position())
                 .param("active", service.active())
+                .param("version", service.version())
                 .query(Service.class)
                 .optional();
     }
