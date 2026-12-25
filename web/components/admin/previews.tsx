@@ -3,10 +3,11 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useRef, useSyncExternalStore } from "react";
 import { ArticleBody } from "@/components/article-body";
+import { ServiceIcon } from "@/components/service-icon";
 import { tones } from "@/components/shell/announcements";
 import { Notice } from "@/components/ui/notice";
 import type { Locale } from "@/i18n/routing";
-import type { Announcement } from "@/lib/api";
+import type { Announcement, Service } from "@/lib/api";
 import { suffixes } from "@/lib/languages";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { Period } from "./period";
@@ -51,6 +52,39 @@ export function ArticlePreview({ locale, title, body }: { locale: Locale; title?
     <Preview ref={ref} locale={locale} empty={!typedTitle.trim() && !typedBody.trim()}>
       <p className="user-text mb-4 text-xl font-semibold">{typedTitle}</p>
       <ArticleBody text={typedBody} level={3} />
+    </Preview>
+  );
+}
+
+/** As in the catalogue, then above the ticket. `toTell` is in the language of the text and not in that of the page. */
+export function ServicePreview({ locale, service, toTell }: { locale: Locale; service?: Service; toTell: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const suffix = suffixes[locale];
+  const icon = useTyped(ref, "icon", service?.icon ?? "OTHER") as Service["icon"];
+  const name = useTyped(ref, `name${suffix}`, service?.[`name${suffix}`]);
+  const description = useTyped(ref, `description${suffix}`, service?.[`description${suffix}`]);
+  const points = useTyped(ref, `hint${suffix}`, service?.[`hint${suffix}`]).split("\n").filter((point) => point.trim());
+  return (
+    <Preview ref={ref} locale={locale} empty={!name.trim() && !description.trim() && points.length === 0}>
+      <div className="flex items-start gap-3">
+        <ServiceIcon icon={icon} />
+        <div className="min-w-0">
+          <p className="user-text font-semibold">{name}</p>
+          <p className="user-text text-sm text-muted">{description}</p>
+        </div>
+      </div>
+      {points.length > 0 && (
+        <>
+          <p className="mt-4 mb-1 text-sm font-semibold">{toTell}</p>
+          <ul className="grid list-disc gap-1 ps-6 marker:text-muted">
+            {points.map((point, index) => (
+              <li key={index} className="ps-1 [overflow-wrap:anywhere]">
+                {point}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Preview>
   );
 }

@@ -9,6 +9,8 @@ import ArticlesPage from "@/app/[locale]/(app)/admin/articles/page";
 import AuditPage from "@/app/[locale]/(app)/admin/audit/page";
 import CalendarPage from "@/app/[locale]/(app)/admin/calendar/page";
 import EntitiesPage from "@/app/[locale]/(app)/admin/entities/page";
+import ServicePage from "@/app/[locale]/(app)/admin/services/[id]/page";
+import ServicesPage from "@/app/[locale]/(app)/admin/services/page";
 import SlaPage from "@/app/[locale]/(app)/admin/sla/page";
 import TemplatePage from "@/app/[locale]/(app)/admin/templates/[id]/page";
 import TemplatesPage from "@/app/[locale]/(app)/admin/templates/page";
@@ -53,6 +55,8 @@ const pages = {
   announcement: () => AnnouncementPage(props({ id: "new" })),
   articles: () => ArticlesPage(props({})),
   article: () => ArticlePage(props({ id: "new" })),
+  services: () => ServicesPage(props({})),
+  service: () => ServicePage(props({ id: "new" })),
   calendar: () => CalendarPage(props({})),
   sla: () => SlaPage(),
   audit: () => AuditPage(props({})),

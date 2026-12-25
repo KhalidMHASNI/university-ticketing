@@ -96,7 +96,8 @@
       "newTicket": "New",
       "help": "Help"
     },
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "services": "Services"
   },
   "ui": {
     "trail": "Breadcrumb",
@@ -457,13 +458,16 @@
       "unknown": "{actor} made another change.",
       "scheduleChanged": "{actor} changed the hours of the normal week.",
       "periodsChanged": "{actor} changed the special periods of the calendar.",
-      "daysOffChanged": "{actor} changed the days off."
+      "daysOffChanged": "{actor} changed the days off.",
+      "serviceAdded": "{actor} added a service to the catalogue.",
+      "serviceChanged": "{actor} changed a service of the catalogue."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
       "userAttached": "{actor} changed which entity {name} belongs to.",
       "templateChanged": "{actor} changed the ready-made reply “{name}”.",
-      "articleChanged": "{actor} changed the help article “{name}”."
+      "articleChanged": "{actor} changed the help article “{name}”.",
+      "serviceChanged": "{actor} changed the service “{name}”."
     }
   },
   "help": {
@@ -930,5 +934,54 @@
     "saveDaysOff": "Save the days off",
     "daysOffSaved": "Days off saved. The due dates of open tickets have been worked out again.",
     "conflict": "Another administrator changed the calendar in the meantime, so nothing was saved. What you typed is still here, and the year at the top of the page shows the current version. Compare them, then save again to replace this part with yours."
+  },
+  "services": {
+    "title": "Catalogue of services",
+    "intro": "What requesters can ask for, in the order in which they see it.",
+    "new": "New service",
+    "edit": "Edit the service",
+    "none": "No services",
+    "noneText": "Start with what people ask you for most often.",
+    "name": "Service",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "priority": "Suggested priority",
+    "position": "Position",
+    "positionHint": "From 0 to 1000. The lowest number comes first.",
+    "positionRange": "Give a whole number, from 0 to {n}.",
+    "state": "State",
+    "on": "Offered",
+    "off": "Switched off",
+    "icon": "Icon",
+    "icons": {
+      "ACCOUNT": "Account",
+      "NETWORK": "Network",
+      "LEARNING": "Courses",
+      "RECORDS": "Records",
+      "EXAM": "Exam",
+      "VIDEO": "Video",
+      "EQUIPMENT": "Equipment",
+      "SOFTWARE": "Software",
+      "WEBSITE": "Website",
+      "PRINTING": "Printing",
+      "OTHER": "Other"
+    },
+    "nameFr": "Name in French",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "descriptionFr": "Description in French",
+    "descriptionAr": "Description in Arabic",
+    "descriptionEn": "Description in English",
+    "hintFr": "What to tell us, in French",
+    "hintAr": "What to tell us, in Arabic",
+    "hintEn": "What to tell us, in English",
+    "hintFormat": "One point per line.",
+    "toTell": "What to tell us in the ticket",
+    "add": "Add the service",
+    "addOff": "Add without offering it",
+    "switchOff": "Save and switch off",
+    "switchOn": "Save and offer",
+    "saved": "Service saved.",
+    "created": "Service added."
   }
 }

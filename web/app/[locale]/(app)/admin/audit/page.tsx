@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
 import { adminApi } from "@/lib/admin";
-import type { Article, AuditEntry, AuditPage as Page, Entity, Template, User } from "@/lib/api";
+import type { Article, AuditEntry, AuditPage as Page, Entity, Service, Template, User } from "@/lib/api";
 import { describeAudit } from "@/lib/audit";
 import { entityName } from "@/lib/entity-name";
 import { formatDay, isolate } from "@/lib/format";
@@ -105,16 +105,18 @@ function Raw({ name, value }: { name: string; value: string }) {
 
 /** What the things in the log are called now. Without a list, or for something deleted, the sentences do without a name. */
 async function loadNames(locale: Awaited<ReturnType<typeof getLocale>>): Promise<Map<string, string>> {
-  const [entities, users, templates, articles] = await Promise.all([
+  const [entities, users, templates, articles, services] = await Promise.all([
     adminApi<Entity[]>("/api/entities"),
     adminApi<User[]>("/api/users"),
     adminApi<Template[]>("/api/templates"),
     adminApi<Article[]>("/api/articles"),
+    adminApi<Service[]>("/api/services?all=true"),
   ]);
   return new Map([
     ...(entities.ok ? entities.data.map((entity) => [entity.id, entityName(entity, locale)] as const) : []),
     ...(users.ok ? users.data.map(({ id, name }) => [id, name] as const) : []),
     ...(templates.ok ? templates.data.map(({ id, title }) => [id, title] as const) : []),
     ...(articles.ok ? articles.data.map((article) => [article.id, inLanguage(article, "title", locale)] as const) : []),
+    ...(services.ok ? services.data.map((service) => [service.id, inLanguage(service, "name", locale)] as const) : []),
   ]);
 }

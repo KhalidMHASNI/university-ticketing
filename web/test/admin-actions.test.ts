@@ -56,6 +56,20 @@ test("the button decides whether an article is published", async () => {
   expect(api).toHaveBeenCalledTimes(2);
 });
 
+test("a service is sent whole, whether it is saved or switched off", async () => {
+  const texts = { nameFr: "a", nameAr: "b", nameEn: "c", descriptionFr: "d", descriptionAr: "e", descriptionEn: "f", hintFr: "g\nh", hintAr: "i", hintEn: "j" };
+  const service = { ...texts, category: "NETWORK", priority: "HIGH", icon: "VIDEO", position: "0" };
+  await actions.saveService(id, emptyForm, form({ ...service, active: "false" }));
+  expect(sent()).toEqual([["PUT", `/api/services/${id}`, { ...service, position: 0, active: false }]]);
+  for (const position of ["", "-1", "1001", "1.5"]) {
+    const { errors, values } = await actions.saveService(id, emptyForm, form({ ...service, position, active: "true" }));
+    expect([Object.keys(errors), values.nameFr]).toEqual([["position"], "a"]);
+  }
+  expect(await actions.saveService(id, emptyForm, form(service))).toMatchObject({ failure: "invalid" });
+  expect(await actions.saveService(id, emptyForm, form({ ...service, icon: "LOGO", active: "true" }))).toMatchObject({ errors: { icon: { key: "required" } } });
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
 test("hours are whole numbers within the limits of the API", async () => {
   await actions.saveSla(emptyForm, form(hours));
   expect(sent()).toEqual([["PUT", "/api/settings/sla", { URGENT: 4, HIGH: 24, NORMAL: 72, LOW: 2000 }]]);
