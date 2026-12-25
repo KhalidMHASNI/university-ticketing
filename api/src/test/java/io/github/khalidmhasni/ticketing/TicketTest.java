@@ -179,6 +179,23 @@ class TicketTest extends ApiTest {
         expectProblem(post("/api/tickets", requester, PRINTER), FORBIDDEN);
     }
 
+    /** Or a ticket that was late could be made to have been on time. */
+    @Test
+    void newPriorityDoesNotMoveTheDueDateOfAResolvedTicket() {
+        var number = create();
+        move(number, agent, "IN_PROGRESS").expectStatus().isOk();
+        move(number, agent, "RESOLVED").expectStatus().isOk();
+        var dueAt = json(get(path(number), agent)).get("dueAt").asString();
+
+        var changed = json(put(path(number) + "/classification", agent, """
+                {"category": "OTHER", "priority": "LOW"}"""));
+        assertThat(changed.get("priority").asString()).isEqualTo("LOW");
+        assertThat(changed.get("dueAt").asString()).isEqualTo(dueAt);
+
+        // A reopening starts a new period, with the hours of the new priority
+        assertThat(json(move(number, requester, "IN_PROGRESS")).get("dueAt").asString()).isGreaterThan(dueAt);
+    }
+
     /** Refusals are the same for a ticket of another entity and for one that does not exist. */
     private void expectInvisible(long number, String token) {
         assertThat(json(get("/api/tickets", token)).get("totalItems").asLong()).isZero();

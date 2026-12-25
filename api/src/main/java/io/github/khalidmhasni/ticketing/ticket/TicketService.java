@@ -194,7 +194,10 @@ public class TicketService {
                     ticket.category().name(), change.category().name());
         }
         if (newPriority) {
-            tickets.updateDueDate(number);
+            // Once it is resolved, the statistics compare that moment with the date that applied then.
+            if (ticket.status() != Status.RESOLVED) {
+                tickets.updateDueDate(number);
+            }
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.PRIORITY,
                     ticket.priority().name(), change.priority().name());
         }

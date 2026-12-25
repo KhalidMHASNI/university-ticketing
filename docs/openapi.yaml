@@ -283,7 +283,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/number" }]
     put:
       operationId: setTicketClassification
-      summary: Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening.
+      summary: Change category and priority. Agent and admin only. A new priority sets a new dueAt, counted from the creation or the last reopening, but not on a RESOLVED ticket.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Classification" } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } } }
