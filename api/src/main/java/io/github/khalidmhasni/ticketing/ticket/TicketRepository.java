@@ -150,10 +150,25 @@ class TicketRepository {
         jdbc.sql("SELECT set_due_dates(:number)").param("number", number).query((row, rowNumber) -> true).single();
     }
 
-    /** Held until the end of the transaction. In the order of the numbers, so that two requests cannot block each other. */
+    /**
+     * Held until the end of the transaction. In the order of the numbers, so that two requests cannot block each other.
+     * NO KEY: PostgreSQL locks the main ticket of a linked one by itself, in no order, and must not have to wait for it.
+     */
     void lock(Long... numbers) {
-        jdbc.sql("SELECT number FROM ticket WHERE number = ANY (:numbers) ORDER BY number FOR UPDATE")
+        jdbc.sql("SELECT number FROM ticket WHERE number = ANY (:numbers) ORDER BY number FOR NO KEY UPDATE")
                 .param("numbers", numbers)
+                .query(Long.class)
+                .list();
+    }
+
+    /** The open tickets of this agent, held like those of lock(). */
+    List<Long> lockOpenOf(UUID assigneeId) {
+        return jdbc.sql("""
+                        SELECT number FROM ticket
+                        WHERE assignee_id = :assigneeId AND status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+                        ORDER BY number FOR NO KEY UPDATE
+                        """)
+                .param("assigneeId", assigneeId)
                 .query(Long.class)
                 .list();
     }

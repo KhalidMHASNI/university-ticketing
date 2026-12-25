@@ -241,6 +241,22 @@ class LinkedTicketTest extends ApiTest {
                 .query(Long.class).single(), "transactionid", request, main);
     }
 
+    /**
+     * PostgreSQL holds the main ticket like this for whoever changes a linked one twice, as a reply to a waiting ticket
+     * does. If the two had to wait for each other, one of them would fail.
+     */
+    @Test
+    void mainTicketIsResolvedWhileSomethingHappensOnALinkedOne() {
+        var main = create(other);
+        link(main, create(requester)).expectStatus().isOk();
+        move(main, agent, "IN_PROGRESS");
+
+        transaction.executeWithoutResult(held -> {
+            jdbc.sql("SELECT number FROM ticket WHERE number = ? FOR KEY SHARE").param(main).query(Long.class).single();
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () -> move(main, agent, "RESOLVED"));
+        });
+    }
+
     /** An administrator who changes the calendar holds it and then needs the tickets. */
     @ParameterizedTest
     @ValueSource(strings = {"link", "resolve"})
