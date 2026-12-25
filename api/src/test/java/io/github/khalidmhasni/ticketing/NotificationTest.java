@@ -67,10 +67,10 @@ class NotificationTest extends ApiTest {
         assertThat(types(requester)).isEmpty();
         clear();
 
+        // The ticket is theirs, so the answer starts it: still one event
         reply(agent, "Quel étage ?");
-        move(agent, "IN_PROGRESS");
         move(agent, "WAITING");
-        assertThat(types(requester)).containsExactly("STATUS", "STATUS", "REPLY");
+        assertThat(types(requester)).containsExactly("STATUS", "REPLY");
         assertThat(types(agent)).isEmpty();
 
         // This reply also moves the ticket: still one event
@@ -78,7 +78,7 @@ class NotificationTest extends ApiTest {
         assertThat(types(agent)).containsExactly("REPLY");
         move(admin, "RESOLVED");
         assertThat(types(agent)).containsExactly("STATUS", "REPLY");
-        assertThat(types(requester)).hasSize(4);
+        assertThat(types(requester)).hasSize(3);
         assertThat(types(admin)).isEmpty();
     }
 

@@ -211,13 +211,15 @@ class TicketSearchTest extends ApiTest {
         assertThat(version(ticket)).isEqualTo(1);
 
         say(ticket, "Note", true);
-        say(ticket, "Réponse", false);
         assertThat(version(ticket)).isEqualTo(1);
 
         change(ticket, "status", "\"status\": \"IN_PROGRESS\", \"version\": 1").expectStatus().isOk();
         assertThat(version(ticket)).isEqualTo(2);
         var assign = "\"assigneeId\": \"%s\"".formatted(agentId);
         change(ticket, "assignee", assign + ", \"version\": 2").expectStatus().isOk();
+        assertThat(version(ticket)).isEqualTo(3);
+        // It has an agent and is in progress: this reply changes neither
+        say(ticket, "Réponse", false);
         assertThat(version(ticket)).isEqualTo(3);
         change(ticket, "assignee", assign).expectStatus().isOk();
         assertThat(version(ticket)).isEqualTo(3);

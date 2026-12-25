@@ -204,7 +204,7 @@ class TicketTest extends ApiTest {
         var ticket = json(reply(number, agent, "Une précision"));
 
         assertThat(ticket.get("status").asString()).isEqualTo("WAITING");
-        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW");
+        assertThat(history(ticket)).containsExactly("Amina CREATED null NEW", "Karim ASSIGNEE null Karim");
     }
 
     @Test
