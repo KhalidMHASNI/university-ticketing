@@ -26,6 +26,7 @@ paths:
     get:
       operationId: getMe
       summary: The signed-in user. Creates or refreshes their profile from the token.
+      parameters: [{ name: Accept-Language, in: header, description: "Remembered as the language of emails to them. Anything else than these is ignored.", schema: { type: string, enum: [fr, ar, en] } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
         "401": { $ref: "#/components/responses/Problem" }

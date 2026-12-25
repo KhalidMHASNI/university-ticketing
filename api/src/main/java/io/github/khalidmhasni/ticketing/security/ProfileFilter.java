@@ -1,6 +1,7 @@
 package io.github.khalidmhasni.ticketing.security;
 
 import java.io.IOException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -36,7 +37,7 @@ class ProfileFilter extends OncePerRequestFilter {
             var role = Role.of(token);
             if (role.isEmpty()) {
                 users.removeRole(id);
-            } else if (!users.save(id, displayName(token), text(token, "email"), role.get())) {
+            } else if (!users.save(id, displayName(token), text(token, "email"), role.get(), language(request))) {
                 // Their token stays good for some minutes, or for as long as nobody closes their account in Keycloak.
                 Problems.write(response, HttpStatus.FORBIDDEN);
                 return;
@@ -52,6 +53,12 @@ class ProfileFilter extends OncePerRequestFilter {
                 .filter(name -> name != null && !name.isBlank())
                 .findFirst()
                 .orElseGet(token::getSubject);
+    }
+
+    /** Our web app names the one language that the person has chosen. Null for what browsers and other programs send. */
+    private static String language(HttpServletRequest request) {
+        var language = request.getHeader("Accept-Language");
+        return language != null && Set.of("fr", "ar", "en").contains(language) ? language : null;
     }
 
     /** PostgreSQL cannot store the character 0. */

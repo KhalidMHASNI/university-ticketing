@@ -43,6 +43,20 @@ spring:
       max-request-size: 11MB
       # Requests that are refused for another reason are not even received.
       resolve-lazily: true
+  task:
+    scheduling:
+      pool:
+        # So that a slow mail server does not hold up the other jobs.
+        size: 2
+  # Emails are off until SPRING_MAIL_HOST is set. See also app.email.
+  mail:
+    properties:
+      # Milliseconds. By default Jakarta Mail waits forever.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+      # Encrypted where the server offers it.
+      mail.smtp.starttls.enable: true
   lifecycle:
     # Below the 30 seconds Kubernetes waits before it kills a pod.
     timeout-per-shutdown-phase: 20s
@@ -66,6 +80,10 @@ server:
     max-swallow-size: 50MB
 
 app:
+  email:
+    # Both needed for emails: the sender, and where people open the app, such as https://tickets.example.org
+    from:
+    app-url:
   rate-limit:
     per-user: 600
     costly-per-user: 60
@@ -85,6 +103,10 @@ management:
     web:
       exposure:
         include: health, prometheus
+  health:
+    mail:
+      # The app works without it.
+      enabled: false
   endpoint:
     health:
       probes:

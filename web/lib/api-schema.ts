@@ -1326,7 +1326,10 @@ export interface operations {
     getMe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Remembered as the language of emails to them. Anything else than these is ignored. */
+                "Accept-Language"?: "fr" | "ar" | "en";
+            };
             path?: never;
             cookie?: never;
         };
@@ -2655,6 +2658,7 @@ type ReadonlyArray<T> = [
 ] extends [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
+export const pathsApiMeGetParametersHeaderAcceptLanguageValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/me"]["get"]["parameters"]["header"]["Accept-Language"]> = ["fr", "ar", "en"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["REQUESTER", "AGENT", "ADMIN"];
 export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"];
 export const priorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Priority"]> = ["LOW", "NORMAL", "HIGH", "URGENT"];

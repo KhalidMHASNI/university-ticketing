@@ -17,14 +17,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.khalidmhasni.ticketing.email.EmailRepository;
+
 @RestController
 @RequestMapping("/api")
 class UserController {
 
     private final UserRepository users;
+    private final EmailRepository emails;
 
-    UserController(UserRepository users) {
+    UserController(UserRepository users, EmailRepository emails) {
         this.users = users;
+        this.emails = emails;
     }
 
     @GetMapping("/me")
@@ -44,6 +48,9 @@ class UserController {
 
     @PutMapping("/users/{id}/entity")
     ManagedUser setEntity(@PathVariable UUID id, @RequestBody Attachment attachment) {
+        if (attachment.entityId() != null) {
+            emails.addAttached(id);
+        }
         users.setEntity(id, attachment.entityId());
         return get(id);
     }

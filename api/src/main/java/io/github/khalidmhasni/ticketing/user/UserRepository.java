@@ -35,19 +35,22 @@ public class UserRepository {
     /**
      * Creates or refreshes the profile. The entity is left alone: Keycloak does not know it.
      * An unchanged profile is not touched at all, because even a conflict that changes nothing locks the row on disk.
+     * The language may be null: then it stays as it is.
      * False, and nothing saved, if an administrator closed their access.
      */
-    public boolean save(UUID id, String name, String email, Role role) {
+    public boolean save(UUID id, String name, String email, Role role, String language) {
         return jdbc.sql("""
                         WITH saved AS (
-                            INSERT INTO app_user (id, name, email, role)
-                            SELECT :id, :name, :email, :role
+                            INSERT INTO app_user (id, name, email, role, language)
+                            SELECT :id, :name, :email, :role, coalesce(:language, 'fr')
                             WHERE NOT EXISTS (
                                 SELECT FROM app_user
                                 WHERE id = :id AND (NOT active
-                                    OR (name, email, role) IS NOT DISTINCT FROM (:name, :email, :role)))
+                                    OR (name, email, role, language)
+                                        IS NOT DISTINCT FROM (:name, :email, :role, coalesce(:language, language))))
                             ON CONFLICT (id) DO UPDATE
-                            SET name = excluded.name, email = excluded.email, role = excluded.role
+                            SET name = excluded.name, email = excluded.email, role = excluded.role,
+                                language = coalesce(:language, app_user.language)
                             WHERE app_user.active
                         )
                         SELECT NOT EXISTS (SELECT FROM app_user WHERE id = :id AND NOT active)
@@ -56,6 +59,7 @@ public class UserRepository {
                 .param("name", name)
                 .param("email", email)
                 .param("role", role.name())
+                .param("language", language)
                 .query(Boolean.class)
                 .single();
     }

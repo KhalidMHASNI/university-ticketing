@@ -92,6 +92,10 @@ country moved to permanent UTC+0 in September 2026). On Windows, use Git Bash.
    AUTH_KEYCLOAK_ISSUER=http://localhost:8081/realms/ticketing
    ```
 
+   Emails are off. To send them (a question was asked, a ticket was resolved, an account was attached), add
+   `SPRING_MAIL_HOST`, `APP_EMAIL_FROM` (the sender) and `APP_EMAIL_APP_URL` (where people open the app), and if your mail
+   server needs them `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
+
 2. Start PostgreSQL and Keycloak:
 
    ```bash

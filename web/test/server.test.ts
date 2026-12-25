@@ -71,3 +71,11 @@ test("sign-out deletes the session cookie, then ends the Keycloak session", asyn
   });
   expect(request.setCookie).toHaveBeenCalledWith(COOKIE, "", expect.objectContaining({ maxAge: 0 }));
 });
+
+test("the API learns the language of a page, for emails, and nothing about it from other calls", async () => {
+  const fetch = vi.fn(async (...call: [string, { headers: Record<string, string> }]) => Response.json({ calls: call.length }));
+  vi.stubGlobal("fetch", fetch);
+  await api("/api/me");
+  await api("/api/notifications/unread-count");
+  expect(fetch.mock.calls.map(([, { headers }]) => headers["Accept-Language"])).toEqual(["ar", undefined]);
+});

@@ -74,7 +74,12 @@ export async function api<T>(path: string, init?: Write): Promise<Result<T>> {
     const response = await fetch(env("API_URL") + path, {
       method: init?.method,
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: { Authorization: `Bearer ${tokens.accessToken}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${tokens.accessToken}`,
+        "Content-Type": "application/json",
+        // The language of emails to them. Asked for by every page, but never by a route, which does not know its language
+        ...(path === "/api/me" && { "Accept-Language": await getLocale() }),
+      },
       signal: AbortSignal.timeout(10_000),
     });
     if (response.ok) return { ok: true, data: response.status === 204 ? (undefined as T) : await response.json() };

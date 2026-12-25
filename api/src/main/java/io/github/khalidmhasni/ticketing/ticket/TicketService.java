@@ -14,6 +14,7 @@ import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
+import io.github.khalidmhasni.ticketing.email.EmailRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
 import io.github.khalidmhasni.ticketing.service.ServiceRepository;
@@ -37,14 +38,16 @@ public class TicketService {
     private final NotificationRepository notifications;
     private final AttachmentRepository attachments;
     private final ServiceRepository services;
+    private final EmailRepository emails;
 
     TicketService(TicketRepository tickets, UserRepository users, NotificationRepository notifications,
-            AttachmentRepository attachments, ServiceRepository services) {
+            AttachmentRepository attachments, ServiceRepository services, EmailRepository emails) {
         this.tickets = tickets;
         this.users = users;
         this.notifications = notifications;
         this.attachments = attachments;
         this.services = services;
+        this.emails = emails;
     }
 
     TicketPage list(Caller caller, TicketFilter filter, int page) {
@@ -246,6 +249,9 @@ public class TicketService {
             tickets.unlink(ticket.number(), caller.id());
         }
         tickets.setStatus(status, caller.id(), numbers);
+        if (status == Status.WAITING || status == Status.RESOLVED) {
+            emails.addAbout(status.name(), caller.id(), numbers);
+        }
     }
 
     /** Changes to one ticket wait for each other, so each one is checked against the result of the one before. */
