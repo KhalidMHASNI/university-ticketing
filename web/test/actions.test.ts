@@ -15,6 +15,7 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslation
 const id = "10000000-0000-4000-8000-000000000001";
 
 beforeEach(() => api.mockResolvedValue({ ok: true, data: { number: 7, subject: "s", description: "d" } }));
+const written = (status: string, body: string, internal = false) => ({ ok: true, data: { status, messages: [{ body, internal }] } });
 afterEach(() => vi.resetAllMocks());
 
 function form(fields: Record<string, string>) {
@@ -26,25 +27,41 @@ function form(fields: Record<string, string>) {
 const sent = () => api.mock.calls.map(([path, init]) => [init.method, path, init.body]);
 
 test("a reply goes to the requester, a note does not", async () => {
+  api.mockResolvedValue(written("NEW", "hello"));
   await sendReply(7, emptyForm, form({ body: "hello", internal: "true" }));
   await addNote(7, emptyForm, form({ body: "secret", internal: "false" }));
   expect(sent()).toEqual([
-    ["POST", "/api/tickets/7/messages", { body: "hello", internal: false }],
-    ["POST", "/api/tickets/7/messages", { body: "secret", internal: true }],
+    ["POST", "/api/tickets/7/messages", { requestId: null, body: "hello", internal: false }],
+    ["POST", "/api/tickets/7/messages", { requestId: null, body: "secret", internal: true }],
   ]);
 });
 
 test("a reply takes along the move that its button stands for, with the version that was on the page", async () => {
+  api.mockResolvedValue(written("RESOLVED", "x"));
   await sendReply(7, emptyForm, form({ body: "x", status: "RESOLVED", version: "3" }));
   await sendReply(7, emptyForm, form({ body: "x", status: "", version: "3" }));
-  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: false, status: "RESOLVED", version: 3 }, { body: "x", internal: false }]);
+  expect(sent().map(([, , body]) => body)).toEqual([{ requestId: null, body: "x", internal: false, status: "RESOLVED", version: 3 }, { requestId: null, body: "x", internal: false }]);
   api.mockClear();
   expect(await sendReply(7, emptyForm, form({ body: "x", status: "CLOSED" }))).toMatchObject({ failure: "invalid" });
   await addNote(7, emptyForm, form({ body: "x", status: "RESOLVED" }));
-  expect(sent().map(([, , body]) => body)).toEqual([{ body: "x", internal: true }]);
+  expect(sent().map(([, , body]) => body)).toEqual([{ requestId: null, body: "x", internal: true }]);
+});
+
+test("a reply that had got through already says so when its text or its button was changed since", async () => {
+  api.mockResolvedValueOnce({ ok: false, failure: "unavailable" });
+  expect(await sendReply(7, emptyForm, form({ requestId: id, body: "x" }))).toMatchObject({ message: "sendAgain", values: { requestId: id, body: "x" } });
+  expect(sent()).toMatchObject([["POST", "/api/tickets/7/messages", { requestId: id }]]);
+
+  api.mockResolvedValue(written("IN_PROGRESS", "x"));
+  const changed = await sendReply(7, emptyForm, form({ requestId: id, body: "x and more" }));
+  expect(changed).toMatchObject({ failure: "conflict", message: "alreadySent", values: { body: "x and more" } });
+  expect(isUuid(changed.values.requestId!) && changed.values.requestId !== id).toBe(true);
+  // The text is there, so it must not be sent again; the ticket did not move
+  expect(await sendReply(7, emptyForm, form({ requestId: id, body: "x", status: "RESOLVED" }))).toMatchObject({ message: "alreadySentOnly", values: { body: "" } });
 });
 
 test("a success refreshes the page, a conflict too but keeps the text", async () => {
+  api.mockResolvedValue(written("NEW", "x"));
   expect(await sendReply(7, emptyForm, form({ body: "x" }))).toMatchObject({ attempt: 1, done: true, values: {} });
   expect(refresh).toHaveBeenCalledTimes(1);
   api.mockResolvedValue({ ok: false, failure: "conflict" });

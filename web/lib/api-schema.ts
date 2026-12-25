@@ -1822,6 +1822,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says.
+                     */
+                    requestId?: string | null;
                     /** @description Not blank. */
                     body: string;
                     /** @default false */

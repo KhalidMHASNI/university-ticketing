@@ -111,6 +111,7 @@ async function messageForms(me: User) {
   for (const { html, action } of written) {
     const data = new FormData();
     data.set("body", "x");
+    api.mockResolvedValue({ ok: true, data: { messages: [] } });
     await action(emptyForm, data);
     results.push({ html, sent: api.mock.lastCall });
   }
@@ -124,12 +125,12 @@ test("what an agent is told about a message is what happens to it", async () => 
   const [reply, note, ...others] = await messageForms(agent);
   expect(others).toEqual([]);
 
-  expect(reply!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "x", internal: false } }]);
+  expect(reply!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: null, body: "x", internal: false } }]);
   for (const words of replyWords) expect(reply!.html).toContain(words);
   for (const words of noteWords) expect(reply!.html).not.toContain(words);
   expect(reply!.html).not.toContain("internal-note");
 
-  expect(note!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { body: "x", internal: true } }]);
+  expect(note!.sent).toEqual(["/api/tickets/7/messages", { method: "POST", body: { requestId: null, body: "x", internal: true } }]);
   for (const words of noteWords) expect(note!.html).toContain(words);
   for (const words of replyWords) expect(note!.html).not.toContain(words);
   expect(note!.html).toContain("internal-note");
@@ -137,7 +138,7 @@ test("what an agent is told about a message is what happens to it", async () => 
 
 test("a requester gets the reply form only", async () => {
   const written = await messageForms({ ...agent, role: "REQUESTER" });
-  expect(written.map(({ sent }) => sent![1]!.body)).toEqual([{ body: "x", internal: false }]);
+  expect(written.map(({ sent }) => sent![1]!.body)).toEqual([{ requestId: null, body: "x", internal: false }]);
 });
 
 test("a reply can wait for the answer or resolve, in one step, where that makes sense", async () => {

@@ -65,10 +65,26 @@ export async function addNote(number: number, previous: FormState, form: FormDat
   return addMessage(number, true, previous, form);
 }
 
-async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move = {}): Promise<FormState> {
-  const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH });
-  if (!valid) return { attempt: previous.attempt + 1, errors, values };
-  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, internal, ...move } });
+async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move: { status?: Status; version?: number } = {}): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { requestId: 36, body: TEXT_LENGTH }, ["requestId"]);
+  const attempt = previous.attempt + 1;
+  if (!valid) return { attempt, errors, values };
+  if (!isTicketNumber(String(number))) return rejected(previous);
+  const result = await api<TicketDetail>(`/api/tickets/${number}/messages`, {
+    method: "POST",
+    body: { requestId: values.requestId || null, body: values.body, internal, ...move },
+  });
+  if (result.ok || result.failure === "conflict") refresh();
+  const t = await getTranslations("ticket");
+  if (!result.ok) {
+    return { attempt, failure: result.failure, message: result.failure === "unavailable" ? t("sendAgain") : undefined, errors: {}, values };
+  }
+  // Two ways to see that an earlier attempt got through after all, and that something was changed since
+  const ticket = result.data;
+  const again = (message: string, body: string): FormState => ({ attempt, failure: "conflict", message, errors: {}, values: { body, requestId: crypto.randomUUID() } });
+  if (!ticket.messages.some((message) => message.internal === internal && message.body === values.body)) return again(t("alreadySent"), values.body);
+  if (move.status && ticket.status !== move.status) return again(t("alreadySentOnly"), "");
+  return { attempt, done: true, errors: {}, values: {} };
 }
 
 export async function moveTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {
@@ -155,7 +171,7 @@ function seenVersion(form: FormData): number | undefined {
 
 function update(
   number: number,
-  part: "messages" | "status" | "assignee" | "classification" | "needed-on" | "rating" | `attachments/${string}`,
+  part: "status" | "assignee" | "classification" | "needed-on" | "rating" | `attachments/${string}`,
   previous: FormState,
   values: FormState["values"],
   init: Parameters<typeof submit>[3],

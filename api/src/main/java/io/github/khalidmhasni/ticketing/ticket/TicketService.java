@@ -121,6 +121,10 @@ public class TicketService {
         }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
+        // Before the other checks: the first one raised the version, and may have resolved the ticket.
+        if (tickets.isWritten(number, caller.id(), message.requestId())) {
+            return get(caller, number);
+        }
         rejectIfOutdated(ticket, message.version());
         rejectIfClosed(ticket);
         if (message.status() != null && ticket.status() == Status.RESOLVED) {

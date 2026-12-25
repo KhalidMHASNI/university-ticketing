@@ -65,6 +65,17 @@ class RequesterTest extends ApiTest {
     }
 
     @Test
+    void ticketForACallerThatIsSentAgainIsOneTicketAndOneNotification() {
+        var request = "{\"requestId\": \"%s\", ".formatted(UUID.randomUUID()) + TICKET.strip().substring(1);
+        var path = "/api/requesters/%s/tickets".formatted(callerId);
+
+        var first = json(post(path, agent, request));
+
+        assertThat(json(post(path, agent, request)).get("number")).isEqualTo(first.get("number"));
+        assertThat(types(caller)).containsExactly("OPENED_FOR_YOU");
+    }
+
+    @Test
     void peopleAreFoundByTheWordsOfTheirNameWithoutTheirEmail() {
         jdbc.sql("UPDATE app_user SET email = 'secret@example.test' WHERE id = ?").param(callerId).update();
 

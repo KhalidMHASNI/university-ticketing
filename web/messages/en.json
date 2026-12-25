@@ -278,7 +278,10 @@
     "backToList": "Back to the list",
     "closedForRequester": "This ticket is closed and takes no more messages. If the problem comes back, open a new ticket and mention this number.",
     "question": "{name} is waiting for your answer",
-    "answer": "Answer now"
+    "answer": "Answer now",
+    "sendAgain": "The service did not answer. Send again: the same text will not be saved twice.",
+    "alreadySent": "An earlier version of this text was already saved: it is in the conversation above. To send this one too, send again.",
+    "alreadySentOnly": "Your reply had already been sent, but the status of the ticket was not changed. Change it separately."
   },
   "moves": {
     "NEW": "Move back to new",

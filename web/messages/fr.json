@@ -278,7 +278,10 @@
     "backToList": "Retour à la liste",
     "closedForRequester": "Ce ticket est clos et n’accepte plus de message. Si le problème revient, ouvrez un nouveau ticket en rappelant ce numéro.",
     "question": "{name} attend votre réponse",
-    "answer": "Répondre maintenant"
+    "answer": "Répondre maintenant",
+    "sendAgain": "Le service n’a pas répondu. Envoyez à nouveau : le même texte ne sera pas enregistré deux fois.",
+    "alreadySent": "Une première version de ce texte a déjà été enregistrée : elle est dans les échanges ci-dessus. Pour envoyer aussi celle-ci, envoyez à nouveau.",
+    "alreadySentOnly": "Votre réponse avait déjà été envoyée, mais le statut du ticket n’a pas été changé. Changez-le à part."
   },
   "moves": {
     "NEW": "Remettre à l’état nouveau",

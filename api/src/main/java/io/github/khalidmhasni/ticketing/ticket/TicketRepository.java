@@ -382,13 +382,27 @@ class TicketRepository {
                 .update();
     }
 
+    /** To be asked while the ticket is locked: the same request at the same moment waits there. Never for null. */
+    boolean isWritten(long number, UUID authorId, UUID requestId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT FROM ticket_message
+                            WHERE ticket_number = :number AND author_id = :authorId AND request_id = :requestId::uuid)
+                        """)
+                .param("number", number)
+                .param("authorId", authorId)
+                .param("requestId", requestId)
+                .query(Boolean.class)
+                .single();
+    }
+
     void addMessage(long number, Caller author, NewMessage message) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, internal)
-                        VALUES (:number, :authorId, :fromStaff, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, request_id, from_staff, body, internal)
+                        VALUES (:number, :authorId, :requestId, :fromStaff, :body, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
+                .param("requestId", message.requestId())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
                 .param("internal", message.internal())

@@ -209,6 +209,7 @@ paths:
               type: object
               required: [body]
               properties:
+                requestId: { type: [string, "null"], format: uuid, description: "Optional. A random id for this request. Sent again by the same person for the same ticket, it writes and moves nothing and returns the ticket as it is now, whatever the rest says." }
                 body: { type: string, minLength: 1, maxLength: 5000, description: Not blank. }
                 internal: { type: boolean, default: false }
                 status: { type: [string, "null"], enum: [WAITING, RESOLVED, null], description: "Agent and admin only (403), and not with an internal note (400)." }

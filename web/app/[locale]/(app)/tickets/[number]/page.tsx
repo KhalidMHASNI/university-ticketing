@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DateTime } from "@/components/date-time";
 import { FailureMessage } from "@/components/failure-message";
-import { ActionForm, FormDetails, OneFormAtATime, SelectField, SubmitButton, TextField } from "@/components/form";
+import { ActionForm, FormDetails, OneFormAtATime, RequestId, SelectField, SubmitButton, TextField } from "@/components/form";
 import { MessageList } from "@/components/message-list";
 import { ServiceIcon } from "@/components/service-icon";
 import { Files } from "@/components/ticket/files";
@@ -372,6 +372,7 @@ export default async function TicketPage(props: Props) {
               active={!isClosed}
               className="panel mt-6 p-5"
             >
+              <RequestId value={crypto.randomUUID()} />
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg">{t("ticket.reply")}</h3>
                 {templates?.ok && templates.data.length > 0 && <ReplyTemplates templates={templates.data} />}
@@ -422,6 +423,7 @@ export default async function TicketPage(props: Props) {
               active={!isClosed}
               className="internal-note mt-5"
             >
+              <RequestId value={crypto.randomUUID()} />
               {/* Closed at first: writing a note is a choice, and the reply form is not next to a twin */}
               <FormDetails summary={t("ticket.addNote")} className="text-note">
                 <div className="mt-2">
