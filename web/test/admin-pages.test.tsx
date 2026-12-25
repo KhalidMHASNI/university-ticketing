@@ -15,6 +15,8 @@ import SlaPage from "@/app/[locale]/(app)/admin/sla/page";
 import TemplatePage from "@/app/[locale]/(app)/admin/templates/[id]/page";
 import TemplatesPage from "@/app/[locale]/(app)/admin/templates/page";
 import UsersPage from "@/app/[locale]/(app)/admin/users/page";
+import HandOverPage from "@/app/[locale]/(app)/admin/workload/[person]/page";
+import WorkloadPage from "@/app/[locale]/(app)/admin/workload/page";
 import HelpArticlePage from "@/app/[locale]/(app)/help/[id]/page";
 import HelpPage from "@/app/[locale]/(app)/help/page";
 import type { Article, Role } from "@/lib/api";
@@ -49,6 +51,8 @@ afterEach(() => vi.resetAllMocks());
 const pages = {
   entities: () => EntitiesPage(),
   users: () => UsersPage(),
+  workload: () => WorkloadPage(),
+  handOver: () => HandOverPage(props({ person: "none" })),
   templates: () => TemplatesPage(props({})),
   template: () => TemplatePage(props({ id: "new" })),
   announcements: () => AnnouncementsPage(props({})),
@@ -108,6 +112,27 @@ test("only a requester is sent on to a new ticket, in the category of the articl
   expect(show(await HelpArticlePage(props({ id })))).toContain("/tickets/new?category=NETWORK");
   user.role = "AGENT";
   expect(show(await HelpArticlePage(props({ id })))).not.toContain("/tickets/new");
+});
+
+test("the tickets of somebody can go to the other agents or to nobody, not to who is no longer an agent", async () => {
+  user.role = "ADMIN";
+  const load = (person: object | null, agent: boolean, open: number) => ({ person, agent, open, waiting: 0, late: 0 });
+  const loads = [load(null, false, 2), load({ id, name: "Karim" }, true, 1), load({ id: "b", name: "Sara" }, true, 0), load({ id: "c", name: "Left" }, false, 4)];
+  const ticket = { number: 12, subject: "Printer", status: "NEW", priority: "LOW", createdAt: "2026-12-20T10:00:00Z", dueAt: "2026-12-30T10:00:00Z", overdue: false, resolvedAt: null };
+  api.mockImplementation(async (path) => ({ ok: true, data: path === "/api/workload" ? loads : [ticket] }));
+
+  const list = show(await WorkloadPage());
+  expect(list).toContain(`/admin/workload/${id}`);
+  expect(list).toContain("/admin/workload/none");
+  expect(list).not.toContain("/admin/workload/b");
+  expect(list.match(/No longer an agent/g)).toHaveLength(1);
+
+  const page = show(await HandOverPage(props({ person: id })));
+  expect(page).toMatch(/<input type="checkbox"[^>]*name="ticket-12"[^>]*checked=""/);
+  expect([...page.matchAll(/<option value="([^"]*)"/g)].map(([, value]) => value)).toEqual(["", "b", "none"]);
+  expect(api).toHaveBeenCalledWith(`/api/workload/tickets?assignee=${id}`);
+  expect([...show(await HandOverPage(props({ person: "none" }))).matchAll(/<option value="([^"]*)"/g)].map(([, value]) => value)).toEqual(["", id, "b"]);
+  await expect(HandOverPage(props({ person: "x" }))).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
 });
 
 test("a search that finds nothing is counted, once and for all categories only", async () => {

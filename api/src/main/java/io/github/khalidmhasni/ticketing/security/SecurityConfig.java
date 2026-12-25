@@ -58,7 +58,9 @@ class SecurityConfig {
                         // Only matches on the management port, which must not be reachable from outside.
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
-                        .requestMatchers("/api/audit", "/api/setup", "/api/article-proposals/**", "/api/article-feedback").hasRole(ADMIN)
+                        .requestMatchers("/api/audit", "/api/setup", "/api/article-proposals/**", "/api/article-feedback",
+                                "/api/workload/**")
+                        .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/missed-searches").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/missed-searches/**").hasRole(ADMIN)
                         .requestMatchers("/api/articles/*/feedback").hasAnyRole(REQUESTER, AGENT, ADMIN)

@@ -63,6 +63,23 @@ test("an article made from a proposal says so", async () => {
   expect(sent()).toEqual([["POST", `/api/articles?proposal=${id}`, { ...article, published: false }]]);
 });
 
+test("only the ticked tickets are handed over, and the page says when some were not", async () => {
+  const ticked = { to: "none", "ticket-12": "on", "ticket-15": "on", "ticket-x": "on" };
+  api.mockResolvedValue({ ok: true, data: { count: 2 } });
+  expect(await actions.moveTickets(id, emptyForm, form(ticked))).toMatchObject({ done: true });
+  expect(sent()).toEqual([["POST", "/api/workload/moves", { from: id, to: null, numbers: [12, 15] }]]);
+  api.mockResolvedValue({ ok: true, data: { count: 1 } });
+  expect(await actions.moveTickets(null, emptyForm, form({ ...ticked, to: id }))).toMatchObject({ failure: "conflict", message: "someLeft" });
+  expect(api).toHaveBeenCalledTimes(2);
+
+  // What was ticked comes back, so that nothing else moves the next time
+  expect(await actions.moveTickets(id, emptyForm, form({ to: "", "ticket-12": "on" }))).toMatchObject({ errors: { to: { key: "required" } }, values: { "ticket-12": "on" } });
+  expect(await actions.moveTickets(id, emptyForm, form({ to: "none" }))).toMatchObject({ message: "noneTicked" });
+  expect(await actions.moveTickets("x", emptyForm, form(ticked))).toMatchObject({ failure: "invalid" });
+  expect(await actions.moveTickets(id, emptyForm, form({ ...ticked, to: "me" }))).toMatchObject({ failure: "invalid" });
+  expect(api).toHaveBeenCalledTimes(2);
+});
+
 test("a service is sent whole, whether it is saved or switched off", async () => {
   const texts = { nameFr: "a", nameAr: "b", nameEn: "c", descriptionFr: "d", descriptionAr: "e", descriptionEn: "f", hintFr: "g\nh", hintAr: "i", hintEn: "j" };
   const service = { ...texts, category: "NETWORK", priority: "HIGH", icon: "VIDEO", position: "0" };

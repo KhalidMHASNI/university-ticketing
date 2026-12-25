@@ -16,6 +16,7 @@ export type Article = Schemas["Article"];
 export type ArticleDraft = Schemas["ArticleDraft"];
 export type ArticleFeedback = Schemas["ArticleFeedback"];
 export type ArticleProposal = Schemas["ArticleProposal"];
+export type Load = Schemas["Load"];
 export type MissedSearch = Schemas["MissedSearch"];
 export type Category = Schemas["Category"];
 export type Sla = Schemas["Sla"];

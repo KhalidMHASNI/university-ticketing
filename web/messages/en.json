@@ -105,7 +105,8 @@
       "board": "Board"
     },
     "calendar": "Calendar",
-    "services": "Services"
+    "services": "Services",
+    "workload": "Workload"
   },
   "ui": {
     "trail": "Breadcrumb",
@@ -497,7 +498,8 @@
       "serviceChanged": "{actor} changed a service of the catalogue.",
       "entityDeleted": "{actor} deleted an entity.",
       "proposalRefused": "{actor} dismissed a proposed article.",
-      "missedSettled": "{actor} removed a search that found nothing from the list."
+      "missedSettled": "{actor} removed a search that found nothing from the list.",
+      "ticketsMoved": "{actor} handed tickets over to somebody else."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -1063,5 +1065,28 @@
     "personal": "The text still has the requester’s name, address or one of their numbers, or the ticket number. Remove them, then propose it again.",
     "others": "Other answers sent",
     "use": "Start from this answer"
+  },
+  "workload": {
+    "title": "Workload",
+    "intro": "The tickets each person still has to deal with. Before leave or a departure, open a line to hand its tickets over to a colleague.",
+    "person": "Agent",
+    "open": "To deal with",
+    "waiting": "Waiting for the requester",
+    "late": "Of which overdue",
+    "nobody": "Nobody",
+    "former": "No longer an agent",
+    "handOver": "Hand over tickets",
+    "of": "Tickets of {name}",
+    "ofNobody": "Tickets of nobody",
+    "count": "{count, plural, =0 {No ticket to deal with} one {{n} ticket to deal with or waiting} other {{n} tickets to deal with or waiting}}",
+    "to": "Hand the ticked tickets over to",
+    "choose": "Choose a person",
+    "move": "Hand over",
+    "hint": "All tickets are ticked: untick those that stay. The person you choose is told, and the history of each ticket keeps the change.",
+    "first": "{count, plural, one {Only the {n} ticket that is due first is shown.} other {Only the {n} tickets that are due first are shown.}}",
+    "picks": "Tickets to hand over",
+    "moved": "Tickets handed over.",
+    "noneTicked": "Tick at least one ticket.",
+    "someLeft": "{count, plural, one {{n} ticket was not handed over: it was resolved or given to somebody else in the meantime. Any others were.} other {{n} tickets were not handed over: they were resolved or given to somebody else in the meantime. Any others were.}}"
   }
 }

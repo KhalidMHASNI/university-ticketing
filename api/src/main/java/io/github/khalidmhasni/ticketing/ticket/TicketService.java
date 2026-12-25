@@ -24,6 +24,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketRepository.Refusal;
+import io.github.khalidmhasni.ticketing.ticket.WorkloadController.Move;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Service
@@ -157,6 +158,20 @@ public class TicketService {
             notifications.add(Notification.Type.ASSIGNED, number, caller.id());
         }
         return get(caller, number);
+    }
+
+    /** Hands tickets over from one person, or nobody, to another. Returns how many moved. */
+    @Transactional
+    int move(Caller caller, Move move) {
+        if (Objects.equals(move.from(), move.to())
+                || move.to() != null && users.findAgents().stream().noneMatch(agent -> agent.id().equals(move.to()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not an agent, or the same person");
+        }
+        var numbers = move.numbers().toArray(Long[]::new);
+        tickets.lock(numbers);
+        var moved = tickets.move(move.from(), move.to(), caller.id(), numbers);
+        moved.forEach(number -> notifications.add(Notification.Type.ASSIGNED, number, caller.id()));
+        return moved.size();
     }
 
     @Transactional

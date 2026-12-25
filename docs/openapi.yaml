@@ -653,6 +653,32 @@ paths:
         "204": { description: Settled }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /api/workload:
+    get:
+      operationId: listWorkload
+      summary: >-
+        Unresolved tickets of nobody, of each agent, and of whoever else still has any. Admin only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Load" } } } } }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/workload/tickets:
+    get:
+      operationId: listWorkloadTickets
+      summary: At most 100 unresolved tickets of one person, or of nobody without the parameter; the first to be due first. Admin only.
+      parameters: [{ name: assignee, in: query, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Ticket" } } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/workload/moves:
+    post:
+      operationId: moveTickets
+      summary: Hands tickets over. Those that are resolved or not with "from" any more are left alone. Admin only.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Move" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Moved" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
   /api/audit:
     get:
       operationId: listAudit
@@ -1151,6 +1177,27 @@ components:
         words: { type: string }
         times: { type: integer }
         lastAt: { type: string, format: date-time }
+    Load:
+      type: object
+      required: [person, agent, open, waiting, late]
+      properties:
+        person: { oneOf: [{ $ref: "#/components/schemas/Person" }, { type: "null" }], description: Null for the tickets of nobody. }
+        agent: { type: boolean, description: False for nobody and for somebody who is no longer an agent. }
+        open: { type: integer, description: New or in progress. }
+        waiting: { type: integer }
+        late: { type: integer, description: Among the open ones. }
+    Move:
+      type: object
+      required: [from, to, numbers]
+      properties:
+        from: { type: [string, "null"], format: uuid, description: Null for nobody. }
+        to: { type: [string, "null"], format: uuid, description: An agent, or null for nobody. }
+        numbers: { type: array, minItems: 1, maxItems: 100, items: { type: integer, format: int64 } }
+    Moved:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer }
     AuditEntry:
       type: object
       required: [id, actor, method, path, at]

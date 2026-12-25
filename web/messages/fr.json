@@ -105,7 +105,8 @@
       "board": "Tableau"
     },
     "calendar": "Calendrier",
-    "services": "Services"
+    "services": "Services",
+    "workload": "Charge des agents"
   },
   "ui": {
     "trail": "Fil d’Ariane",
@@ -497,7 +498,8 @@
       "serviceChanged": "{actor} a modifié un service du catalogue.",
       "entityDeleted": "{actor} a supprimé une entité.",
       "proposalRefused": "{actor} a écarté une proposition d’article.",
-      "missedSettled": "{actor} a retiré une recherche sans résultat de la liste."
+      "missedSettled": "{actor} a retiré une recherche sans résultat de la liste.",
+      "ticketsMoved": "{actor} a confié des tickets à une autre personne."
     },
     "about": {
       "entityChanged": "{actor} a modifié l’entité « {name} ».",
@@ -1063,5 +1065,28 @@
     "personal": "Le texte contient encore le nom, l’adresse ou un numéro du demandeur, ou le numéro du ticket. Retirez-les, puis proposez de nouveau.",
     "others": "Autres réponses envoyées",
     "use": "Partir de cette réponse"
+  },
+  "workload": {
+    "title": "Charge des agents",
+    "intro": "Les tickets que chacun doit encore traiter. Avant un congé ou un départ, ouvrez une ligne pour confier ses tickets à un collègue.",
+    "person": "Agent",
+    "open": "À traiter",
+    "waiting": "En attente du demandeur",
+    "late": "Dont en retard",
+    "nobody": "Personne",
+    "former": "N’est plus agent",
+    "handOver": "Confier des tickets",
+    "of": "Tickets de {name}",
+    "ofNobody": "Tickets sans agent",
+    "count": "{count, plural, =0 {Aucun ticket à traiter} one {{n} ticket à traiter ou en attente} other {{n} tickets à traiter ou en attente}}",
+    "to": "Confier les tickets cochés à",
+    "choose": "Choisissez une personne",
+    "move": "Confier les tickets",
+    "hint": "Tous les tickets sont cochés : décochez ceux qui ne changent pas de mains. La personne choisie est prévenue et l’historique de chaque ticket garde le changement.",
+    "first": "{count, plural, one {Seul {n} ticket est affiché, celui dont l’échéance est la plus proche.} other {Seuls les {n} tickets dont l’échéance est la plus proche sont affichés.}}",
+    "picks": "Tickets à confier",
+    "moved": "Tickets confiés.",
+    "noneTicked": "Cochez au moins un ticket.",
+    "someLeft": "{count, plural, one {{n} ticket n’a pas changé de mains : il a été résolu ou confié à quelqu’un d’autre entre-temps. Les autres sont confiés.} other {{n} tickets n’ont pas changé de mains : ils ont été résolus ou confiés à quelqu’un d’autre entre-temps. Les autres sont confiés.}}"
   }
 }

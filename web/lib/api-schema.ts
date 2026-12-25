@@ -844,6 +844,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unresolved tickets of nobody, of each agent, and of whoever else still has any. Admin only. */
+        get: operations["listWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** At most 100 unresolved tickets of one person, or of nobody without the parameter; the first to be due first. Admin only. */
+        get: operations["listWorkloadTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hands tickets over. Those that are resolved or not with "from" any more are left alone. Admin only. */
+        post: operations["moveTickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit": {
         parameters: {
             query?: never;
@@ -1427,6 +1478,33 @@ export interface components {
             times: number;
             /** Format: date-time */
             lastAt: string;
+        };
+        Load: {
+            /** @description Null for the tickets of nobody. */
+            person: components["schemas"]["Person"] | null;
+            /** @description False for nobody and for somebody who is no longer an agent. */
+            agent: boolean;
+            /** @description New or in progress. */
+            open: number;
+            waiting: number;
+            /** @description Among the open ones. */
+            late: number;
+        };
+        Move: {
+            /**
+             * Format: uuid
+             * @description Null for nobody.
+             */
+            from: string | null;
+            /**
+             * Format: uuid
+             * @description An agent
+             */
+            to: string | null;
+            numbers: number[];
+        };
+        Moved: {
+            count: number;
         };
         AuditEntry: {
             /** Format: int64 */
@@ -2989,6 +3067,77 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listWorkload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Load"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listWorkloadTickets: {
+        parameters: {
+            query?: {
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    moveTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moved"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listAudit: {
