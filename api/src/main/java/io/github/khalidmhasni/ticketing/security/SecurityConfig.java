@@ -70,7 +70,7 @@ class SecurityConfig {
                         .requestMatchers("/api/calendar/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers("/api/settings/**").hasRole(ADMIN)
-                        .requestMatchers("/api/agents").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers("/api/agents", "/api/requesters/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasRole(REQUESTER)
                         .requestMatchers("/api/tickets/export", "/api/tickets/*/assignee", "/api/tickets/*/classification",
                                 "/api/tickets/*/needed-on", "/api/tickets/*/linked", "/api/tickets/*/main")

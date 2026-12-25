@@ -111,6 +111,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requesters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The people for whom a ticket can be opened, the first 20 by name. Agent and admin only.
+         * @description Requesters attached to an entity whose name has all the words, in any order, without regard to case, accents or vowel signs.
+         */
+        get: operations["findRequesters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requesters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        /** One of them, with their open tickets. Agent and admin only. */
+        get: operations["getRequester"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requesters/{id}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a ticket for this person, such as during a call. Agent and admin only.
+         * @description It is their ticket, for their entity: they follow it and rate it. The CREATED entry of its history has the caller as
+         *     actor, and they get an OPENED_FOR_YOU notification. 404 for someone who is not a requester or has no entity.
+         */
+        post: operations["createTicketFor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets": {
         parameters: {
             query?: never;
@@ -751,6 +813,19 @@ export interface components {
             id: string;
             name: string;
         };
+        Requester: {
+            /**
+             * Format: uuid
+             * @description The Keycloak subject.
+             */
+            id: string;
+            name: string;
+            entity: components["schemas"]["Entity"];
+        };
+        RequesterDetail: components["schemas"]["Requester"] & {
+            /** @description Those that are NEW, IN_PROGRESS or WAITING, the latest first, 20 at most. */
+            openTickets: components["schemas"]["Ticket"][];
+        };
         User: {
             /**
              * Format: uuid
@@ -817,6 +892,24 @@ export interface components {
             totalPages: number;
             /** Format: int64 */
             totalItems: number;
+        };
+        NewTicket: {
+            category: components["schemas"]["Category"];
+            priority: components["schemas"]["Priority"];
+            /**
+             * Format: uuid
+             * @description Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count.
+             */
+            serviceId?: string | null;
+            /** @description Not blank. */
+            subject: string;
+            /** @description Not blank. */
+            description: string;
+            /**
+             * Format: date
+             * @description Optional. The day for which it is needed: today in Morocco or later, within a year (400 otherwise). See Ticket.dueAt.
+             */
+            neededOn?: string | null;
         };
         TicketDetail: components["schemas"]["Ticket"] & {
             description: string;
@@ -1035,10 +1128,10 @@ export interface components {
             /** Format: int64 */
             id: number;
             /**
-             * @description Never sent to the actor. NEW_TICKET to all agents and admins; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
+             * @description Never sent to the actor. NEW_TICKET to all agents and admins; OPENED_FOR_YOU to the requester of a ticket that an agent typed; ASSIGNED to the assignee; REPLY and STATUS to the requester and the assignee, or to all agents and admins if a requester did it and no agent is assigned, STATUS only once when linked tickets change together; INTERNAL_NOTE to the assignee; OVERDUE to the assignee, or to all agents and admins if there is none; again only if the ticket was not overdue in between.
              * @enum {string}
              */
-            type: "NEW_TICKET" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
+            type: "NEW_TICKET" | "OPENED_FOR_YOU" | "ASSIGNED" | "REPLY" | "INTERNAL_NOTE" | "STATUS" | "OVERDUE";
             /** Format: int64 */
             ticketNumber: number;
             subject: string;
@@ -1440,6 +1533,84 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    findRequesters: {
+        parameters: {
+            query: {
+                /** @description Not blank. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requester"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getRequester: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequesterDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createTicketFor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTicket"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     listTickets: {
         parameters: {
             query?: {
@@ -1493,24 +1664,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    category: components["schemas"]["Category"];
-                    priority: components["schemas"]["Priority"];
-                    /**
-                     * Format: uuid
-                     * @description Optional. An active service, 400 otherwise. Its category and priority are suggestions: those sent here count.
-                     */
-                    serviceId?: string | null;
-                    /** @description Not blank. */
-                    subject: string;
-                    /** @description Not blank. */
-                    description: string;
-                    /**
-                     * Format: date
-                     * @description Optional. The day for which it is needed: today in Morocco or later, within a year (400 otherwise). See Ticket.dueAt.
-                     */
-                    neededOn?: string | null;
-                };
+                "application/json": components["schemas"]["NewTicket"];
             };
         };
         responses: {
@@ -2598,7 +2752,7 @@ export const categoryValues: ReadonlyArray<FlattenedDeepRequired<components>["sc
 export const linkProblemRefusedReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LinkProblem"]["refused"]["reason"]> = ["UNKNOWN", "SAME_TICKET", "NOT_OPEN", "LINKED_ELSEWHERE", "HAS_LINKED_TICKETS"];
 export const historyEntryTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HistoryEntry"]["type"]> = ["CREATED", "STATUS", "ASSIGNEE", "CATEGORY", "PRIORITY", "LINKED", "UNLINKED", "NEEDED_ON"];
 export const workingHoursDayValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WorkingHours"]["day"]> = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
-export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
+export const notificationTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Notification"]["type"]> = ["NEW_TICKET", "OPENED_FOR_YOU", "ASSIGNED", "REPLY", "INTERNAL_NOTE", "STATUS", "OVERDUE"];
 export const newAnnouncementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NewAnnouncement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const announcementLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Announcement"]["level"]> = ["INFO", "WARNING", "OUTAGE"];
 export const serviceIconValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceIcon"]> = ["ACCOUNT", "NETWORK", "LEARNING", "RECORDS", "EXAM", "VIDEO", "EQUIPMENT", "SOFTWARE", "WEBSITE", "PRINTING", "OTHER"];

@@ -19,6 +19,7 @@ import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
 import io.github.khalidmhasni.ticketing.service.ServiceRepository;
+import io.github.khalidmhasni.ticketing.ticket.RequesterController.RequesterDetail;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
@@ -26,6 +27,7 @@ import io.github.khalidmhasni.ticketing.ticket.TicketController.NewTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.HistoryEntry;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail.LinkedTicket;
 import io.github.khalidmhasni.ticketing.ticket.TicketRepository.Refusal;
+import io.github.khalidmhasni.ticketing.user.Requester;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Service
@@ -62,15 +64,38 @@ public class TicketService {
         return detail(caller, findVisible(caller, number));
     }
 
+    RequesterDetail getRequester(UUID id) {
+        var requester = findRequester(id);
+        return new RequesterDetail(id, requester.name(), requester.entity(), tickets.findOpenOf(id));
+    }
+
     @Transactional
     TicketDetail create(Caller caller, NewTicket ticket) {
+        return create(caller, caller.id(), ticket);
+    }
+
+    /** The history says who typed it, and the requester is told. */
+    @Transactional
+    TicketDetail createFor(Caller caller, UUID requesterId, NewTicket ticket) {
+        findRequester(requesterId);
+        var created = create(caller, requesterId, ticket);
+        notifications.add(Notification.Type.OPENED_FOR_YOU, created.ticket().number(), caller.id());
+        return created;
+    }
+
+    private Requester findRequester(UUID id) {
+        return users.findRequester(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown requester, or without an entity"));
+    }
+
+    private TicketDetail create(Caller caller, UUID requesterId, NewTicket ticket) {
         if (ticket.serviceId() != null && !services.isActive(ticket.serviceId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
         rejectImpossibleDay(ticket.neededOn());
         tickets.keepCalendar();
-        var number = tickets.create(caller.id(), ticket).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not attached to an entity yet"));
+        var number = tickets.create(requesterId, ticket).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet"));
         tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
         notifications.add(Notification.Type.NEW_TICKET, number, caller.id());

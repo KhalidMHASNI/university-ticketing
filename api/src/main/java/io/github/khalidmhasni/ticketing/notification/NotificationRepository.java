@@ -34,6 +34,7 @@ public class NotificationRepository {
     public void add(Notification.Type type, long ticketNumber, UUID actorId, Long... alongWithIt) {
         var recipients = switch (type) {
             case NEW_TICKET -> "u.role <> 'REQUESTER'";
+            case OPENED_FOR_YOU -> "u.id = t.requester_id";
             case ASSIGNED, INTERNAL_NOTE -> "u.id = t.assignee_id";
             // What a requester does on a ticket that no agent has would go unseen, so all of the unit is told.
             case REPLY, STATUS -> """

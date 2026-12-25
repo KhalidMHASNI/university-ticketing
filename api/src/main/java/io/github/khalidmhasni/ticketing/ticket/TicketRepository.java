@@ -81,6 +81,17 @@ class TicketRepository {
                 .optional();
     }
 
+    /** The latest first, 20 at most. */
+    List<Ticket> findOpenOf(UUID requesterId) {
+        return jdbc.sql(SELECT_TICKET + """
+                        WHERE t.requester_id = :requesterId AND t.status IN ('NEW', 'IN_PROGRESS', 'WAITING')
+                        ORDER BY t.number DESC LIMIT 20
+                        """)
+                .param("requesterId", requesterId)
+                .query(TicketRepository::toTicket)
+                .list();
+    }
+
     String findDescription(long number) {
         return jdbc.sql("SELECT description FROM ticket WHERE number = :number")
                 .param("number", number)
