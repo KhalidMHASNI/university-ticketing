@@ -27,7 +27,9 @@
       "REPLY": "{actor} replied on ticket no. {number}",
       "INTERNAL_NOTE": "{actor} wrote an internal note on ticket no. {number}",
       "STATUS": "{actor} changed the status of ticket no. {number}",
-      "OVERDUE": "Ticket no. {number} is overdue"
+      "OVERDUE": "Ticket no. {number} is overdue",
+      "REMINDER": "Ticket no. {number} is waiting for your answer",
+      "CLOSING_SOON": "Ticket no. {number} will soon close automatically"
     }
   },
   "palette": {
@@ -124,7 +126,11 @@
       "label": "Announcements",
       "INFO": "Information:",
       "WARNING": "Warning:",
-      "OUTAGE": "Outage:"
+      "OUTAGE": "Outage:",
+      "same": "I have the same problem",
+      "yours": "See your ticket no. {number} about this",
+      "main": "Main ticket no. {number}",
+      "over": "This problem is no longer reported as ongoing. If you still have it, open a ticket."
     },
     "due": {
       "onTime": "Due {when}",
@@ -313,7 +319,10 @@
     "UNLINKED": "{actor} took this ticket off main ticket no. {from}.",
     "NEEDED_ON": "{actor} changed the day it is needed from {from} to {to}.",
     "NEEDED_ON_SET": "{actor} noted that the ticket is needed on {to}.",
-    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}."
+    "NEEDED_ON_REMOVED": "{actor} removed the day it was needed, {from}.",
+    "STATUS_BY_ITSELF": "The status changed automatically from “{from}” to “{to}”.",
+    "REMINDED": "The requester was reminded automatically.",
+    "CLOSING": "Automatic closing announced, after {to}."
   },
   "entities": {
     "title": "Entities",
@@ -417,7 +426,11 @@
     "created": "Announcement added.",
     "deleted": "Announcement deleted.",
     "deleteTitle": "Delete this announcement?",
-    "deleteText": "It disappears for everyone at once. To keep a record of it, set an end date instead."
+    "deleteText": "It disappears for everyone at once. To keep a record of it, set an end date instead.",
+    "problem": "Tickets about the same problem",
+    "problemText": "With a main ticket, the announcement offers “I have the same problem”: one click opens a ticket already linked to the main ticket, only one for each person. Requesters do not see its number.",
+    "mainNumber": "Number of the main ticket (optional)",
+    "invalidMain": "Give an open ticket that is not linked to another one itself."
   },
   "articles": {
     "title": "Help articles",
@@ -492,7 +505,8 @@
       "daysOffChanged": "{actor} changed the days off.",
       "serviceAdded": "{actor} added a service to the catalogue.",
       "serviceChanged": "{actor} changed a service of the catalogue.",
-      "entityDeleted": "{actor} deleted an entity."
+      "entityDeleted": "{actor} deleted an entity.",
+      "followUpChanged": "{actor} changed the reminders and automatic closing."
     },
     "about": {
       "entityChanged": "{actor} changed the entity “{name}”.",
@@ -1038,14 +1052,15 @@
     "hintFr": "What to tell us, in French",
     "hintAr": "What to tell us, in Arabic",
     "hintEn": "What to tell us, in English",
-    "hintFormat": "One point per line.",
+    "hintFormat": "One point per line, with as many lines in each language.",
     "toTell": "What to tell us in the ticket",
     "add": "Add the service",
     "addOff": "Add without offering it",
     "switchOff": "Save and switch off",
     "switchOn": "Save and offer",
     "saved": "Service saved.",
-    "created": "Service added."
+    "created": "Service added.",
+    "hintLines": "{count, plural, one {Write {n} line, as in French.} other {Write {n} lines, as in French.}}"
   },
   "needed": {
     "label": "When do you need it?",
@@ -1058,7 +1073,8 @@
     "correct": "Change the day it is needed",
     "correctHint": "A later day postpones the due date, a close one does not bring it forward. Leave it empty if there is none.",
     "save": "Save the day",
-    "saved": "Day saved."
+    "saved": "Day saved.",
+    "overdue": "This ticket is already overdue: a day can no longer postpone its due date."
   },
   "forCaller": {
     "open": "Open for someone",
@@ -1076,5 +1092,42 @@
     "openTickets": "Their open tickets",
     "openTicketsText": "If the call is about one of them, open it rather than create another.",
     "typedBy": "Ticket typed by {name}"
+  },
+  "ask": {
+    "title": "Ask for what is missing",
+    "points": "What is missing",
+    "hint": "The requester reads these points in their language, and the ticket waits for their answer.",
+    "none": "Tick at least one point.",
+    "text": "Anything to add (optional)",
+    "send": "Ask and wait for the answer",
+    "sent": "Question sent. The ticket waits for the answer.",
+    "asked": "To go on, we still need:"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "list": "List",
+    "layout": "Layout",
+    "count": "{count, plural, =0 {Nothing is needed in the next six weeks} one {{n} ticket needed in the next six weeks} other {{n} tickets needed in the next six weeks}}",
+    "limit": "The first {n} are shown, use a filter to see the others.",
+    "nothing": "Nothing is needed.",
+    "off": "Day off: {name}",
+    "otherHours": "{name}, {when}: other hours.",
+    "closure": "{name}, {when}: closed.",
+    "download": "Add to my calendar (.ics)",
+    "event": "Ticket no. {number}: {name}"
+  },
+  "followUp": {
+    "title": "Reminders and automatic closing",
+    "intro": "In working days, by the calendar. Leave a field empty to do nothing automatically.",
+    "remindAfterDays": "Remind the requester after (days)",
+    "remindAfterDaysHint": "From 1 to 30. One reminder each time a ticket waits for an answer. A waiting ticket is never closed automatically.",
+    "closeAfterDays": "Close a resolved ticket after (days)",
+    "closeAfterDaysHint": "From 3 to 60. The requester is told two working days before. If they write or reopen the ticket, it is not closed.",
+    "range": "Give a whole number of days from {from} to {to}, or leave it empty.",
+    "save": "Save",
+    "saved": "Settings saved. They also apply to tickets that are waiting or resolved already.",
+    "closing": "Closes automatically after {when}",
+    "closingText": "Is everything working? Then there is nothing to do. If not, reopen the ticket or write to us before then.",
+    "closingStaff": "The requester has been told. If they write or reopen the ticket, it is not closed."
   }
 }

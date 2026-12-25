@@ -47,3 +47,8 @@ export function isolate(text: string): string {
 export function formatDay(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(regions[locale], { dateStyle: "full", timeZone: "Africa/Casablanca" }).format(new Date(iso));
 }
+
+/** "23 – 27 décembre 2026". For days without a time, as "2026-12-23". */
+export function formatDays(from: string, to: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(regions[locale], { dateStyle: "long", timeZone: "UTC" }).formatRange(new Date(from), new Date(to));
+}

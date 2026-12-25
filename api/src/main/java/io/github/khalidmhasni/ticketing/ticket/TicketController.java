@@ -128,10 +128,12 @@ class TicketController {
             LocalDate neededOn) {
     }
 
-    /** The status and the version may be null. */
-    record NewMessage(@NotBlank @Size(max = 5000) String body, Boolean internal, Status status, Integer version) {
+    /** The status and the version may be null. The points are known by their French text. */
+    record NewMessage(@NotNull @Size(max = 5000) String body, Boolean internal, Status status, Integer version,
+            @Size(max = 50) List<@NotNull String> points) {
 
         NewMessage {
+            points = points == null ? List.of() : points;
             internal = internal != null && internal;
         }
     }

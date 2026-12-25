@@ -44,6 +44,20 @@ export async function openTicket(previous: FormState, form: FormData): Promise<F
   return { attempt, created: result.data.number, errors: {}, values };
 }
 
+/** "I have the same problem", on an announcement. Whoever has a ticket about it already gets to that one. */
+export async function reportProblem(announcementId: string, previous: FormState): Promise<FormState> {
+  if (!isUuid(announcementId)) return rejected(previous);
+  const locale = await getLocale();
+  const languages = { fr: "FR", ar: "AR", en: "EN" } as const;
+  const result = await api<TicketDetail>(`/api/announcements/${announcementId}/tickets`, { method: "POST", body: { language: languages[locale] } });
+  // The announcements belong to the layout, which a redirect alone would leave as it is
+  refresh();
+  if (result.ok) return redirect({ href: `/tickets/${result.data.number}`, locale });
+  const over = result.failure === "conflict" || result.failure === "notFound";
+  const message = over ? (await getTranslations("ui.announcements"))("over") : undefined;
+  return { attempt: previous.attempt + 1, failure: result.failure, message, errors: {}, values: {} };
+}
+
 // A reply and a note are two actions, not one with a switch that could be in the wrong position
 
 export async function sendReply(number: number, previous: FormState, form: FormData): Promise<FormState> {
@@ -55,6 +69,15 @@ export async function sendReply(number: number, previous: FormState, form: FormD
 
 export async function addNote(number: number, previous: FormState, form: FormData): Promise<FormState> {
   return addMessage(number, true, previous, form);
+}
+
+/** Asks for what is missing and waits for it, in one step. A text may come along, but does not have to. */
+export async function askForPoints(number: number, previous: FormState, form: FormData): Promise<FormState> {
+  const { values, errors, valid } = readForm(form, { body: TEXT_LENGTH }, ["body"]);
+  const points = form.getAll("points").map(String);
+  if (points.length === 0) return { attempt: previous.attempt + 1, errors: { points: { text: (await getTranslations("ask"))("none") } }, values };
+  if (!valid) return { attempt: previous.attempt + 1, errors, values };
+  return update(number, "messages", previous, values, { method: "POST", body: { body: values.body, status: "WAITING", points, version: seenVersion(form) } });
 }
 
 async function addMessage(number: number, internal: boolean, previous: FormState, form: FormData, move = {}): Promise<FormState> {
@@ -88,7 +111,9 @@ export async function setNeededDay(number: number, previous: FormState, form: Fo
   if (!valid || !form.has("neededOn")) return rejected(previous);
   const state = await update(number, "needed-on", previous, values, { method: "PUT", body: { neededOn: values.neededOn || null, version: seenVersion(form) } });
   if (state.failure !== "invalid") return state;
-  return { ...state, failure: undefined, errors: { neededOn: { text: (await getTranslations("needed"))("invalid") } } };
+  // A day that is possible is refused for one reason only
+  const reason = canBeNeeded(values.neededOn) ? "overdue" : "invalid";
+  return { ...state, failure: undefined, errors: { neededOn: { text: (await getTranslations("needed"))(reason) } } };
 }
 
 export async function rateTicket(number: number, previous: FormState, form: FormData): Promise<FormState> {

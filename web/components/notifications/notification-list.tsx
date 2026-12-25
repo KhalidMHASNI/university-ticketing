@@ -20,6 +20,8 @@ const looks: Record<Notification["type"], { icon: IconName; className: string }>
   INTERNAL_NOTE: { icon: "lock", className: "bg-note-soft text-note" },
   STATUS: { icon: "refresh", className: "bg-sunken text-muted" },
   OVERDUE: { icon: "clock", className: "bg-danger-soft text-danger" },
+  REMINDER: { icon: "clock", className: "bg-waiting-soft text-waiting" },
+  CLOSING_SOON: { icon: "clock", className: "bg-waiting-soft text-waiting" },
 };
 
 interface NotificationListProps {

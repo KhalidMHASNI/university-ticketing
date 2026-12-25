@@ -27,7 +27,9 @@
       "REPLY": "{actor} a répondu au ticket n° {number}",
       "INTERNAL_NOTE": "{actor} a écrit une note interne sur le ticket n° {number}",
       "STATUS": "{actor} a changé le statut du ticket n° {number}",
-      "OVERDUE": "Le ticket n° {number} est en retard"
+      "OVERDUE": "Le ticket n° {number} est en retard",
+      "REMINDER": "Le ticket n° {number} attend votre réponse",
+      "CLOSING_SOON": "Le ticket n° {number} va bientôt se fermer automatiquement"
     }
   },
   "palette": {
@@ -124,7 +126,11 @@
       "label": "Annonces",
       "INFO": "Information :",
       "WARNING": "Attention :",
-      "OUTAGE": "Panne :"
+      "OUTAGE": "Panne :",
+      "same": "J’ai le même problème",
+      "yours": "Voir votre ticket n° {number} à ce sujet",
+      "main": "Ticket principal n° {number}",
+      "over": "Ce problème n’est plus signalé comme en cours. S’il continue chez vous, ouvrez un ticket."
     },
     "due": {
       "onTime": "Échéance {when}",
@@ -313,7 +319,10 @@
     "UNLINKED": "{actor} a détaché ce ticket du ticket principal n° {from}.",
     "NEEDED_ON": "{actor} a changé la date demandée du {from} au {to}.",
     "NEEDED_ON_SET": "{actor} a indiqué que le ticket est nécessaire le {to}.",
-    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}."
+    "NEEDED_ON_REMOVED": "{actor} a retiré la date demandée, le {from}.",
+    "STATUS_BY_ITSELF": "Le statut est passé automatiquement de « {from} » à « {to} ».",
+    "REMINDED": "Le demandeur a été relancé automatiquement.",
+    "CLOSING": "Fermeture automatique annoncée, après le {to}."
   },
   "entities": {
     "title": "Entités",
@@ -412,6 +421,10 @@
     "endsAt": "Fin (facultative)",
     "invalidDate": "Indiquez une date et une heure qui existent.",
     "endBeforeStart": "La fin doit être postérieure au début.",
+    "problem": "Tickets sur le même problème",
+    "problemText": "Avec un ticket principal, l’annonce propose « J’ai le même problème » : un clic ouvre un ticket déjà lié au ticket principal, un seul par personne. Les demandeurs ne voient pas son numéro.",
+    "mainNumber": "Numéro du ticket principal (facultatif)",
+    "invalidMain": "Indiquez un ticket ouvert qui n’est pas lui-même lié à un autre.",
     "add": "Ajouter l’annonce",
     "saved": "Annonce enregistrée.",
     "created": "Annonce ajoutée.",
@@ -486,6 +499,7 @@
       "articleChanged": "{actor} a modifié un article d’aide.",
       "articleDeleted": "{actor} a supprimé un article d’aide.",
       "slaChanged": "{actor} a modifié les délais.",
+      "followUpChanged": "{actor} a modifié les relances et la fermeture automatique.",
       "unknown": "{actor} a fait une autre modification.",
       "scheduleChanged": "{actor} a modifié les horaires de la semaine normale.",
       "periodsChanged": "{actor} a modifié les périodes particulières du calendrier.",
@@ -1038,7 +1052,8 @@
     "hintFr": "Points à préciser, en français",
     "hintAr": "Points à préciser, en arabe",
     "hintEn": "Points à préciser, en anglais",
-    "hintFormat": "Un point par ligne.",
+    "hintFormat": "Un point par ligne, avec autant de lignes dans chaque langue.",
+    "hintLines": "{count, plural, one {Écrivez {n} ligne, comme en français.} other {Écrivez {n} lignes, comme en français.}}",
     "toTell": "À préciser dans le ticket",
     "add": "Ajouter le service",
     "addOff": "Ajouter sans le proposer",
@@ -1052,6 +1067,7 @@
     "hint": "Facultatif. Le jour où il vous le faut, par exemple celui de l’examen. Si ce jour est proche, un agent le voit et décide de la priorité.",
     "on": "Nécessaire le",
     "invalid": "Choisissez un jour à partir d’aujourd’hui et dans moins d’un an.",
+    "overdue": "Ce ticket est déjà en retard : une date ne peut plus repousser son échéance.",
     "filter": "Nécessaire avant l’échéance",
     "tooSoon": "Nécessaire {when}, échéance {due}",
     "decide": "La date demandée n’avance pas l’échéance. Si elle est justifiée, augmentez la priorité.",
@@ -1076,5 +1092,42 @@
     "openTickets": "Ses tickets en cours",
     "openTicketsText": "Si l’appel concerne l’un d’eux, ouvrez-le plutôt que d’en créer un autre.",
     "typedBy": "Ticket saisi par {name}"
+  },
+  "ask": {
+    "title": "Demander ce qui manque",
+    "points": "Ce qui manque",
+    "hint": "Le demandeur lit ces points dans sa langue, et le ticket attend sa réponse.",
+    "none": "Cochez au moins un point.",
+    "text": "À ajouter (facultatif)",
+    "send": "Demander et attendre la réponse",
+    "sent": "Demande envoyée. Le ticket attend la réponse.",
+    "asked": "Pour continuer, il nous manque :"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "list": "Liste",
+    "layout": "Présentation",
+    "count": "{count, plural, =0 {Rien de demandé pour les six prochaines semaines} one {{n} ticket demandé pour les six prochaines semaines} other {{n} tickets demandés pour les six prochaines semaines}}",
+    "limit": "Les {n} premiers sont affichés, filtrez pour voir les autres.",
+    "nothing": "Rien de demandé.",
+    "off": "Jour chômé : {name}",
+    "otherHours": "{name}, {when} : autres horaires.",
+    "closure": "{name}, {when} : fermé.",
+    "download": "Ajouter à mon agenda (.ics)",
+    "event": "Ticket n° {number} : {name}"
+  },
+  "followUp": {
+    "title": "Relances et fermeture automatique",
+    "intro": "En jours de travail, selon le calendrier. Laissez un champ vide pour ne rien faire automatiquement.",
+    "remindAfterDays": "Relancer le demandeur après (jours)",
+    "remindAfterDaysHint": "De 1 à 30. Une seule relance chaque fois qu’un ticket attend une réponse. Un ticket en attente n’est jamais fermé automatiquement.",
+    "closeAfterDays": "Fermer un ticket résolu après (jours)",
+    "closeAfterDaysHint": "De 3 à 60. Le demandeur est prévenu deux jours de travail avant. S’il écrit ou rouvre le ticket, la fermeture est annulée.",
+    "range": "Indiquez un nombre entier de jours, de {from} à {to}, ou laissez vide.",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés. Ils valent aussi pour les tickets déjà en attente ou résolus.",
+    "closing": "Fermeture automatique après le {when}",
+    "closingText": "Tout fonctionne ? Vous n’avez rien à faire. Sinon, rouvrez le ticket ou écrivez-nous avant cette date.",
+    "closingStaff": "Le demandeur est prévenu. S’il écrit ou rouvre le ticket, la fermeture est annulée."
   }
 }

@@ -42,7 +42,7 @@ public class NotificationRepository {
                      OR u.role <> 'REQUESTER'
                         AND (SELECT role FROM app_user WHERE id = :actorId::uuid) = 'REQUESTER'
                         AND NOT EXISTS (SELECT FROM app_user WHERE id = t.assignee_id AND role <> 'REQUESTER'))""";
-            case OVERDUE -> throw new IllegalArgumentException("Written by addOverdue");
+            case OVERDUE, REMINDER, CLOSING_SOON -> throw new IllegalArgumentException("Written by the jobs");
         };
         jdbc.sql("""
                         INSERT INTO notification (recipient_id, ticket_number, type, actor_id)

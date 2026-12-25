@@ -3,6 +3,7 @@ package io.github.khalidmhasni.ticketing.ticket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -13,8 +14,10 @@ import java.util.stream.IntStream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 import io.github.khalidmhasni.ticketing.entity.Entity;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.service.ServiceSummary;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewMessage;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.NewRating;
@@ -53,9 +56,11 @@ class TicketRepository {
             """ + FROM_TICKET;
 
     private final JdbcClient jdbc;
+    private final JsonMapper json;
 
-    TicketRepository(JdbcClient jdbc) {
+    TicketRepository(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
     }
 
     List<Ticket> findPage(Caller caller, TicketFilter filter, int limit, long offset) {
@@ -99,11 +104,23 @@ class TicketRepository {
                 .single();
     }
 
+    /** The last day to reopen it before it is closed by itself. Empty unless that was announced. */
+    Optional<LocalDate> findClosingDay(long number) {
+        return jdbc.sql("SELECT closes_on FROM ticket WHERE number = :number AND closes_on IS NOT NULL")
+                .param("number", number)
+                .query(LocalDate.class)
+                .optional();
+    }
+
+    void cancelClosing(long number) {
+        jdbc.sql("UPDATE ticket SET closes_on = NULL WHERE number = :number").param("number", number).update();
+    }
+
     /** Numbered among those returned: gaps in the real ids would tell requesters about internal notes. */
     List<Message> findMessages(long number, boolean includeInternal) {
         return jdbc.sql("""
                         SELECT row_number() OVER (ORDER BY m.id) AS id,
-                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.internal, m.created_at
+                               m.author_id, u.name AS author_name, m.from_staff, m.body, m.points, m.internal, m.created_at
                         FROM ticket_message m JOIN app_user u ON u.id = m.author_id
                         WHERE m.ticket_number = :number AND (:includeInternal OR NOT m.internal)
                         ORDER BY m.id
@@ -111,7 +128,9 @@ class TicketRepository {
                 .param("number", number)
                 .param("includeInternal", includeInternal)
                 .query((row, rowNumber) -> new Message(row.getLong("id"), toPerson(row, "author"),
-                        row.getBoolean("from_staff"), row.getString("body"), row.getBoolean("internal"), toTime(row, "created_at")))
+                        row.getBoolean("from_staff"), row.getString("body"),
+                        List.of(json.readValue(row.getString("points"), Point[].class)), row.getBoolean("internal"),
+                        toTime(row, "created_at")))
                 .list();
     }
 
@@ -242,6 +261,28 @@ class TicketRepository {
                 .update();
     }
 
+    /** The first ticket of the caller about an announced problem, also once it is closed. */
+    Optional<Long> findReported(Caller caller, UUID announcementId, long mainNumber) {
+        return jdbc.sql("""
+                        SELECT number FROM ticket WHERE requester_id = :callerId AND entity_id = :entityId
+                            AND (announcement_id = :announcementId OR main_number = :mainNumber OR number = :mainNumber)
+                        ORDER BY number LIMIT 1
+                        """)
+                .param("callerId", caller.id())
+                .param("entityId", caller.entityId(), Types.OTHER)
+                .param("announcementId", announcementId)
+                .param("mainNumber", mainNumber)
+                .query(Long.class)
+                .optional();
+    }
+
+    void setAnnouncement(long number, UUID announcementId) {
+        jdbc.sql("UPDATE ticket SET announcement_id = :announcementId WHERE number = :number")
+                .param("number", number)
+                .param("announcementId", announcementId)
+                .update();
+    }
+
     /** Does nothing if the ticket has no main ticket. */
     void unlink(long number, UUID actorId) {
         jdbc.sql("""
@@ -283,6 +324,7 @@ class TicketRepository {
                         )
                         UPDATE ticket
                         SET status = :status, updated_at = clock.now,
+                            closes_on = NULL,
                             waiting_since = CASE :status WHEN 'WAITING' THEN clock.now END,
                             resolved_at = CASE :status WHEN 'RESOLVED' THEN clock.now WHEN 'CLOSED' THEN resolved_at END
                         FROM clock
@@ -348,6 +390,17 @@ class TicketRepository {
                 .single();
     }
 
+    /** Overdue now or, for one that waits, when it began to wait. */
+    boolean isLate(long number) {
+        return jdbc.sql("""
+                        SELECT due_at < CASE status WHEN 'WAITING' THEN waiting_since ELSE now() END
+                        FROM ticket WHERE number = :number
+                        """)
+                .param("number", number)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** To be followed by updateDueDate. */
     void setNeededOn(long number, LocalDate day) {
         jdbc.sql("UPDATE ticket SET needed_on = :day::date, updated_at = clock_timestamp() WHERE number = :number")
@@ -369,15 +422,16 @@ class TicketRepository {
                 .update();
     }
 
-    void addMessage(long number, Caller author, NewMessage message) {
+    void addMessage(long number, Caller author, NewMessage message, List<Point> points) {
         jdbc.sql("""
-                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, internal)
-                        VALUES (:number, :authorId, :fromStaff, :body, :internal)
+                        INSERT INTO ticket_message (ticket_number, author_id, from_staff, body, points, internal)
+                        VALUES (:number, :authorId, :fromStaff, :body, :points::jsonb, :internal)
                         """)
                 .param("number", number)
                 .param("authorId", author.id())
                 .param("fromStaff", author.isStaff())
                 .param("body", message.body())
+                .param("points", json.writeValueAsString(points))
                 .param("internal", message.internal())
                 .update();
     }

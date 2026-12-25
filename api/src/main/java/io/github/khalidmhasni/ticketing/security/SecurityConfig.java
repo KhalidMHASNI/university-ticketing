@@ -63,7 +63,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.HEAD, "/api/entities", "/api/services", "/api/announcements",
                                 "/api/articles", "/api/calendar")
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
-                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/sla").hasAnyRole(AGENT, ADMIN)
+                        .requestMatchers(HttpMethod.HEAD, "/api/templates", "/api/settings/**").hasAnyRole(AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/entities").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/entities/**", "/api/users/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/calendar").hasAnyRole(REQUESTER, AGENT, ADMIN)
@@ -81,6 +81,7 @@ class SecurityConfig {
                         .hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/services").hasAnyRole(REQUESTER, AGENT, ADMIN)
                         .requestMatchers("/api/services/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/announcements/*/tickets").hasRole(REQUESTER)
                         .requestMatchers("/api/templates/**", "/api/announcements/**", "/api/articles/**").hasRole(ADMIN)
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server

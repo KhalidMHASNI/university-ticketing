@@ -1,6 +1,8 @@
 package io.github.khalidmhasni.ticketing.service;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -31,4 +33,17 @@ record Service(
         @NotNull ServiceSummary.Icon icon,
         @NotNull @Min(0) @Max(1000) Integer position,
         @NotNull Boolean active) {
+
+    /** One for each line of the hint. Empty if the languages do not have as many lines, as could be saved in the past. */
+    List<Point> points() {
+        var fr = lines(hintFr);
+        var ar = lines(hintAr);
+        var en = lines(hintEn);
+        return fr.size() != ar.size() || fr.size() != en.size() ? List.of()
+                : IntStream.range(0, fr.size()).mapToObj(i -> new Point(fr.get(i), ar.get(i), en.get(i))).toList();
+    }
+
+    private static List<String> lines(String hint) {
+        return hint.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+    }
 }

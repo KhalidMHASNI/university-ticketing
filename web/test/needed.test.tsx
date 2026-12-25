@@ -70,6 +70,7 @@ test("an agent changes the day or takes it away, never by a missing field", asyn
   const refused = await setNeededDay(7, emptyForm, form({ neededOn: "2020-01-01" }));
   expect(refused).toMatchObject({ errors: { neededOn: { text: "needed.invalid" } }, values: { neededOn: "2020-01-01" } });
   expect(refused.failure).toBeUndefined();
+  expect(await setNeededDay(7, emptyForm, form({ neededOn: "2027-02-01" }))).toMatchObject({ errors: { neededOn: { text: "needed.overdue" } } });
 });
 
 test("the due date says that the ticket is needed earlier, and only then", () => {

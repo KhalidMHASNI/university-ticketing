@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { categoryValues, newAnnouncementLevelValues, priorityValues, serviceIconValues } from "@/lib/api-schema";
-import { type FormState, isUuid, readForm, rejected } from "@/lib/form";
+import { type FormState, isTicketNumber, isUuid, readForm, rejected } from "@/lib/form";
 import { fromMoroccanClock } from "@/lib/moroccan-time";
 import { submit } from "@/lib/submit";
 
@@ -42,7 +42,7 @@ export async function saveTemplate(id: string | null, previous: FormState, form:
 
 export async function saveAnnouncement(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
   const read = readForm(form, { level: newAnnouncementLevelValues, textFr: 500, textAr: 500, textEn: 500, startsAt: 16 });
-  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim() };
+  const values = { ...read.values, endsAt: String(form.get("endsAt") ?? "").trim(), mainNumber: String(form.get("mainNumber") ?? "").trim() };
   const errors: FormState["errors"] = read.errors;
 
   const t = await getTranslations("announcements");
@@ -52,8 +52,12 @@ export async function saveAnnouncement(id: string | null, previous: FormState, f
   if (values.endsAt !== "" && !endsAt) errors.endsAt = { text: t("invalidDate") };
   else if (startsAt && endsAt && endsAt <= startsAt) errors.endsAt = { text: t("endBeforeStart") };
 
+  if (values.mainNumber !== "" && !isTicketNumber(values.mainNumber)) errors.mainNumber = { text: t("invalidMain") };
+
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
-  return save("announcements", id, previous, values, { ...values, startsAt, endsAt });
+  const mainNumber = values.mainNumber === "" ? null : Number(values.mainNumber);
+  const state = await save("announcements", id, previous, values, { ...values, startsAt, endsAt, mainNumber });
+  return state.failure === "conflict" ? { ...state, failure: undefined, errors: { mainNumber: { text: t("invalidMain") } } } : state;
 }
 
 export async function saveArticle(id: string | null, previous: FormState, form: FormData): Promise<FormState> {
@@ -96,6 +100,14 @@ export async function saveService(id: string | null, previous: FormState, form: 
     const t = await getTranslations("services");
     errors.position = { text: t("positionRange", { n: "1000" }) };
   }
+  // An agent asks for a point and the requester reads it in another language
+  const lines = (text: string) => text.split("\n").filter((line) => line.trim()).length;
+  for (const name of ["hintAr", "hintEn"] as const) {
+    if (!errors.hintFr && !errors[name] && lines(values[name]) !== lines(values.hintFr)) {
+      const t = await getTranslations("services");
+      errors[name] = { text: t("hintLines", { count: lines(values.hintFr), n: String(lines(values.hintFr)) }) };
+    }
+  }
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   // The button that was used
   const active = form.get("active");
@@ -131,6 +143,25 @@ export async function saveSla(previous: FormState, form: FormData): Promise<Form
   }
   if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
   return submit(previous, values, "/api/settings/sla", { method: "PUT", body: hours });
+}
+
+const followUpDays = { remindAfterDays: [1, 30], closeAfterDays: [3, 60] } as const;
+
+/** An empty field switches it off. */
+export async function saveFollowUp(previous: FormState, form: FormData): Promise<FormState> {
+  const values: FormState["values"] = {};
+  const errors: FormState["errors"] = {};
+  const days: Record<string, number | null> = {};
+  const t = await getTranslations("followUp");
+  for (const [name, [min, max]] of Object.entries(followUpDays)) {
+    const value = (values[name] = String(form.get(name) ?? "").trim());
+    days[name] = value === "" ? null : Number(value);
+    if (value !== "" && (!/^\d{1,2}$/.test(value) || Number(value) < min || Number(value) > max)) {
+      errors[name] = { text: t("range", { from: String(min), to: String(max) }) };
+    }
+  }
+  if (Object.keys(errors).length > 0) return { attempt: previous.attempt + 1, errors, values };
+  return submit(previous, values, "/api/settings/follow-up", { method: "PUT", body: days });
 }
 
 type Kind = "templates" | "announcements" | "articles" | "services";

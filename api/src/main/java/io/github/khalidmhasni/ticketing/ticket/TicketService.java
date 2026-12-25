@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import io.github.khalidmhasni.ticketing.attachment.AttachmentRepository;
 import io.github.khalidmhasni.ticketing.notification.Notification;
 import io.github.khalidmhasni.ticketing.notification.NotificationRepository;
+import io.github.khalidmhasni.ticketing.service.Point;
 import io.github.khalidmhasni.ticketing.service.ServiceRepository;
 import io.github.khalidmhasni.ticketing.ticket.RequesterController.RequesterDetail;
 import io.github.khalidmhasni.ticketing.ticket.TicketController.Classification;
@@ -83,6 +84,34 @@ public class TicketService {
         return created;
     }
 
+    /**
+     * The ticket that the caller has about the announced problem already, or a new one, linked to the main ticket.
+     * Agents get no notification: the main ticket shows how many there are.
+     */
+    @Transactional
+    public TicketDetail report(Caller caller, UUID announcementId, long mainNumber, String text) {
+        // Also makes two clicks wait for each other
+        tickets.keepLinks(mainNumber);
+        var existing = tickets.findReported(caller, announcementId, mainNumber);
+        if (existing.isPresent()) {
+            return get(caller, existing.get());
+        }
+        tickets.keepCalendar();
+        tickets.lock(mainNumber);
+        // In words that say nothing about the main ticket
+        if (!tickets.findRefusals(mainNumber, mainNumber).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The announced problem is solved");
+        }
+        var main = tickets.find(mainNumber).orElseThrow();
+        var service = main.service() == null || !services.isActive(main.service().id()) ? null : main.service().id();
+        var subject = text.lines().findFirst().orElseThrow();
+        var number = add(caller, caller.id(), new NewTicket(service, main.category(), Priority.NORMAL,
+                subject.length() <= 150 ? subject : subject.substring(0, 149) + "…", text, null));
+        tickets.setAnnouncement(number, announcementId);
+        tickets.link(mainNumber, caller.id(), number);
+        return get(caller, number);
+    }
+
     private Requester findRequester(UUID id) {
         return users.findRequester(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown requester, or without an entity"));
@@ -93,13 +122,18 @@ public class TicketService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service");
         }
         rejectImpossibleDay(ticket.neededOn());
+        var number = add(caller, requesterId, ticket);
+        notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
+        return get(caller, number);
+    }
+
+    private long add(Caller caller, UUID requesterId, NewTicket ticket) {
         tickets.keepCalendar();
         var number = tickets.create(requesterId, ticket).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Not attached to an entity yet"));
         tickets.updateDueDate(number);
         tickets.addHistory(number, caller.id(), HistoryEntry.Type.CREATED, null, Status.NEW.name());
-        notifications.add(Notification.Type.NEW_TICKET, number, caller.id());
-        return get(caller, number);
+        return number;
     }
 
     @Transactional
@@ -114,6 +148,9 @@ public class TicketService {
         if (message.status() != null && (message.internal() || !REPLY_STATUSES.contains(message.status()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a reply can wait for the requester or resolve");
         }
+        if (message.points().isEmpty() ? message.body().isBlank() : message.status() != Status.WAITING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A message has a text, or points and waits for them");
+        }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
         rejectIfOutdated(ticket, message.version());
@@ -121,7 +158,7 @@ public class TicketService {
         if (message.status() != null && ticket.status() == Status.RESOLVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The ticket is resolved");
         }
-        tickets.addMessage(number, caller, message);
+        tickets.addMessage(number, caller, message, findPoints(ticket, message.points()));
         if (message.internal()) {
             notifications.add(Notification.Type.INTERNAL_NOTE, number, caller.id());
             return get(caller, number);
@@ -135,6 +172,10 @@ public class TicketService {
         var followers = new Long[0];
         if (status == ticket.status()) {
             tickets.touch(number);
+            if (!caller.isStaff()) {
+                // Somebody has to read it before the ticket is closed.
+                tickets.cancelClosing(number);
+            }
         } else {
             followers = findFollowers(caller, number, status);
             changeStatus(caller, ticket, status, followers);
@@ -142,6 +183,21 @@ public class TicketService {
         // One for both: the reply says more than the status that came with it.
         notifications.add(Notification.Type.REPLY, number, caller.id(), followers);
         return get(caller, number);
+    }
+
+    private List<Point> findPoints(Ticket ticket, List<String> asked) {
+        if (asked.isEmpty()) {
+            return List.of();
+        }
+        var points = servicePoints(ticket).stream().filter(point -> asked.contains(point.textFr())).toList();
+        if (points.size() < Set.copyOf(asked).size()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The service no longer asks for all of these points");
+        }
+        return points;
+    }
+
+    private List<Point> servicePoints(Ticket ticket) {
+        return ticket.service() == null ? List.of() : services.findPoints(ticket.service().id());
     }
 
     /** An agent who answers has begun: a new ticket that is theirs, or nobody's until now, is then in progress. */
@@ -249,8 +305,13 @@ public class TicketService {
         // The same day stays possible when it has passed.
         if (!Objects.equals(day, ticket.neededOn())) {
             rejectImpossibleDay(day);
+            var late = tickets.isLate(number);
             tickets.setNeededOn(number, day);
             tickets.updateDueDate(number);
+            // Or it could be made to look in time afterwards. The transaction takes the change back.
+            if (late && findVisible(caller, number).dueAt().isAfter(ticket.dueAt())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A day cannot postpone an overdue ticket");
+            }
             tickets.addHistory(number, caller.id(), HistoryEntry.Type.NEEDED_ON,
                     Objects.toString(ticket.neededOn(), null), Objects.toString(day, null));
         }
@@ -332,7 +393,8 @@ public class TicketService {
         return new TicketDetail(ticket, tickets.findDescription(number), ticket.status().nextFor(caller.role()),
                 tickets.findMessages(number, staff), tickets.findHistory(number, staff),
                 attachments.findAll(number, staff), tickets.findRating(number).orElse(null),
-                staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of());
+                staff ? tickets.findMain(number).orElse(null) : null, staff ? tickets.findLinked(number) : List.of(),
+                staff ? servicePoints(ticket) : List.of(), tickets.findClosingDay(number).orElse(null));
     }
 
     private void rejectImpossibleDay(LocalDate day) {

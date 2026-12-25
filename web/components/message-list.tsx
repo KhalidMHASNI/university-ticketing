@@ -1,6 +1,7 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Message } from "@/lib/api";
 import { type TicketEvent, timeline } from "@/lib/conversation";
+import { inLanguage } from "@/lib/languages";
 import { HistoryList } from "./history-list";
 import { Avatar } from "./ui/avatar";
 import { Icon } from "./ui/icon";
@@ -23,6 +24,7 @@ const looks = {
 
 export function MessageList({ messages, events = [], requesterId }: MessageListProps) {
   const t = useTranslations();
+  const locale = useLocale();
   if (messages.length === 0) return <p className="text-sm text-muted">{t("ticket.noMessages")}</p>;
   return (
     <ol className="grid gap-4">
@@ -34,7 +36,7 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
             </li>
           );
         }
-        const { id, author, fromStaff, body, internal, createdAt } = item;
+        const { id, author, fromStaff, body, points, internal, createdAt } = item;
         return (
           <li
             key={id}
@@ -56,9 +58,23 @@ export function MessageList({ messages, events = [], requesterId }: MessageListP
                 </span>
               </p>
             </div>
-            <p dir="auto" className="user-text mt-3">
-              {body}
-            </p>
+            {points.length > 0 && (
+              <div className="mt-3">
+                <p className="font-semibold">{t("ask.asked")}</p>
+                <ul className="mt-1 grid list-disc gap-1 ps-5">
+                  {points.map((point) => (
+                    <li key={point.textFr} className="[overflow-wrap:anywhere]">
+                      {inLanguage(point, "text", locale)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {body && (
+              <p dir="auto" className="user-text mt-3">
+                {body}
+              </p>
+            )}
           </li>
         );
       })}

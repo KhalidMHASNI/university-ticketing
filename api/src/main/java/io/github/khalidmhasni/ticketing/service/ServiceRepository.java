@@ -23,6 +23,11 @@ public class ServiceRepository {
                 .list();
     }
 
+    /** Also of one that is no longer offered. */
+    public List<Point> findPoints(UUID id) {
+        return jdbc.sql("SELECT * FROM service WHERE id = :id").param("id", id).query(Service.class).single().points();
+    }
+
     /** Whether a new ticket may ask for it. */
     public boolean isActive(UUID id) {
         return jdbc.sql("SELECT EXISTS (SELECT FROM service WHERE id = :id AND active)")

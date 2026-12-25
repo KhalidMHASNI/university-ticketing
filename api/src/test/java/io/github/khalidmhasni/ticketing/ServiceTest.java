@@ -14,6 +14,8 @@ import tools.jackson.databind.JsonNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 /** The catalogue, and the tickets opened from it. */
@@ -22,7 +24,7 @@ class ServiceTest extends ApiTest {
     private static final String SERVICE = """
             {"nameFr": "Prêt", "nameAr": "إعارة", "nameEn": "Loan",
              "descriptionFr": "Un prêt", "descriptionAr": "إعارة جهاز", "descriptionEn": "A loan",
-             "hintFr": "La date\\nLa durée", "hintAr": "التاريخ", "hintEn": "The date",
+             "hintFr": "La date\\nLa durée", "hintAr": "التاريخ\\nالمدة", "hintEn": "The date\\nHow long",
              "category": "HARDWARE", "priority": "LOW", "icon": "OTHER", "position": 1000, "active": true}""";
 
     @Autowired
@@ -110,12 +112,64 @@ class ServiceTest extends ApiTest {
                 .anySatisfy(row -> assertThat(row).startsWith("\"" + without.get("number") + "\";").endsWith(";;;;;"));
     }
 
+    @Test
+    void agentAsksForPointsThatTheRequesterReadsInTheirLanguage() {
+        attach();
+        var id = json(post("/api/services", admin(), SERVICE)).get("id").asString();
+        var path = "/api/tickets/" + json(open("\"" + id + "\"")).get("number").asLong();
+        assertThat(json(get(path, requester)).get("servicePoints")).isEmpty();
+        var agent = agent();
+        assertThat(json(get(path, agent)).get("servicePoints").valueStream().map(point -> point.get("textAr").asString()))
+                .containsExactly("التاريخ", "المدة");
+
+        var asked = json(ask(path, agent, "WAITING", "La durée"));
+        // The service may change afterwards, and the question stays what it was
+        put("/api/services/" + id, admin(), SERVICE.replace("La durée", "Jusqu’à quand")).expectStatus().isOk();
+
+        assertThat(asked.get("status").asString()).isEqualTo("WAITING");
+        var message = json(get(path, requester)).get("messages").get(0);
+        assertThat(message.get("body").asString()).isEmpty();
+        assertThat(message.get("points").toString())
+                .isEqualTo("[{\"textFr\":\"La durée\",\"textAr\":\"المدة\",\"textEn\":\"How long\"}]");
+        assertThat(json(get("/api/notifications", requester))).hasSize(1);
+        expectProblem(ask(path, agent, "WAITING", "La durée"), CONFLICT);
+        for (var status : List.of("RESOLVED", "")) {
+            expectProblem(ask(path, agent, status, "La date"), BAD_REQUEST);
+        }
+        expectProblem(ask(path, requester, "WAITING", "La date"), FORBIDDEN);
+        expectProblem(ask(path, requester, "", "La date"), BAD_REQUEST);
+        assertThat(json(get(path, agent)).get("messages")).hasSize(1);
+    }
+
+    private ResponseSpec ask(String path, String token, String status, String point) {
+        return post(path + "/messages", token, "{\"body\": \"\", \"status\": %s, \"points\": [\"%s\"]}"
+                .formatted(status.isEmpty() ? "null" : '"' + status + '"', point));
+    }
+
+    /** From before the rule: nothing to ask for, rather than a wrong translation. */
+    @Test
+    void servicesWithUnevenLinesHaveNoPoints() {
+        attach();
+        var id = json(post("/api/services", admin(), SERVICE)).get("id").asString();
+        jdbc.sql("UPDATE service SET hint_ar = 'التاريخ' WHERE id = ?").param(UUID.fromString(id)).update();
+
+        var number = json(open("\"" + id + "\"")).get("number").asLong();
+        assertThat(json(get("/api/tickets/" + number, agent())).get("servicePoints")).isEmpty();
+        // Those that come with the app are even
+        assertThat(jdbc.sql("""
+                        SELECT count(*) FROM service WHERE position < 1000 AND
+                            (regexp_count(hint_fr, '\n') <> regexp_count(hint_ar, '\n')
+                             OR regexp_count(hint_fr, '\n') <> regexp_count(hint_en, '\n'))""")
+                .query(Integer.class).single()).isZero();
+    }
+
     @ParameterizedTest
     @CsvSource(quoteCharacter = '`', value = {
             "\"Prêt\",       \" \"",
             "\"Prêt\",       null",
             "\"A loan\",     \"a\\u0000b\"",
-            "\"The date\",   \"\"",
+            "\"The date\\nHow long\", \"\"",
+            "\"The date\\nHow long\", \"The date\"",
             "\"HARDWARE\",   \"PRINTER\"",
             "\"LOW\",        null",
             "\"OTHER\",      \"LOGO\"",

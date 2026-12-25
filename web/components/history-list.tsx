@@ -16,7 +16,8 @@ const statusColors: Record<Status, string> = {
 };
 
 /** Some entries need other words when there is nothing before or after. */
-function sentence({ type, from, to }: HistoryEntry) {
+function sentence({ type, from, to, actor }: HistoryEntry) {
+  if (type === "STATUS" && !actor) return "STATUS_BY_ITSELF";
   if (type === "ASSIGNEE" && to === null) return "UNASSIGNED";
   if (type === "NEEDED_ON" && from === null) return "NEEDED_ON_SET";
   return type === "NEEDED_ON" && to === null ? "NEEDED_ON_REMOVED" : type;
@@ -31,7 +32,7 @@ export function HistoryList({ history }: { history: TicketEvent[] }) {
   const describe = (type: HistoryEntry["type"], value: string | null) =>
     type in texts && value !== null
       ? t(`${texts[type as keyof typeof texts]}.${value}` as "statuses.NEW")
-      : type === "NEEDED_ON" && value !== null
+      : (type === "NEEDED_ON" || type === "CLOSING") && value !== null
         ? formatDay(value, locale)
         : isolate(value ?? "");
   return (
@@ -54,7 +55,7 @@ export function HistoryList({ history }: { history: TicketEvent[] }) {
                 </>
               ) : (
                 t(`history.${sentence(event)}`, {
-                  actor: isolate(event.actor.name),
+                  actor: isolate(event.actor?.name ?? ""),
                   from: describe(event.type, event.from),
                   to: describe(event.type, event.to),
                 })

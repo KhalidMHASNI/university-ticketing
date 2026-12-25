@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { NoEntityNotice } from "@/components/no-entity-notice";
+import { Agenda } from "@/components/ticket/agenda";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,13 +16,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
 import { Cell, Row, Table } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { Time } from "@/components/ui/time";
 import { Link } from "@/i18n/navigation";
-import { api, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
+import { api, type Calendar, type Entity, getMe, type Person, type Service, type TicketPage } from "@/lib/api";
+import { agendaWeeks } from "@/lib/agenda";
 import { entityName } from "@/lib/entity-name";
 import { formatNumber } from "@/lib/format";
+import { neededDays } from "@/lib/needed";
 import { extraFilters, forRequester, parseTicketQuery, ticketHref, ticketsApiPath, ticketsHref, ticketViews } from "@/lib/ticket-query";
 import { servicesWith, SortMenu, Toolbar } from "./toolbar";
+
+/** Of 20 tickets */
+const AGENDA_PAGES = 10;
 
 /** What the API puts in one file */
 const EXPORT_ROWS = 10_000;
@@ -50,7 +57,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
     );
   }
 
-  const query = forRequester(parsed, isRequester);
+  const query = forRequester(parsed.agenda ? { ...parsed, page: 1 } : parsed, isRequester);
   const [tickets, services, entities, agents] = await Promise.all([
     api<TicketPage>(ticketsApiPath(query)),
     api<Service[]>("/api/services"),
@@ -60,7 +67,20 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
   ]);
   if (!tickets.ok) return <FailureMessage failure={tickets.failure} />;
 
-  const { items, totalItems, totalPages } = tickets.data;
+  const { totalItems, totalPages } = tickets.data;
+  let { items } = tickets.data;
+  let calendar: Calendar | undefined;
+  if (query.agenda) {
+    // All of them on one page. shortcut: 200 tickets, let the API send larger pages when six weeks hold more
+    const more = Array.from({ length: Math.min(totalPages, AGENDA_PAGES) - 1 }, (_, index) => api<TicketPage>(ticketsApiPath({ ...query, page: index + 2 })));
+    const [saved, ...pages] = await Promise.all([api<Calendar>("/api/calendar"), ...more]);
+    if (!saved.ok) return <FailureMessage failure={saved.failure} />;
+    calendar = saved.data;
+    for (const page of pages) {
+      if (!page.ok) return <FailureMessage failure={page.failure} />;
+      items = [...items, ...page.data.items];
+    }
+  }
   const extra = extraFilters(query, isRequester);
   const { view } = ticketViews(query, isRequester).find(({ current }) => current)!;
   return (
@@ -106,90 +126,104 @@ export default async function TicketsPage({ searchParams }: PageProps<"/[locale]
       <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4">
         {/* One element in every case, so that a screen reader says what a filter found */}
         <p role="status" className="text-sm text-muted">
-          {t("tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
+          {t(query.agenda ? "agenda.count" : "tickets.count", { count: totalItems, n: formatNumber(totalItems, locale) })}
+          {query.agenda && totalItems > items.length && ` ${t("agenda.limit", { n: formatNumber(items.length, locale) })}`}
           {!isRequester && totalItems > EXPORT_ROWS && ` ${t("ticketList.exportLimit", { n: formatNumber(EXPORT_ROWS, locale) })}`}
         </p>
-        {totalItems > 1 && <SortMenu query={query} />}
-      </div>
-      <Panel flush>
-        {items.length > 0 ? (
-          <Table
-            columns={[
-              // The subject comes first, so the others are few and share a cell
-              { label: t("tickets.subject") },
-              { label: t("ticketList.statusAndPriority"), className: "w-56 @4xl:w-60 @6xl:w-88" },
-              { label: t("ticketList.due"), className: "w-40 @6xl:w-52" },
-              { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
+        <div className="flex flex-wrap items-center gap-2">
+          {!query.agenda && totalItems > 1 && <SortMenu query={query} />}
+          <Tabs
+            label={t("agenda.layout")}
+            items={[
+              { href: ticketsHref({ ...query, agenda: undefined, page: 1 }), label: t("agenda.list"), icon: "ticket", current: !query.agenda },
+              { href: ticketsHref({ ...query, agenda: true, page: 1 }), label: t("agenda.title"), icon: "calendar", current: !!query.agenda },
             ]}
-          >
-            {items.map((ticket, index) => (
-              <Row key={ticket.number}>
-                <Cell wide>
-                  {/* Prefetching would ask the API for every ticket in the list */}
-                  <Link href={ticketHref(ticket.number, query, items.slice(index + 1).map(({ number }) => number))} prefetch={false} className="font-semibold hover:text-accent hover:underline">
-                    <bdi>{ticket.subject}</bdi>
-                    <LinkPending />
-                  </Link>
-                  {/* Inline, so that a long name breaks instead of widening the cell */}
-                  <p className="mt-0.5 text-sm text-muted">
-                    <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
-                    {isRequester ? (
-                      <span className="me-3">{t(`categories.${ticket.category}`)}</span>
-                    ) : (
-                      <>
-                        <span className="me-3">
-                          <span className="sr-only">{t("tickets.requester")} </span>
-                          <bdi>{ticket.requester.name}</bdi>
-                        </span>{" "}
-                        <bdi className="me-3">{entityName(ticket.entity, locale)}</bdi>
-                      </>
-                    )}{" "}
-                    <span>
-                      {t("ticketList.updated")} <Time value={ticket.updatedAt} />
-                    </span>
-                  </p>
-                </Cell>
-                <Cell>
-                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <StatusBadge status={ticket.status} />
-                    <PriorityBadge priority={ticket.priority} />
-                  </span>
-                </Cell>
-                <Cell>
-                  <Due ticket={ticket} />
-                </Cell>
-                <Cell label={t("tickets.assignee")}>
-                  {ticket.assignee ? (
-                    <span className="inline-flex max-w-full items-center gap-2">
-                      <Avatar name={ticket.assignee.name} className="size-6 text-xs" />
-                      <bdi className="min-w-0">{ticket.assignee.name}</bdi>
-                    </span>
-                  ) : (
-                    <span className="text-muted">{t("tickets.nobody")}</span>
-                  )}
-                </Cell>
-              </Row>
-            ))}
-          </Table>
-        ) : totalItems > 0 ? (
-          <EmptyState title={t("tickets.beyond")}>
-            <ButtonLink href={ticketsHref({ ...query, page: 1 })}>{t("tickets.firstPage")}</ButtonLink>
-          </EmptyState>
-        ) : extra.length > 0 ? (
-          <EmptyState icon="search" title={t("tickets.noMatch")} text={t("ticketList.noMatchText")}>
-            <ButtonLink href={ticketsHref({ ...query, ...Object.fromEntries(extra.map((name) => [name, undefined])), page: 1 })}>
-              {t("tickets.clear")}
-            </ButtonLink>
-          </EmptyState>
-        ) : (
-          <EmptyState
-            icon={view === "overdue" || view === "unassigned" || view === "waitingForMe" ? "check" : "ticket"}
-            title={t(`ticketList.empty.${view}.title`)}
-            text={t(`ticketList.empty.${view}.text`)}
           />
-        )}
-      </Panel>
-      <Pagination page={query.page} totalPages={totalPages} href={(page) => ticketsHref({ ...query, page })} />
+        </div>
+      </div>
+      {calendar ? (
+        <Agenda weeks={agendaWeeks(calendar, items, neededDays().min)} query={query} isRequester={isRequester} />
+      ) : (
+        <Panel flush>
+          {items.length > 0 ? (
+            <Table
+              columns={[
+                // The subject comes first, so the others are few and share a cell
+                { label: t("tickets.subject") },
+                { label: t("ticketList.statusAndPriority"), className: "w-56 @4xl:w-60 @6xl:w-88" },
+                { label: t("ticketList.due"), className: "w-40 @6xl:w-52" },
+                { label: t("tickets.assignee"), className: "w-40 @4xl:w-48 @6xl:w-60" },
+              ]}
+            >
+              {items.map((ticket, index) => (
+                <Row key={ticket.number}>
+                  <Cell wide>
+                    {/* Prefetching would ask the API for every ticket in the list */}
+                    <Link href={ticketHref(ticket.number, query, items.slice(index + 1).map(({ number }) => number))} prefetch={false} className="font-semibold hover:text-accent hover:underline">
+                      <bdi>{ticket.subject}</bdi>
+                      <LinkPending />
+                    </Link>
+                    {/* Inline, so that a long name breaks instead of widening the cell */}
+                    <p className="mt-0.5 text-sm text-muted">
+                      <span className="me-3">{t("ticketList.number", { number: String(ticket.number) })}</span>{" "}
+                      {isRequester ? (
+                        <span className="me-3">{t(`categories.${ticket.category}`)}</span>
+                      ) : (
+                        <>
+                          <span className="me-3">
+                            <span className="sr-only">{t("tickets.requester")} </span>
+                            <bdi>{ticket.requester.name}</bdi>
+                          </span>{" "}
+                          <bdi className="me-3">{entityName(ticket.entity, locale)}</bdi>
+                        </>
+                      )}{" "}
+                      <span>
+                        {t("ticketList.updated")} <Time value={ticket.updatedAt} />
+                      </span>
+                    </p>
+                  </Cell>
+                  <Cell>
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <StatusBadge status={ticket.status} />
+                      <PriorityBadge priority={ticket.priority} />
+                    </span>
+                  </Cell>
+                  <Cell>
+                    <Due ticket={ticket} />
+                  </Cell>
+                  <Cell label={t("tickets.assignee")}>
+                    {ticket.assignee ? (
+                      <span className="inline-flex max-w-full items-center gap-2">
+                        <Avatar name={ticket.assignee.name} className="size-6 text-xs" />
+                        <bdi className="min-w-0">{ticket.assignee.name}</bdi>
+                      </span>
+                    ) : (
+                      <span className="text-muted">{t("tickets.nobody")}</span>
+                    )}
+                  </Cell>
+                </Row>
+              ))}
+            </Table>
+          ) : totalItems > 0 ? (
+            <EmptyState title={t("tickets.beyond")}>
+              <ButtonLink href={ticketsHref({ ...query, page: 1 })}>{t("tickets.firstPage")}</ButtonLink>
+            </EmptyState>
+          ) : extra.length > 0 ? (
+            <EmptyState icon="search" title={t("tickets.noMatch")} text={t("ticketList.noMatchText")}>
+              <ButtonLink href={ticketsHref({ ...query, ...Object.fromEntries(extra.map((name) => [name, undefined])), page: 1 })}>
+                {t("tickets.clear")}
+              </ButtonLink>
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon={view === "overdue" || view === "unassigned" || view === "waitingForMe" ? "check" : "ticket"}
+              title={t(`ticketList.empty.${view}.title`)}
+              text={t(`ticketList.empty.${view}.text`)}
+            />
+          )}
+        </Panel>
+      )}
+      {!calendar && <Pagination page={query.page} totalPages={totalPages} href={(page) => ticketsHref({ ...query, page })} />}
     </>
   );
 }
