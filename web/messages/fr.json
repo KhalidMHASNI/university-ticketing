@@ -363,7 +363,7 @@
     "closeAccess": "Fermer l’accès",
     "giveAccess": "Rendre l’accès",
     "accessOf": "de {name}",
-    "accessClosed": "Accès fermé. Ses tickets ouverts restent à transmettre.",
+    "accessClosed": "Accès fermé.",
     "accessGiven": "Accès rendu. Le rôle s’affichera à sa prochaine connexion."
   },
   "admin": {

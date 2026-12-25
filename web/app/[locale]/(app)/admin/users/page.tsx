@@ -80,12 +80,13 @@ export default async function UsersPage() {
                   </ActionForm>
                 </Cell>
                 <Cell wide>
-                  {openTickets > 0 && (
-                    <>
-                      <Link href={`/tickets?assignee=${id}`} className="text-accent underline">
-                        {t("users.openTickets", { count: openTickets, n: formatNumber(openTickets, locale) })}
-                      </Link>
-                      <ActionForm action={handOverTickets.bind(null, id)} done={t("users.handedOver")}>
+                  {/* The form stays when no ticket is left, or its message would go with it */}
+                  <ActionForm action={handOverTickets.bind(null, id)} done={t("users.handedOver")}>
+                    {openTickets > 0 && (
+                      <>
+                        <Link href={`/tickets?assignee=${id}`} className="text-accent underline">
+                          {t("users.openTickets", { count: openTickets, n: formatNumber(openTickets, locale) })}
+                        </Link>
                         <FormDetails summary={t("users.handOver")}>
                           <div className="my-2 flex flex-wrap gap-2">
                             <SelectField
@@ -100,9 +101,9 @@ export default async function UsersPage() {
                             <SubmitButton className="button-secondary">{t("users.handOverSubmit")}</SubmitButton>
                           </div>
                         </FormDetails>
-                      </ActionForm>
-                    </>
-                  )}
+                      </>
+                    )}
+                  </ActionForm>
                   {me.ok && me.data.id !== id && (
                     <ActionForm action={setUserActive.bind(null, id, !active)} done={t(active ? "users.accessGiven" : "users.accessClosed")}>
                       <SubmitButton className="button-secondary">

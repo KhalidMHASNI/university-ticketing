@@ -363,7 +363,7 @@
     "closeAccess": "Close access",
     "giveAccess": "Give access back",
     "accessOf": "of {name}",
-    "accessClosed": "Access closed. Any open tickets still have to be passed on.",
+    "accessClosed": "Access closed.",
     "accessGiven": "Access given back. The role is shown again after the next sign-in."
   },
   "admin": {
