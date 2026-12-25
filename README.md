@@ -115,6 +115,13 @@ before opening a ticket.
 
 ![Sign-in page in Arabic, laid out from right to left](docs/images/landing-ar.png)
 
+## Upgrade
+
+The API updates the database by itself when it starts. Back it up first: there is no way back but the backup.
+
+- `V17`, the search that finds words in any order, rewrites every ticket and message, and nobody can read or write tickets
+  meanwhile. It took 37 seconds for 100,000 tickets with 180,000 messages on a laptop, so upgrade outside working hours.
+
 ## Test it
 
 ```bash
