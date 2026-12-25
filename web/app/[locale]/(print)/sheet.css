@@ -6,6 +6,10 @@
 
 @media print {
   .sheet { page: sheet; }
-  html:has(.sheet) { color-scheme: light; }
+  html:has(.sheet) {
+    color-scheme: light;
+    /* A receipt with the longest names and subject still fits on one page. */
+    font-size: 92%;
+  }
   html:has(.sheet) body { background: none; }
 }

@@ -1,6 +1,6 @@
 import type { TicketDetail } from "./api";
 
-const LINES = 8;
+const LINES = 6;
 const LENGTH = 600;
 
 /**

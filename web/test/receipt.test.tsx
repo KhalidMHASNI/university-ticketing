@@ -86,5 +86,5 @@ test("only the start of a long description is on it, and is marked as cut", () =
   const start = (description: string) => receiptOf({ ...ticket, description }).description;
   expect(start("short\ntext")).toBe("short\ntext");
   expect(start("😀".repeat(700))).toBe(`${"😀".repeat(600)}…`);
-  expect(start("a\n".repeat(50)).split("\n")).toHaveLength(8);
+  expect(start("a\n".repeat(50)).split("\n")).toHaveLength(6);
 });

@@ -80,7 +80,7 @@ export default async function ReceiptPage({ params }: Props) {
         <dl className="grid grid-cols-2 gap-x-6">
           {sides[0]!.rows.map((_, index) =>
             sides.map(({ language, rows }) => (
-              <div key={`${index} ${language.lang}`} {...language} className="min-w-0 border-b border-line py-1.5 [overflow-wrap:anywhere]">
+              <div key={`${index} ${language.lang}`} {...language} className="min-w-0 border-b border-line py-1.5 [overflow-wrap:anywhere] print:py-1">
                 <dt className="text-xs text-muted">{rows[index]![0]}</dt>
                 <dd className="font-medium">
                   <bdi>{rows[index]![1]}</bdi>
@@ -90,7 +90,7 @@ export default async function ReceiptPage({ params }: Props) {
           )}
         </dl>
 
-        {([["tickets.subject", ticket.subject, "font-semibold"], ["receipt.description", ticket.description, ""]] as const).map(([label, text, look]) => (
+        {([["tickets.subject", ticket.subject, "font-semibold"], ["receipt.description", ticket.description, "print:line-clamp-6"]] as const).map(([label, text, look]) => (
           <section key={label} className="mt-4">
             <h2 className="flex justify-between gap-6 text-xs font-normal text-muted">
               {sides.map(({ t, language }) => (
