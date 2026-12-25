@@ -84,8 +84,9 @@ All work in server components.
 `components/zellige.tsx`: `Star` for a stop or a place, `Niche` for the arch of an empty page, `Threshold` for the head of the home page, `Courtyard` for the landing page.
 
 `ActionForm`, `TextField`, `SelectField`, `FormDetails` and `SubmitButton` in `components/form.tsx` are for forms that save:
-they keep the text after a problem, move the focus, lock the button and work without JavaScript. `components/ui/field.tsx` is
-for forms that only change the address.
+they keep the text after a problem, move the focus, lock the button and work without JavaScript. Several of them about one
+thing go in `OneFormAtATime`, or two quick clicks end in a conflict with oneself. `components/ui/field.tsx` is for forms that
+only change the address.
 
 A table has a fixed layout: the widths of its columns must leave about 16 rem for the free one in a container of 60 rem, which is
 what a 1280 px screen has. Below 48 rem the cells stack.

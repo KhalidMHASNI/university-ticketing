@@ -102,7 +102,7 @@ export default async function TicketPage(props: Props) {
         }
         actions={
           <>
-            {!isRequester && rest.length > 0 && nextTicket}
+            {!isRequester && nextTicket}
             <ButtonLink href={`/tickets/${ticket.number}/receipt`} prefetch={false} variant="quiet" icon="printer">
               {t("receipt.link")}
               <LinkPending />
