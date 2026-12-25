@@ -18,7 +18,7 @@ ALTER TABLE ticket_history
     DROP CONSTRAINT ticket_history_type_check,
     ADD CONSTRAINT ticket_history_type_check
         CHECK (type IN ('CREATED', 'STATUS', 'ASSIGNEE', 'CATEGORY', 'PRIORITY', 'LINKED', 'UNLINKED', 'NEEDED_ON',
-                        'REMINDED', 'CLOSING'));
+                        'FILE_DELETED', 'INTERNAL_FILE_DELETED', 'REMINDED', 'CLOSING'));
 
 ALTER TABLE notification
     DROP CONSTRAINT notification_type_check,
