@@ -83,6 +83,27 @@ class NotificationTest extends ApiTest {
     }
 
     @Test
+    void whatARequesterDoesOnAnUnassignedTicketReachesTheWholeUnit() {
+        clear();
+        reply(requester, "L'examen est demain");
+        assertThat(types(agent)).containsExactly("REPLY");
+        assertThat(types(admin)).containsExactly("REPLY");
+        assertThat(types(requester)).isEmpty();
+
+        clear();
+        reply(agent, "J'arrive");
+        assertThat(types(requester)).containsExactly("REPLY");
+        assertThat(types(admin)).isEmpty();
+
+        move(agent, "IN_PROGRESS");
+        move(agent, "RESOLVED");
+        clear();
+        move(requester, "IN_PROGRESS");
+        assertThat(types(agent)).containsExactly("STATUS");
+        assertThat(types(admin)).containsExactly("STATUS");
+    }
+
+    @Test
     void nobodyIsToldTwice() {
         // The requester has become an agent and takes their own ticket
         var promoted = KEYCLOAK.token(requesterId, "Amina", "agent");

@@ -35,7 +35,12 @@ public class NotificationRepository {
         var recipients = switch (type) {
             case NEW_TICKET -> "u.role <> 'REQUESTER'";
             case ASSIGNED, INTERNAL_NOTE -> "u.id = t.assignee_id";
-            case REPLY, STATUS -> "u.id IN (t.requester_id, t.assignee_id)";
+            // What a requester does on a ticket that no agent has would go unseen, so all of the unit is told.
+            case REPLY, STATUS -> """
+                    (u.id IN (t.requester_id, t.assignee_id)
+                     OR u.role <> 'REQUESTER'
+                        AND (SELECT role FROM app_user WHERE id = :actorId::uuid) = 'REQUESTER'
+                        AND NOT EXISTS (SELECT FROM app_user WHERE id = t.assignee_id AND role <> 'REQUESTER'))""";
             case OVERDUE -> throw new IllegalArgumentException("Written by addOverdue");
         };
         jdbc.sql("""
