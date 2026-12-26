@@ -39,7 +39,8 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
 
   await agent.goto("/en/tickets");
   await agent.getByRole("link", { name: subject }).click();
-  await agent.waitForURL(`**${path}`);
+  // From the list, the address also says to offer the next ticket
+  await agent.waitForURL((url) => url.pathname === path);
   await button(agent, en.ticket.take).click();
   await expect(agent.getByText(en.ticket.assigned)).toBeVisible();
   await button(agent, en.moves.IN_PROGRESS).click();
@@ -60,7 +61,7 @@ test("the life of a ticket, and who sees what of it", async ({ as }) => {
   await expect(button(agent, en.moves.IN_PROGRESS)).toBeVisible();
 
   expect(await received(requester)).not.toContain(secret);
-  await expect(requester.getByText("Which building?")).toBeVisible();
+  await expect(requester.locator("#message-1").getByText("Which building?")).toBeVisible();
   const found = await requester.request.get(`/en/search?q=${secret}`);
   expect(await found.json()).toEqual([]);
   await requester.goto("/en/notifications");
