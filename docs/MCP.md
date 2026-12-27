@@ -91,7 +91,7 @@ claude mcp add-json --scope user tadkira '{"type":"http","url":"http://localhost
 
 | # | Step | Finished when |
 |---|---|---|
-| M1 | The server, reading and writing tickets, the Keycloak client, the page that explains it | A real sign-in and every tool work; attacked by a reviewer |
+| M1 | Done: the server, reading and writing tickets, the Keycloak client, the page that explains it | A real sign-in with Claude Code works; attacked by a reviewer |
 | M2 | Traces: the ticket and the history say what was written through an assistant | A reader can tell a person's words from an assistant's |
 | M3 | Ready-made requests (prompts): my day, sort the new tickets, prepare a reply | They show up as commands in the assistant |
 | M4 | Assistants on the web: a public HTTPS address and Client ID Metadata Documents | After stage 4, which brings the public address |
