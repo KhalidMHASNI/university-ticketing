@@ -3,14 +3,17 @@ import { SignOutForm } from "@/components/drafts";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { LinkPending } from "@/components/ui/link-pending";
 import { Menu } from "@/components/ui/menu";
+import { Link } from "@/i18n/navigation";
 import type { User } from "@/lib/api";
 import { entityName } from "@/lib/entity-name";
+import { assistantLink } from "@/lib/navigation";
 import type { Theme } from "@/lib/preferences";
 import { ThemeSwitch } from "./preferences";
 
 /** Without a user, when the API does not answer, one can still sign out and change the language. */
-export function UserMenu({ user, theme }: { user?: User; theme: Theme }) {
+export function UserMenu({ user, theme, hasAssistant }: { user?: User; theme: Theme; hasAssistant: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   return (
@@ -52,7 +55,14 @@ export function UserMenu({ user, theme }: { user?: User; theme: Theme }) {
           <LanguageSwitcher />
         </div>
       </div>
-      <SignOutForm className="mt-1.5">
+      {hasAssistant && (
+        <Link href={assistantLink.href} className="menu-item mt-1.5">
+          <Icon name="assistant" />
+          {t("nav.assistant")}
+          <LinkPending />
+        </Link>
+      )}
+      <SignOutForm className={hasAssistant ? "" : "mt-1.5"}>
         <button className="menu-item">
           <Icon name="signOut" />
           {t("nav.signOut")}

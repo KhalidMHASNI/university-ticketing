@@ -151,7 +151,8 @@
     },
     "calendar": "Calendrier",
     "services": "Services",
-    "workload": "Charge des agents"
+    "workload": "Charge des agents",
+    "assistant": "Assistant IA"
   },
   "ui": {
     "trail": "Fil d’Ariane",
@@ -1259,5 +1260,45 @@
     "moved": "Tickets confiés.",
     "noneTicked": "Cochez au moins un ticket.",
     "someLeft": "{count, plural, one {{n} ticket n’a pas changé de mains : il a été résolu ou confié à quelqu’un d’autre entre-temps. Les autres sont confiés.} other {{n} tickets n’ont pas changé de mains : ils ont été résolus ou confiés à quelqu’un d’autre entre-temps. Les autres sont confiés.}}"
+  },
+  "assistant": {
+    "title": "Connecter un assistant IA",
+    "intro": "Un assistant comme Claude peut chercher des tickets, en ouvrir un et y répondre pour vous. Il agit en votre nom, et avec vos droits seulement.",
+    "ask": "Ce que vous pouvez lui demander",
+    "askText": "Écrivez-lui comme à un collègue, dans la langue de votre choix.",
+    "examples": {
+      "waiting": "« Lesquels de mes tickets attendent une réponse de ma part ? »",
+      "follow": "« Où en est le ticket 12, et quelle est la dernière réponse ? »",
+      "open": "« Ouvre un ticket : l’imprimante de mon bureau n’imprime plus. »",
+      "search": "« Le centre d’aide explique-t-il comment se connecter au Wi-Fi ? »",
+      "late": "« Quels tickets sont en retard, et que manque-t-il à chacun ? »",
+      "reply": "« Résume le ticket 12 et prépare une réponse. Montre-la-moi avant de l’envoyer. »",
+      "assign": "« Assigne-moi le ticket 12 et passe-le en priorité haute. »",
+      "note": "« Ajoute une note interne au ticket 12 : la pièce est commandée. »",
+      "figures": "« Combien de tickets ont été résolus ce mois-ci ? »"
+    },
+    "connect": "Comment le connecter",
+    "connectText": "Il vous faut un ordinateur avec Claude Code, la version de Claude qui s’utilise dans un terminal.",
+    "steps": {
+      "open": "Ouvrez un terminal.",
+      "add": "Collez cette commande et appuyez sur Entrée. Elle indique à Claude l’adresse de la plateforme.",
+      "login": "Collez ensuite celle-ci. Votre navigateur s’ouvre : connectez-vous avec votre compte habituel, lisez ce que l’assistant demande, et acceptez si vous êtes d’accord.",
+      "start": "Lancez Claude Code et posez-lui une des questions de cette page."
+    },
+    "again": "Après 30 minutes sans utilisation, reconnectez-vous avec la deuxième commande.",
+    "copy": "Copier",
+    "copied": "Copié.",
+    "copyFailed": "La commande n’a pas pu être copiée. Elle est maintenant sélectionnée : vous pouvez la copier vous-même.",
+    "know": "À savoir avant de commencer",
+    "facts": {
+      "company": "Ce que l’assistant lit est envoyé à l’entreprise qui le fait fonctionner.",
+      "sensitive": "Ne l’utilisez pas pour des tickets qui contiennent des données personnelles sensibles, sur la santé par exemple, sauf si votre établissement l’autorise.",
+      "consent": "À la connexion, une page affiche ce qu’il demande : lire les tickets, et les modifier. Si vous ne voulez pas qu’il modifie des tickets, refusez : il n’aura alors aucun accès.",
+      "admin": "Il n’obtient jamais les droits d’administrateur, même si vous les avez.",
+      "check": "Vérifiez ce qu’il écrit : c’est envoyé en votre nom."
+    },
+    "disconnect": "Comment le déconnecter",
+    "disconnectText": "Sur la page de votre compte, retirez l’accès de l’assistant. Il prend fin en quelques minutes.",
+    "account": "Applications de votre compte"
   }
 }

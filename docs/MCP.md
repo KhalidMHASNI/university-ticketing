@@ -39,7 +39,8 @@ flowchart LR
 | Audience | `ticketing-mcp`, set by a mapper on the client, so that no request can leave it out. Tokens of the website have `ticketing-api` |
 | Scopes | `tickets.read` always, `tickets.write` when asked for |
 | Discovery | `/.well-known/oauth-protected-resource/mcp`, named in the `WWW-Authenticate` header of a 401 |
-| Public address | `MCP_URL`, the address of `/mcp` as assistants see it. The API names it in its metadata, never the `Host` of the request; `http://localhost:8080/mcp` by default. On the website, without it the page that explains how to connect does not exist |
+| Public address | `MCP_URL`, the address of `/mcp` as assistants see it. The API names it in its metadata, never the `Host` of the request; `http://localhost:8080/mcp` by default |
+| Website | The same `MCP_URL`. Without it the page that explains how to connect does not exist. Letters, digits and `. : / - _` only, as people paste it into a terminal; with anything else the website refuses to run |
 
 A token with the audience `ticketing-mcp` is an assistant's token everywhere: rules 2 and 3 are enforced on `/api`, not in
 the tools. `/mcp` takes no other token.
@@ -74,8 +75,14 @@ An error of the API comes back as an error of the tool, with its status and reas
 ## Connect Claude Code
 
 ```bash
-claude mcp add --transport http --client-id assistant --callback-port 8765 tadkira http://localhost:8080/mcp
+claude mcp add --scope user --transport http --client-id assistant --callback-port 8765 tadkira http://localhost:8080/mcp
 claude mcp login tadkira
+```
+
+`--scope user` makes it work in every folder. To let it read only, name the scope instead of the first command:
+
+```bash
+claude mcp add-json --scope user tadkira '{"type":"http","url":"http://localhost:8080/mcp","oauth":{"clientId":"assistant","callbackPort":8765,"scopes":"tickets.read"}}'
 ```
 
 ## Steps

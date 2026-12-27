@@ -13,7 +13,8 @@ import { Popover } from "@/components/ui/menu";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { type Announcement, api, getMe, getRole, type Role, type User } from "@/lib/api";
-import { navigation } from "@/lib/navigation";
+import { mcpUrl } from "@/lib/env";
+import { assistantLink, navigation } from "@/lib/navigation";
 import { readPreference, type Theme } from "@/lib/preferences";
 
 export default async function AppLayout({ children }: LayoutProps<"/[locale]">) {
@@ -30,6 +31,8 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
 function Shell({ user, role, theme, children }: { user?: User; role?: Role; theme: Theme; children: React.ReactNode }) {
   const t = useTranslations();
   const links = navigation(role);
+  const hasAssistant = mcpUrl() !== undefined;
+  const allLinks = hasAssistant ? [...links, assistantLink] : links;
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a href="#content" className="button sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-40 focus:px-4 focus:py-2 print:hidden">
@@ -42,9 +45,9 @@ function Shell({ user, role, theme, children }: { user?: User; role?: Role; them
             <Brand className="lg:max-xl:[&>span]:sr-only" />
           </Link>
           <div className="self-stretch max-lg:hidden lg:me-auto lg:flex">{links.length > 0 && <TopNavigation links={links} />}</div>
-          <CommandPalette links={links} />
+          <CommandPalette links={allLinks} />
           {user && <NotificationBell />}
-          <UserMenu user={user} theme={theme} />
+          <UserMenu user={user} theme={theme} hasAssistant={hasAssistant} />
         </div>
         <div className="loading-line absolute inset-x-0 -bottom-px h-0.75 overflow-hidden">
           <div className="h-full w-1/4 animate-sweep bg-accent rtl:[animation-direction:reverse]" />
@@ -76,7 +79,7 @@ function Shell({ user, role, theme, children }: { user?: User; role?: Role; them
                   <span className="sr-only">{t("ui.close")}</span>
                 </button>
               </div>
-              <MainNavigation links={links} />
+              <MainNavigation links={allLinks} />
             </div>
           </Popover>
         </>
