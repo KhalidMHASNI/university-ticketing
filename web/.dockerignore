@@ -1,0 +1,11 @@
+.next
+node_modules
+.env*
+*.tsbuildinfo
+*.md
+Dockerfile
+.dockerignore
+e2e
+test
+playwright.config.ts
+vitest.config.ts

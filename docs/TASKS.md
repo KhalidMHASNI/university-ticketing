@@ -44,8 +44,8 @@ Later additions
 
 ## Stage 2: Docker
 
-- [ ] 2.1 Images of the API and the website: small, without root, with health checks
-- [ ] 2.2 One `docker compose` command starts everything
+- [x] 2.1 Images of the API and the website: small, without root, with health checks
+- [x] 2.2 One `docker compose` command starts everything
 
 ## Assistants (MCP)
 
@@ -66,7 +66,6 @@ The rules and the contract are in [MCP.md](MCP.md).
 
 ## Kept for later stages
 
-- Stage 2: a Node.js image with time zone data 2026c or later (22.23.3 or later), and one Keycloak address for everybody
 - Stage 4: when Keycloak is unreachable the API answers 500 instead of 503, and may wait 30 seconds for it
 - Stage 4: header buffers of the ingress large enough for the session cookie (about 4.4 KB), security headers, and `X-Forwarded-Host` always set by the ingress itself, because the web app trusts it
 - Stage 5: when the API is down, web pages answer 200 with a message, so the smoke test must check the content
@@ -88,6 +87,8 @@ The rules and the contract are in [MCP.md](MCP.md).
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | api |
 | `OIDC_ISSUER_URI` = `http://localhost:8081/realms/ticketing` | api |
 | `SPRING_MAIL_HOST`, `APP_EMAIL_FROM`, `APP_EMAIL_APP_URL`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`: optional, for emails | api |
+| `SPRING_AI_MCP_SERVER_ENABLED`: `true` lets [assistants](MCP.md) in, `false` by default | api |
+| `MCP_URL`, the public address of `/mcp`: optional, `http://localhost:8080/mcp` for the API by default, and without it the website says nothing about assistants | api, web |
 | `API_URL`, `AUTH_URL`, `AUTH_SECRET`, `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET`, `AUTH_KEYCLOAK_ISSUER` | web |
 
 Secrets have no default in the code. The README lists what goes into `.env`.

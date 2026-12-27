@@ -16,8 +16,8 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | Stage | Status |
 |---|---|
 | 1. App | Done, with [version 2](#new-in-version-2) |
-| 2. Docker images | Next |
-| 3. Continuous integration | Planned |
+| 2. Docker images | Done |
+| 3. Continuous integration | Next |
 | 4. Kubernetes | Planned |
 | 5. Continuous delivery | Planned |
 | 6. Operations | Planned |
@@ -83,8 +83,8 @@ note, and when several people change one ticket at once, each change is checked 
 
 ## Run it
 
-You need Docker, Java 21 and Node.js 22.23.3 or later (older versions show Moroccan time one hour late, because the
-country moved to permanent UTC+0 in September 2026). On Windows, use Git Bash.
+You need Docker. To work on the code you also need Java 21 and Node.js 22.23.3 or later (older versions show Moroccan
+time one hour late, because the country moved to permanent UTC+0 in September 2026). On Windows, use Git Bash.
 
 1. Create a file named `.env` in the root of the repository, and replace each `change-me` with a value of your own
    (letters and digits are safest). Git ignores this file.
@@ -113,13 +113,27 @@ country moved to permanent UTC+0 in September 2026). On Windows, use Git Bash.
    `SPRING_MAIL_HOST`, `APP_EMAIL_FROM` (the sender) and `APP_EMAIL_APP_URL` (where people open the app), and if your mail
    server needs them `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
 
-2. Start PostgreSQL and Keycloak:
+   [Assistants](docs/MCP.md) are off. To let them in, add `SPRING_AI_MCP_SERVER_ENABLED=true` (the API) and
+   `MCP_URL=http://localhost:8080/mcp` (where assistants reach it; with it the website explains how to connect one).
+
+2. Start everything, and open the app as described below:
+
+   ```bash
+   docker compose --profile app up -d --build --wait
+   ```
+
+   The first time takes several minutes. Stop it with `docker compose --profile app down`; the data stays.
+
+To work on the code, run only PostgreSQL and Keycloak in Docker:
+
+1. Start them. If the whole app is running, first stop its other half with
+   `docker compose --profile app stop api web web-network`, which uses the same ports.
 
    ```bash
    docker compose up -d --wait
    ```
 
-3. Start the API and the web app, each in its own terminal, from the root of the repository:
+2. Start the API and the web app, each in its own terminal, from the root of the repository:
 
    ```bash
    set -a; . ./.env; set +a; cd api && ./mvnw spring-boot:run
@@ -166,6 +180,6 @@ set -a; . ./.env; set +a; cd web && npm run e2e
 ## Read more
 
 - [Plan and decisions](docs/PLAN.md), [API contract](docs/openapi.yaml), [tasks](docs/TASKS.md)
-- Lessons: [1. The app and its sign-in](docs/lessons/1-app.md)
+- Lessons: [1. The app and its sign-in](docs/lessons/1-app.md), [2. Docker](docs/lessons/2-docker.md)
 
 [MIT](LICENSE) © Khalid MHASNI
