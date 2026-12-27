@@ -1,6 +1,7 @@
 package io.github.khalidmhasni.ticketing.mcp;
 
 import java.text.Normalizer;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -44,9 +45,28 @@ final class Compact {
         return result;
     }
 
+    /** The newest moment of all that this person can see: updatedAt of the API leaves out notes, links and ratings. */
+    static String updatedAt(JsonNode detail) {
+        return Stream.of(Stream.of(detail.path("updatedAt"), detail.path("rating").path("at")),
+                        detail.path("messages").valueStream().map(message -> message.path("createdAt")),
+                        detail.path("attachments").valueStream().map(file -> file.path("createdAt")),
+                        detail.path("history").valueStream().map(entry -> entry.path("at")))
+                .flatMap(moments -> moments)
+                .filter(JsonNode::isString)
+                .map(moment -> OffsetDateTime.parse(moment.asString()).toInstant())
+                .max(Comparator.naturalOrder()).orElseThrow().toString();
+    }
+
+    /** The API gives the older ticket for the same request without saying so. */
+    static JsonNode created(JsonNode detail, long lastNumberBefore) {
+        var ticket = changed(detail);
+        return ticket.path("number").asLong() > lastNumberBefore ? ticket : ticket.put("alreadyExisted", true);
+    }
+
     /** Without what was written: the answer to a change, which the assistant has just asked for. */
     static ObjectNode changed(JsonNode detail) {
         var ticket = summary(detail);
+        ticket.put("updatedAt", updatedAt(detail));
         put(ticket, "allowedStatuses", detail.path("allowedStatuses"));
         put(ticket, "closesOn", detail.path("closesOn"));
         return ticket;
@@ -61,7 +81,7 @@ final class Compact {
             put(result, "author", message.path("author").path("name"));
             putAll(result, "asksFor", message.path("points").valueStream()
                     .map(point -> Language.FR.of(point, "text")).toList(), SHORT, false);
-            return result;
+            return result.toString().length() > LONG ? cut(result) : result;
         }).toList(), LONG, true);
         putAll(ticket, "history", detail.path("history").valueStream().map(entry -> {
             var result = pick(entry, "at", "type", "from", "to");
@@ -163,7 +183,7 @@ final class Compact {
     }
 
     private static ObjectNode summary(JsonNode ticket) {
-        var result = pick(ticket, "number", "version", "status", "priority", "category", "subject", "createdAt",
+        var result = pick(ticket, "number", "status", "priority", "category", "subject", "createdAt",
                 "updatedAt", "dueAt", "overdue", "neededOn", "neededBeforeDue", "resolvedAt", "widerProblem");
         put(result, "entity", Language.FR.of(ticket.path("entity"), "name"));
         put(result, "service", Language.FR.of(ticket.path("service"), "name"));
@@ -196,12 +216,19 @@ final class Compact {
         return result;
     }
 
-    /** As many as fit, the first or the last ones, and how many are missing. */
+    /** Only a text full of signs that JSON has to escape gets here. */
+    private static ObjectNode cut(ObjectNode message) {
+        var body = message.path("body").asString();
+        return message.put("body", body.substring(0, Math.min(body.length(), SHORT / 2))).put("bodyWasCut", true);
+    }
+
+    /** As many as fit but at least one, the first or the last ones, and how many are missing. */
     private static void putAll(ObjectNode to, String field, List<? extends JsonNode> items, int maxLength, boolean last) {
         var byImportance = last ? items.reversed() : items;
         var count = 0;
         var length = 0;
-        while (count < items.size() && (length += byImportance.get(count).toString().length()) <= maxLength) {
+        while (count < items.size()
+                && ((length += byImportance.get(count).toString().length()) <= maxLength || count == 0)) {
             count++;
         }
         if (items.isEmpty()) {

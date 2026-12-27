@@ -45,17 +45,25 @@ class AssistantAccess {
 
     /** The public address of /mcp is configured: one taken from the request would be whatever its sender likes. */
     @ConfigurationProperties("app.assistants")
-    record Settings(boolean enabled, URI url, String issuer) {
+    record Settings(String enabled, URI url, String issuer) {
 
         Settings {
-            if (enabled && (url == null || !url.isAbsolute())) {
+            // The MCP library knows only "true", Spring also "yes", "on" and "1": half of it would be switched on.
+            if (!"true".equalsIgnoreCase(enabled) && !"false".equalsIgnoreCase(enabled)) {
+                throw new IllegalArgumentException("SPRING_AI_MCP_SERVER_ENABLED must be true or false");
+            }
+            if (Boolean.parseBoolean(enabled) && (url == null || !url.isAbsolute())) {
                 throw new IllegalArgumentException("MCP_URL must be the whole public address of /mcp");
             }
+        }
+
+        boolean on() {
+            return Boolean.parseBoolean(enabled);
         }
     }
 
     boolean isMcp(HttpServletRequest request) {
-        return settings.enabled() && MCP.matches(request);
+        return settings.on() && MCP.matches(request);
     }
 
     /** Where an assistant reads how to sign in. */
@@ -76,7 +84,7 @@ class AssistantAccess {
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                     throws ServletException, IOException {
-                if (ANY_METADATA.matches(request) && !(settings.enabled() && OUR_METADATA.matches(request))) {
+                if (ANY_METADATA.matches(request) && !(settings.on() && OUR_METADATA.matches(request))) {
                     Problems.write(response, HttpStatus.NOT_FOUND);
                 } else {
                     chain.doFilter(request, response);

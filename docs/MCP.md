@@ -34,7 +34,7 @@ flowchart LR
 | Thing | Value |
 |---|---|
 | Address | `/mcp` on the API, Streamable HTTP without sessions |
-| Switch | `SPRING_AI_MCP_SERVER_ENABLED`, `false` by default: `/mcp` and its metadata then answer 404 (a stranger gets 401 on `/mcp`), and tokens for assistants are refused |
+| Switch | `SPRING_AI_MCP_SERVER_ENABLED`, `true` or `false`, and with anything else the API does not start. `false` by default: `/mcp` and its metadata then answer 404 (a stranger gets 401 on `/mcp`), and tokens for assistants are refused |
 | Keycloak client | `assistant`: public, PKCE S256, the person must consent, redirect `http://localhost:8765/callback` |
 | Audience | `ticketing-mcp`, set by a mapper on the client, so that no request can leave it out. Tokens of the website have `ticketing-api` |
 | Scopes | `tickets.read` always, `tickets.write` when asked for |
@@ -68,8 +68,10 @@ assistant pays for every word.
 | `assign_ticket` | yes | `PUT /api/tickets/{number}/assignee` | agents |
 | `classify_ticket` | yes | `PUT /api/tickets/{number}/classification` | agents |
 
-Tools that change a ticket take the `version` that was read, so an assistant cannot overwrite what somebody did meanwhile.
-The same ticket or message sent twice, because an answer got lost, is written once.
+Tools that change a ticket take the `updatedAt` that `get_ticket` returned: the newest moment of all that the person can
+see in it, notes and links included. If anything was written or changed since, nothing is done and the assistant has to
+read again. That is also what it is told when it repeats a change whose answer got lost. `create_ticket` with the same words
+on the same day gives the ticket that exists already, marked `alreadyExisted`. Arguments that a tool does not have are refused.
 An error of the API comes back as an error of the tool, with its status and reason.
 
 ## Connect Claude Code
@@ -98,7 +100,9 @@ claude mcp add-json --scope user tadkira '{"type":"http","url":"http://localhost
 ## Known limits
 
 - After 30 minutes without use, the person signs in again: assistants get no offline access
+- A ticket linked to a main ticket does not move the `updatedAt` of the main one
+- A message that arrives in the milliseconds between the check of `updatedAt` and the change goes unnoticed
 - An assistant sees no attachments, only their names, and of very long conversations only the newest part
-- A tool counts as two requests in the limits of its person, and a fifth of the threads of the API can work for
-  assistants at the same time
+- A tool counts as two requests in the limits of its person, one that changes something as three, and a fifth of the
+  threads of the API can work for assistants at the same time
 - The Keycloak features for Client ID Metadata Documents are experimental, so the client is registered by hand until M4

@@ -57,21 +57,29 @@ class ApiClient {
         http = RestClient.builder().requestFactory(factory).build();
     }
 
-    /** Null values are left out. */
-    CallToolResult get(String path, Map<String, Object> parameters, Function<JsonNode, JsonNode> answer) {
-        return call(HttpMethod.GET, path, parameters, null, answer);
+    /** What the API said: a body, or else the error. */
+    record Answer(JsonNode body, String error) {
+
+        CallToolResult show(Function<JsonNode, JsonNode> compact) {
+            return CallToolResult.builder().isError(error != null)
+                    .addTextContent(error != null ? error : compact.apply(body).toString()).build();
+        }
     }
 
-    CallToolResult send(HttpMethod method, String path, Map<String, Object> body, Function<JsonNode, JsonNode> answer) {
-        return call(method, path, Map.of(), body, answer);
+    /** Null values are left out. */
+    Answer get(String path, Map<String, Object> parameters) {
+        return call(HttpMethod.GET, path, parameters, null);
+    }
+
+    Answer send(HttpMethod method, String path, Map<String, Object> body) {
+        return call(method, path, Map.of(), body);
     }
 
     static Jwt token() {
         return (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     }
 
-    private CallToolResult call(HttpMethod method, String path, Map<String, Object> parameters, Map<String, Object> body,
-            Function<JsonNode, JsonNode> answer) {
+    private Answer call(HttpMethod method, String path, Map<String, Object> parameters, Map<String, Object> body) {
         var uri = UriComponentsBuilder.fromUriString("http://127.0.0.1")
                 .port(environment.getRequiredProperty("local.server.port")).path(path);
         parameters.forEach((name, value) -> {
@@ -93,9 +101,7 @@ class ApiClient {
         }
         try {
             return request.exchange((sent, response) -> response.getStatusCode().isError()
-                    ? error(reason(response))
-                    : CallToolResult.builder()
-                            .addTextContent(answer.apply(response.bodyTo(JsonNode.class)).toString()).build());
+                    ? error(reason(response)) : new Answer(response.bodyTo(JsonNode.class), null));
         } catch (RestClientException exception) {
             // Its message has the internal address.
             return error("No answer. A change may have been made all the same: look at the ticket before you try again.");
@@ -104,8 +110,8 @@ class ApiClient {
         }
     }
 
-    private static CallToolResult error(String text) {
-        return CallToolResult.builder().isError(true).addTextContent(text).build();
+    static Answer error(String text) {
+        return new Answer(null, text);
     }
 
     private static String reason(RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse response)

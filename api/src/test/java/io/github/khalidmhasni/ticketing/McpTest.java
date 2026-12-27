@@ -1,12 +1,15 @@
 package io.github.khalidmhasni.ticketing;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -69,7 +73,8 @@ class McpTest extends ApiTest {
             var writes = tool.get("name").asString().matches("(create|reply|add|change|assign|classify)_.*");
             assertThat(tool.at("/annotations/title").asString()).isNotEmpty();
             assertThat(tool.at("/annotations/readOnlyHint").asBoolean()).isEqualTo(!writes);
-            assertThat(tool.at("/annotations/destructiveHint").asBoolean()).isFalse();
+            assertThat(tool.at("/annotations/destructiveHint").asBoolean())
+                    .isEqualTo(tool.get("name").asString().matches("(change|assign|classify)_.*"));
             assertThat(tool.at("/annotations/openWorldHint").asBoolean()).isFalse();
         }
     }
@@ -77,34 +82,111 @@ class McpTest extends ApiTest {
     @Test
     void requesterAndAgentWorkOnATicketTogether() {
         var number = createTicket();
-        assertThat(createTicket()).as("asked again after a lost answer").isEqualTo(number);
-
-        var ticket = tool(agent, "get_ticket", "{\"number\": %d}".formatted(number));
+        var ticket = read(agent, number);
         assertThat(ticket.get("description").asString()).isEqualTo("Depuis ce matin");
         assertThat(ticket.get("allowedStatuses").toString()).isEqualTo("[\"IN_PROGRESS\"]");
-        var note = "{\"number\": %d, \"version\": %d, \"text\": \"Une note\"}".formatted(number, version(ticket));
-        tool(agent, "add_internal_note", note);
-        tool(agent, "add_internal_note", note);
-        var assigned = tool(agent, "assign_ticket",
-                "{\"number\": %d, \"version\": %d, \"assignee\": \"me\"}".formatted(number, version(ticket)));
+
+        var noted = tool(agent, "add_internal_note", change(ticket, "\"text\": \"Une note\""));
+        var assigned = tool(agent, "assign_ticket", change(noted, "\"assignee\": \"me\""));
         assertThat(assigned.get("assignee").asString()).isEqualTo("Assisted");
-        var classified = tool(agent, "classify_ticket",
-                "{\"number\": %d, \"version\": %d, \"category\": \"NETWORK\", \"priority\": \"HIGH\"}"
-                        .formatted(number, version(assigned)));
-        var started = tool(agent, "change_ticket_status",
-                "{\"number\": %d, \"version\": %d, \"status\": \"IN_PROGRESS\"}".formatted(number, version(classified)));
-        var replied = tool(agent, "reply_to_ticket",
-                "{\"number\": %d, \"version\": %d, \"text\": \"Quel bâtiment ?\", \"status\": \"WAITING\"}"
-                        .formatted(number, version(started)));
+        var classified = tool(agent, "classify_ticket", change(assigned, "\"category\": \"NETWORK\", \"priority\": \"HIGH\""));
+        var started = tool(agent, "change_ticket_status", change(classified, "\"status\": \"IN_PROGRESS\""));
+        var replied = tool(agent, "reply_to_ticket", change(started, "\"text\": \"Quel bâtiment ?\", \"status\": \"WAITING\""));
         assertThat(replied.get("status").asString()).isEqualTo("WAITING");
 
-        assertThat(tool(agent, "get_ticket", "{\"number\": %d}".formatted(number)).get("messages")).hasSize(2);
-        var seen = tool(requester, "get_ticket", "{\"number\": %d}".formatted(number));
+        assertThat(read(agent, number).get("messages")).hasSize(2);
+        var seen = read(requester, number);
         assertThat(seen.get("messages")).hasSize(1);
         assertThat(seen.toString()).contains("Quel bâtiment ?").doesNotContain("Une note");
-        assertThat(error(requester, "reply_to_ticket",
-                "{\"number\": %d, \"version\": 1, \"text\": \"Trop tard\"}".formatted(number)))
-                .startsWith("409 Conflict: The ticket was changed by someone else");
+    }
+
+    @Test
+    void sameWordsToAnotherQuestionAreAnotherMessage() {
+        var number = createTicket();
+        for (var question : List.of("Allumé ?", "Branché ?")) {
+            tool(agent, "reply_to_ticket", change(read(agent, number), "\"text\": \"%s\"".formatted(question)));
+            var seen = read(requester, number);
+            var yes = change(seen, "\"text\": \"Oui\"");
+            tool(requester, "reply_to_ticket", yes);
+            assertThat(error(requester, "reply_to_ticket", yes)).as("again after a lost answer").startsWith("409 Conflict")
+                    .contains("change there already");
+        }
+
+        assertThat(read(agent, number).get("messages").valueStream().map(message -> message.get("body").asString()))
+                .containsExactly("Allumé ?", "Oui", "Branché ?", "Oui");
+    }
+
+    @Test
+    void nothingIsDecidedOverAMessageThatWasNotRead() {
+        var number = createTicket();
+        var started = tool(agent, "change_ticket_status", change(read(agent, number), "\"status\": \"IN_PROGRESS\""));
+        post("/api/tickets/" + number + "/messages", requester, "{\"body\": \"Ne fermez pas\"}").expectStatus().isOk();
+
+        for (var tool : List.of("change_ticket_status", "reply_to_ticket")) {
+            assertThat(error(agent, tool, change(started, "\"status\": \"RESOLVED\""
+                    + (tool.equals("reply_to_ticket") ? ", \"text\": \"Fait\"" : "")))).startsWith("409 Conflict");
+        }
+        assertThat(read(agent, number).get("status").asString()).isEqualTo("IN_PROGRESS");
+    }
+
+    /** On the website, by somebody else. The requester must not notice what is internal. */
+    @Test
+    void everyChangeMovesUpdatedAt() {
+        var number = createTicket();
+        var main = tool(requester, "create_ticket", """
+                {"subject": "Autre", "description": "Panne", "category": "OTHER", "priority": "NORMAL"}""").get("number").asLong();
+        var colleague = KEYCLOAK.token(UUID.randomUUID(), "Agent B", "agent");
+        var path = "/api/tickets/" + number;
+        var internal = List.<Supplier<ResponseSpec>>of(
+                () -> post(path + "/messages", colleague, "{\"body\": \"Note\", \"internal\": true}"),
+                () -> upload(path, colleague, true),
+                () -> post("/api/tickets/" + main + "/linked", colleague, "{\"numbers\": [%d]}".formatted(number)),
+                () -> call(HttpMethod.DELETE, path + "/main", colleague, null));
+        var open = List.<Supplier<ResponseSpec>>of(
+                () -> post(path + "/messages", colleague, "{\"body\": \"Bonjour\"}"),
+                () -> put(path + "/classification", colleague, "{\"category\": \"NETWORK\", \"priority\": \"HIGH\"}"),
+                () -> put(path + "/assignee", colleague, "{\"assigneeId\": null}"),
+                () -> put(path + "/needed-on", colleague, "{\"neededOn\": \"%s\"}".formatted(LocalDate.now().plusDays(30))),
+                () -> upload(path, colleague, false),
+                () -> put(path + "/status", colleague, "{\"status\": \"WAITING\"}"));
+
+        for (var changes : List.of(internal, open)) {
+            for (var change : changes) {
+                var forAgent = read(agent, number).get("updatedAt");
+                var forRequester = read(requester, number).get("updatedAt");
+                change.get().expectStatus().isOk();
+                var index = changes.indexOf(change);
+                assertThat(read(agent, number).get("updatedAt")).as("change " + index).isNotEqualTo(forAgent);
+                assertThat(read(requester, number).get("updatedAt").equals(forRequester)).as("change " + index)
+                        .isEqualTo(changes == internal);
+            }
+        }
+    }
+
+    @Test
+    void ticketWithTheSameWordsIsTheFirstOneAndSaysSo() {
+        var words = """
+                {"subject": "Pas de réseau", "description": "Depuis ce matin", "category": "OTHER", "priority": "NORMAL"}""";
+        var first = tool(requester, "create_ticket", words);
+        assertThat(first.has("alreadyExisted")).isFalse();
+        jdbc.sql("UPDATE ticket SET status = 'CLOSED' WHERE number = ?").param(first.get("number").asLong()).update();
+
+        var again = tool(requester, "create_ticket", words);
+        assertThat(again.get("number")).isEqualTo(first.get("number"));
+        assertThat(again.get("alreadyExisted").asBoolean()).isTrue();
+        assertThat(again.get("status").asString()).isEqualTo("CLOSED");
+        assertThat(tool(requester, "create_ticket", words.replace("ce matin", "hier")).has("alreadyExisted")).isFalse();
+    }
+
+    @Test
+    void argumentsThatAToolDoesNotHaveAreRefused() {
+        var number = createTicket();
+        assertThat(error(agent, "reply_to_ticket", change(read(agent, number), "\"text\": \"Entre nous\", \"internal\": true")))
+                .contains("internal");
+        assertThat(read(agent, number).has("messages")).isFalse();
+        assertThat(message(agent, "tools/list", "{}").at("/result/tools").valueStream())
+                .allMatch(tool -> tool.at("/inputSchema/additionalProperties").isBoolean()
+                        && !tool.at("/inputSchema/additionalProperties").asBoolean());
     }
 
     /** All of them answer, whether there is something to show or not. */
@@ -146,8 +228,8 @@ class McpTest extends ApiTest {
 
         assertThat(error(stranger, "get_ticket", "{\"number\": %d}".formatted(number))).startsWith("404 Not Found");
         assertThat(tool(stranger, "list_tickets", "{}").get("totalItems").asInt()).isZero();
-        assertThat(error(requester, "add_internal_note",
-                "{\"number\": %d, \"version\": 1, \"text\": \"Une note\"}".formatted(number))).startsWith("403 Forbidden");
+        assertThat(error(requester, "add_internal_note", change(read(requester, number), "\"text\": \"Une note\"")))
+                .startsWith("403 Forbidden");
         assertThat(error(requester, "list_agents", "{}")).startsWith("403 Forbidden");
     }
 
@@ -155,7 +237,7 @@ class McpTest extends ApiTest {
     void withoutTheScopeNothingIsWritten() {
         var number = createTicket();
         var reader = assistant(requesterId, READ, "requester");
-        var reply = "{\"number\": %d, \"version\": 1, \"text\": \"Bonjour\"}".formatted(number);
+        var reply = change(read(reader, number), "\"text\": \"Bonjour\"");
 
         assertThat(tool(reader, "who_am_i", "{}").get("mayMakeChanges").asBoolean()).isFalse();
         assertThat(error(reader, "reply_to_ticket", reply)).startsWith("403 Forbidden").contains("may only read");
@@ -202,6 +284,18 @@ class McpTest extends ApiTest {
                 .value(all -> assertThat(all).doesNotContain(draft));
     }
 
+    /** Its Keycloak client may be set up with less than the one of the website. */
+    @Test
+    void poorTokenOfAnAssistantTakesNothingFromTheProfile() {
+        for (var roles : List.of(new String[] {"requester"}, new String[0])) {
+            var poor = KEYCLOAK.token(requesterId, null, claims -> claims.audience("ticketing-mcp").claim("scope", WRITE)
+                    .claim("email", null).claim("preferred_username", "u123"), roles);
+            get("/api/me", poor).expectStatus().isEqualTo(roles.length == 0 ? FORBIDDEN : HttpStatus.OK);
+            assertThat(jdbc.sql("SELECT concat_ws(' ', name, email, role) FROM app_user WHERE id = ?").param(requesterId)
+                    .query(String.class).single()).isEqualTo("Assisted %s@example.org REQUESTER".formatted(requesterId));
+        }
+    }
+
     @Test
     void languageOfAnAssistantIsNotTheLanguageOfThePerson() {
         for (var token : List.of(KEYCLOAK.token(requesterId, "Assisted", "requester"), requester)) {
@@ -245,8 +339,9 @@ class McpTest extends ApiTest {
         }
         send(requester, "{\"x\": \"%s\"}".formatted("x".repeat(100_000))).expectStatus().isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
         for (var arguments : List.of("{}", "{\"number\": \"x\"}", "{\"number\": 1e30}",
-                "{\"number\": %d, \"version\": null, \"text\": \"a\"}".formatted(number),
-                "{\"number\": %d, \"version\": 1, \"text\": \" \"}".formatted(number))) {
+                "{\"number\": %d, \"updatedAt\": null, \"text\": \"a\"}".formatted(number),
+                "{\"number\": %d, \"updatedAt\": \"yesterday\", \"text\": \"a\"}".formatted(number),
+                change(read(requester, number), "\"text\": \" \""))) {
             assertThat(error(requester, "reply_to_ticket", arguments)).doesNotContain("127.0.0.1", "io.github", ".java:");
         }
     }
@@ -288,8 +383,22 @@ class McpTest extends ApiTest {
                 .get("number").asLong();
     }
 
-    private static int version(JsonNode ticket) {
-        return ticket.get("version").asInt();
+    private JsonNode read(String token, long number) {
+        return tool(token, "get_ticket", "{\"number\": %d}".formatted(number));
+    }
+
+    /** The arguments of a change to a ticket as it was read. */
+    private static String change(JsonNode ticket, String what) {
+        return "{\"number\": %s, \"updatedAt\": %s, %s}".formatted(ticket.get("number"), ticket.get("updatedAt"), what);
+    }
+
+    private ResponseSpec upload(String path, String token, boolean internal) {
+        var parts = new MultipartBodyBuilder();
+        parts.part("file", "texte".getBytes(StandardCharsets.UTF_8)).filename("a.txt");
+        parts.part("internal", String.valueOf(internal));
+        return RestTestClient.bindToServer().baseUrl("http://localhost:" + port).build().post().uri(path + "/attachments")
+                .headers(headers -> headers.setBearerAuth(token)).contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(parts.build()).exchange();
     }
 
     private JsonNode tool(String token, String name, String arguments) {

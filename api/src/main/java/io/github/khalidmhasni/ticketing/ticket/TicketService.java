@@ -167,7 +167,7 @@ public class TicketService {
         }
         lockWithLinked(caller, number, message.status());
         var ticket = lockVisible(caller, number);
-        // Before the other checks: the first one raised the version, and may have resolved the ticket.
+        // Before the other checks: the first one may have raised the version or resolved the ticket.
         if (tickets.isWritten(number, caller.id(), message.requestId())) {
             return get(caller, number);
         }

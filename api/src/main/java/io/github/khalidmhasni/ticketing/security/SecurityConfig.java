@@ -126,7 +126,7 @@ class SecurityConfig {
     @Bean
     OAuth2TokenValidator<Jwt> assistantsAreAllowed(AssistantAccess.Settings assistants) {
         return new JwtClaimValidator<List<String>>("aud", audience ->
-                assistants.enabled() || audience != null && !audience.contains(Assistant.AUDIENCE));
+                assistants.on() || audience != null && !audience.contains(Assistant.AUDIENCE));
     }
 
     private static JwtAuthenticationConverter authenticationConverter() {

@@ -1,6 +1,7 @@
 package io.github.khalidmhasni.ticketing.security;
 
 import java.io.IOException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -18,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import io.github.khalidmhasni.ticketing.error.Problems;
 import io.github.khalidmhasni.ticketing.mcp.Assistant;
 import io.github.khalidmhasni.ticketing.user.Role;
+import io.github.khalidmhasni.ticketing.user.User;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 /** Keeps the caller's profile in step with their token, whichever endpoint they call first. */
@@ -36,10 +38,16 @@ class ProfileFilter extends OncePerRequestFilter {
             var token = authentication.getToken();
             var id = UUID.fromString(token.getSubject());
             var role = Role.ofPerson(token);
+            var assistant = Assistant.isMeantBy(token);
+            // Its Keycloak client may leave out what the one of the website sends: then what is known stays.
+            var known = assistant ? users.find(id) : Optional.<User>empty();
+            var email = text(token, "email");
             if (role.isEmpty()) {
-                users.removeRole(id);
-            } else if (!users.save(id, displayName(token), text(token, "email"), role.get(),
-                    Assistant.isMeantBy(token) ? null : language(request))) {
+                if (!assistant) {
+                    users.removeRole(id);
+                }
+            } else if (!users.save(id, displayName(token, known), email == null ? known.map(User::email).orElse(null) : email,
+                    role.get(), assistant ? null : language(request))) {
                 // Their token stays good for some minutes, or for as long as nobody closes their account in Keycloak.
                 Problems.write(response, HttpStatus.FORBIDDEN);
                 return;
@@ -49,9 +57,8 @@ class ProfileFilter extends OncePerRequestFilter {
     }
 
     /** Keycloak leaves out the name of a user who has neither first nor last name. */
-    private static String displayName(Jwt token) {
-        return Stream.of("name", "preferred_username")
-                .map(claim -> text(token, claim))
+    private static String displayName(Jwt token, Optional<User> known) {
+        return Stream.of(text(token, "name"), known.map(User::name).orElse(null), text(token, "preferred_username"))
                 .filter(name -> name != null && !name.isBlank())
                 .findFirst()
                 .orElseGet(token::getSubject);
