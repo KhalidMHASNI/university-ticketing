@@ -45,7 +45,7 @@ export default async function AssistantPage() {
               <li className="ps-1">{t("steps.open")}</li>
               <li className="ps-1">
                 {t("steps.add")}
-                <CopyCommand command={`claude mcp add --transport http --client-id assistant --callback-port 8765 tadkira ${url}`} texts={texts} />
+                <CopyCommand command={`claude mcp add --scope user --transport http --client-id assistant --callback-port 8765 tadkira ${url}`} texts={texts} />
               </li>
               <li className="ps-1">
                 {t("steps.login")}

@@ -73,8 +73,14 @@ An error of the API comes back as an error of the tool, with its status and reas
 ## Connect Claude Code
 
 ```bash
-claude mcp add --transport http --client-id assistant --callback-port 8765 tadkira http://localhost:8080/mcp
+claude mcp add --scope user --transport http --client-id assistant --callback-port 8765 tadkira http://localhost:8080/mcp
 claude mcp login tadkira
+```
+
+`--scope user` makes it work in every folder. To let it read only, name the scope instead of the first command:
+
+```bash
+claude mcp add-json --scope user tadkira '{"type":"http","url":"http://localhost:8080/mcp","oauth":{"clientId":"assistant","callbackPort":8765,"scopes":"tickets.read"}}'
 ```
 
 ## Steps

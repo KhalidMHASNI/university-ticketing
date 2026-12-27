@@ -1280,10 +1280,10 @@
     "connect": "Comment le connecter",
     "connectText": "Il vous faut un ordinateur avec Claude Code, la version de Claude qui s’utilise dans un terminal.",
     "steps": {
-      "open": "Ouvrez un terminal dans le dossier où vous utilisez Claude Code. La connexion ne vaut que pour ce dossier.",
+      "open": "Ouvrez un terminal.",
       "add": "Collez cette commande et appuyez sur Entrée. Elle indique à Claude l’adresse de la plateforme.",
       "login": "Collez ensuite celle-ci. Votre navigateur s’ouvre : connectez-vous avec votre compte habituel, lisez ce que l’assistant demande, et acceptez si vous êtes d’accord.",
-      "start": "Lancez Claude Code dans le même dossier et posez-lui une des questions de cette page."
+      "start": "Lancez Claude Code et posez-lui une des questions de cette page."
     },
     "again": "Après 30 minutes sans utilisation, reconnectez-vous avec la deuxième commande.",
     "copy": "Copier",

@@ -42,7 +42,7 @@ test("the page has the commands, the way out, and examples for the role", async 
   vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://id.test/realms/r");
   const { waiting, late } = messages.assistant.examples;
   const requester = await render("REQUESTER");
-  expect(requester.replaceAll(/<[^>]+>/g, "")).toContain("claude mcp add --transport http --client-id assistant --callback-port 8765 tadkira https://x.test/mcp");
+  expect(requester.replaceAll(/<[^>]+>/g, "")).toContain("claude mcp add --scope user --transport http --client-id assistant --callback-port 8765 tadkira https://x.test/mcp");
   expect(requester).toContain('href="https://id.test/realms/r/account/applications"');
   expect(requester).toContain(waiting);
   expect(requester).not.toContain(late);
