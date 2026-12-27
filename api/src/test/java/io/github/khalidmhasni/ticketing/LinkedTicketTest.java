@@ -67,7 +67,10 @@ class LinkedTicketTest extends ApiTest {
         var waiting = create(requester);
         move(waiting, agent, "IN_PROGRESS");
         move(waiting, agent, "WAITING");
-        jdbc.sql("UPDATE ticket SET waiting_since = now() - interval '30 days' WHERE number = ?").param(waiting).update();
+        // Waiting ever since it was opened: a wait of some milliseconds would count for nothing on a day off
+        jdbc.sql("""
+                UPDATE ticket SET due_from = now() - interval '30 days', waiting_since = now() - interval '30 days',
+                    due_at = now() - interval '20 days' WHERE number = ?""").param(waiting).update();
         var alone = create(requester);
         var dueBefore = dueAt(waiting);
         link(main, fresh, waiting).expectStatus().isOk();
