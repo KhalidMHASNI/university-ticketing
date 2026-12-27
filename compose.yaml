@@ -1,7 +1,15 @@
-# Development: PostgreSQL and Keycloak. First run: see README.md
+# Development: PostgreSQL and Keycloak. With --profile app also the API and the website. First run: see README.md
 # Passwords, the client secret and the realm file are only read when the volume is empty.
 # To apply a change to them: docker compose down -v, which also deletes all local data.
 name: university-ticketing
+
+x-app: &app
+  profiles: [app]
+  # Not after a restart of the PC: like the other two, the app is started by hand
+  restart: on-failure
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   postgres:
@@ -61,6 +69,71 @@ services:
       interval: 5s
       start_period: 120s
       retries: 5
+
+  api:
+    <<: *app
+    build: api
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ticketing
+      SPRING_DATASOURCE_USERNAME: ticketing
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?see README.md}
+      # What tokens say, which is Keycloak's address for the browser, and where the keys are fetched from here
+      OIDC_ISSUER_URI: http://localhost:8081/realms/ticketing
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketing/protocol/openid-connect/certs
+      SPRING_AI_MCP_SERVER_ENABLED: ${SPRING_AI_MCP_SERVER_ENABLED:-false}
+      MCP_URL: ${MCP_URL:-http://localhost:8080/mcp}
+      # Without a value these are left out: an empty mail server would switch emails on
+      SPRING_MAIL_HOST:
+      SPRING_MAIL_PORT:
+      SPRING_MAIL_USERNAME:
+      SPRING_MAIL_PASSWORD:
+      APP_EMAIL_FROM:
+      APP_EMAIL_APP_URL:
+    # Uploads are written here while they arrive. It counts as memory of the container
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 768m
+    # The API finishes what it is doing, for 20 seconds at most
+    stop_grace_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      start_period: 120s
+      retries: 5
+
+  web:
+    <<: *app
+    build: web
+    # See web-network
+    network_mode: service:web-network
+    environment:
+      API_URL: http://api:8080
+      AUTH_URL: http://localhost:3000
+      # Not required here, because compose would then ask for it in development too: the website itself refuses to start
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_KEYCLOAK_ID: web
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?see README.md}
+      AUTH_KEYCLOAK_ISSUER: http://localhost:8081/realms/ticketing
+      MCP_URL: ${MCP_URL:-}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 5s
+      start_period: 60s
+      retries: 5
+
+  # Keycloak has one address, http://localhost:8081, and the website's server uses the same one as the browser. In a
+  # container localhost is the container itself, so this one, whose network the website shares, passes 8081 on.
+  # shortcut: if it is restarted alone the website loses its network, start both again; not needed behind an ingress
+  web-network:
+    <<: *app
+    image: alpine/socat:1.8.1.3
+    command: TCP-LISTEN:8081,fork,reuseaddr TCP:keycloak:8080
+    user: "10001:10001"
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 32m
 
 configs:
   # Runs once, on an empty volume
