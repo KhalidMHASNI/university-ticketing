@@ -1,0 +1,60 @@
+# The only entrance from outside. Caddy gets and renews the certificates, sends http:// to https://, and writes
+# X-Forwarded-For, -Host and -Proto itself, whatever a visitor sends
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			# For the whole request: a file of 10 MB needs a line of about 700 kbit/s
+			read_body 2m
+			idle 2m
+		}
+	}
+}
+
+(common) {
+	encode
+	header {
+		-Server
+		-Via
+		?Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+{$APP_HOST} {
+	import common
+
+	# For assistants, see docs/MCP.md. The rest of the API is not reachable from outside
+	@assistants path /mcp /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @assistants {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8080 {
+			# A request reaches the API when it is complete, so a slow one holds nothing there
+			request_buffers 1MB
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy web:3000
+	}
+}
+
+{$AUTH_HOST} {
+	import common
+
+	request_body {
+		max_size 1MB
+	}
+	# Everybody signs in here; the administration of accounts and the realm `master` are for these networks only
+	@closed {
+		not path /realms/ticketing/* /resources/*
+		not remote_ip {$ADMIN_NETWORKS}
+	}
+	respond @closed 403
+	reverse_proxy keycloak:8080
+}

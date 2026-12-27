@@ -1,0 +1,167 @@
+# Production on one server: HTTPS, no development users, a code at sign-in for staff, files scanned for viruses.
+# How to start it, and what is still yours to do: docs/DEPLOY.md
+name: tadkira
+
+x-service: &service
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 20m, max-file: "10" } }
+
+services:
+  proxy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    read_only: true
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_HOST: ${APP_HOST:?see docs/DEPLOY.md}
+      AUTH_HOST: ${AUTH_HOST:?see docs/DEPLOY.md}
+      ADMIN_NETWORKS: ${ADMIN_NETWORKS:?see docs/DEPLOY.md}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates and their keys
+      - proxy:/data
+    tmpfs: [/config]
+    networks:
+      outside:
+      # The website asks Keycloak under the same address as the browser, and stays inside
+      front: { aliases: ["${AUTH_HOST}"] }
+    mem_limit: 256m
+
+  web:
+    <<: *service
+    build: ../web
+    read_only: true
+    environment:
+      API_URL: http://api:8080
+      AUTH_URL: https://${APP_HOST}
+      AUTH_SECRET: ${AUTH_SECRET:?see docs/DEPLOY.md}
+      AUTH_KEYCLOAK_ID: web
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?see docs/DEPLOY.md}
+      AUTH_KEYCLOAK_ISSUER: https://${AUTH_HOST}/realms/ticketing
+      MCP_URL: ${MCP_URL:-}
+    networks: [front]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      start_period: 60s
+
+  api:
+    <<: *service
+    build: ../api
+    read_only: true
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ticketing
+      SPRING_DATASOURCE_USERNAME: ticketing
+      SPRING_DATASOURCE_PASSWORD: ${TICKETING_DB_PASSWORD:?see docs/DEPLOY.md}
+      SPRING_FLYWAY_USER: ticketing_owner
+      SPRING_FLYWAY_PASSWORD: ${OWNER_DB_PASSWORD:?see docs/DEPLOY.md}
+      OIDC_ISSUER_URI: https://${AUTH_HOST}/realms/ticketing
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketing/protocol/openid-connect/certs
+      # Only the proxy is in front of it, which writes these headers itself
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      APP_VIRUS_SCAN_HOST: clamav
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SPRING_AI_MCP_SERVER_ENABLED: ${SPRING_AI_MCP_SERVER_ENABLED:-false}
+      MCP_URL: ${MCP_URL:-https://${APP_HOST}/mcp}
+      # Without a value these are left out: an empty mail server would switch emails on
+      SPRING_MAIL_HOST:
+      SPRING_MAIL_PORT:
+      SPRING_MAIL_USERNAME:
+      SPRING_MAIL_PASSWORD:
+      APP_EMAIL_FROM:
+      APP_EMAIL_APP_URL: https://${APP_HOST}
+    # Uploads are written here while they arrive. It counts as memory of the container
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    networks: [front, data, scan]
+    mem_limit: 1g
+    stop_grace_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      start_period: 120s
+
+  keycloak:
+    <<: *service
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start --import-realm
+    environment:
+      # For the first sign-in only, see docs/DEPLOY.md
+      KC_BOOTSTRAP_ADMIN_USERNAME: setup
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?see docs/DEPLOY.md}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?see docs/DEPLOY.md}
+      KC_HOSTNAME: https://${AUTH_HOST}
+      # Behind the proxy, which has the certificate
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders in the realm file, which is read on an empty database only
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?see docs/DEPLOY.md}
+      WEB_URL: https://${APP_HOST}
+      BROWSER_FLOW: browser with a code for staff
+    volumes:
+      # This file only: the one with the development users stays out
+      - ../keycloak/ticketing-realm.json:/opt/keycloak/data/import/ticketing-realm.json:ro
+      - ../keycloak/themes:/opt/keycloak/themes:ro
+    networks: [front, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 10s
+      start_period: 180s
+
+  postgres:
+    <<: *service
+    image: postgres:18.7-alpine
+    # What its start needs to hand its folder over to the user postgres and become that user
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see docs/DEPLOY.md}
+      OWNER_DB_PASSWORD: ${OWNER_DB_PASSWORD:?see docs/DEPLOY.md}
+      TICKETING_DB_PASSWORD: ${TICKETING_DB_PASSWORD:?see docs/DEPLOY.md}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?see docs/DEPLOY.md}
+    volumes:
+      - ./databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro
+      - postgres:/var/lib/postgresql
+    networks: [data]
+    shm_size: 128m
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 5s
+      retries: 10
+
+  clamav:
+    <<: *service
+    image: clamav/clamav:1.5.5-debian-unprivileged
+    environment:
+      # Otherwise it holds all signatures twice while it loads new ones
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes: ["clamav:/var/lib/clamav"]
+    networks: [scan]
+    mem_limit: 2g
+
+networks:
+  outside:
+  front: { internal: true }
+  data: { internal: true }
+  # Not internal: ClamAV fetches new signatures, and the API reaches the mail server through it
+  scan:
+
+volumes:
+  postgres:
+  proxy:
+  clamav:

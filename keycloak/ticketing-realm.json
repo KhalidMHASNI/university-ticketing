@@ -6,6 +6,21 @@
   "accountTheme": "ticketing",
   "registrationAllowed": false,
   "bruteForceProtected": true,
+  "sslRequired": "external",
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail and passwordHistory(3)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "revokeRefreshToken": false,
   "internationalizationEnabled": true,
   "supportedLocales": [
@@ -535,11 +550,11 @@
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
       "redirectUris": [
-        "http://localhost:3000/api/auth/callback/keycloak"
+        "${WEB_URL:http://localhost:3000}/api/auth/callback/keycloak"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000"
+        "post.logout.redirect.uris": "${WEB_URL:http://localhost:3000}"
       },
       "protocolMappers": [
         {
@@ -727,7 +742,7 @@
       "publicClient": true,
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": true,
       "attributes": {
@@ -781,102 +796,192 @@
       }
     ]
   },
-  "users": [
+  "authenticationFlows": [
     {
-      "id": "00000000-0000-4000-8000-000000000001",
-      "username": "requester",
-      "firstName": "Demandeur",
-      "lastName": "A",
-      "email": "requester@example.com",
-      "emailVerified": true,
-      "enabled": true,
-      "credentials": [
+      "alias": "browser with a code for staff",
+      "description": "Password, and a code from an app: always for agents and administrators, for others if they set it up",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
         {
-          "type": "password",
-          "value": "${DEV_USER_PASSWORD}",
-          "temporary": false
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "staff code forms",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
         }
-      ],
-      "realmRoles": [
-        "requester"
-      ],
-      "clientRoles": {
-        "account": [
-          "manage-account"
-        ]
+      ]
+    },
+    {
+      "alias": "staff code forms",
+      "description": "Password, then the code",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "staff code agent",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "staff code admin",
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "staff code others",
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "staff code agent",
+      "description": "Asks agents, and has them set it up the first time",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is agent"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "staff code admin",
+      "description": "Asks administrators who are not agents too, or they would be asked twice",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is admin"
+        },
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is not agent"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "staff code others",
+      "description": "Asks requesters who chose to have it",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is not agent"
+        },
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is not admin"
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "is agent",
+      "config": {
+        "condUserRole": "agent",
+        "negate": "false"
       }
     },
     {
-      "id": "00000000-0000-4000-8000-000000000002",
-      "username": "requester2",
-      "firstName": "Demandeur",
-      "lastName": "B",
-      "email": "requester2@example.com",
-      "emailVerified": true,
-      "enabled": true,
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "requester"
-      ],
-      "clientRoles": {
-        "account": [
-          "manage-account"
-        ]
+      "alias": "is not agent",
+      "config": {
+        "condUserRole": "agent",
+        "negate": "true"
       }
     },
     {
-      "id": "00000000-0000-4000-8000-000000000003",
-      "username": "agent",
-      "firstName": "Agent",
-      "lastName": "A",
-      "email": "agent@example.com",
-      "emailVerified": true,
-      "enabled": true,
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "agent"
-      ],
-      "clientRoles": {
-        "account": [
-          "manage-account"
-        ]
+      "alias": "is admin",
+      "config": {
+        "condUserRole": "admin",
+        "negate": "false"
       }
     },
     {
-      "id": "00000000-0000-4000-8000-000000000004",
-      "username": "admin",
-      "firstName": "Administrateur",
-      "lastName": "A",
-      "email": "admin@example.com",
-      "emailVerified": true,
-      "enabled": true,
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "admin"
-      ],
-      "clientRoles": {
-        "account": [
-          "manage-account"
-        ]
+      "alias": "is not admin",
+      "config": {
+        "condUserRole": "admin",
+        "negate": "true"
       }
     }
-  ]
+  ],
+  "browserFlow": "${BROWSER_FLOW:browser}"
 }
