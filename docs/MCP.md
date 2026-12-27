@@ -34,12 +34,12 @@ flowchart LR
 | Thing | Value |
 |---|---|
 | Address | `/mcp` on the API, Streamable HTTP without sessions |
-| Switch | `SPRING_AI_MCP_SERVER_ENABLED`, `false` by default: `/mcp` and its metadata then answer 404 |
+| Switch | `SPRING_AI_MCP_SERVER_ENABLED`, `false` by default: `/mcp` and its metadata then answer 404 (a stranger gets 401 on `/mcp`), and tokens for assistants are refused |
 | Keycloak client | `assistant`: public, PKCE S256, the person must consent, redirect `http://localhost:8765/callback` |
 | Audience | `ticketing-mcp`, set by a mapper on the client, so that no request can leave it out. Tokens of the website have `ticketing-api` |
 | Scopes | `tickets.read` always, `tickets.write` when asked for |
 | Discovery | `/.well-known/oauth-protected-resource/mcp`, named in the `WWW-Authenticate` header of a 401 |
-| Website | `MCP_URL`, the public address of `/mcp`. Without it the page that explains how to connect does not exist |
+| Public address | `MCP_URL`, the address of `/mcp` as assistants see it. The API names it in its metadata, never the `Host` of the request; `http://localhost:8080/mcp` by default. On the website, without it the page that explains how to connect does not exist |
 
 A token with the audience `ticketing-mcp` is an assistant's token everywhere: rules 2 and 3 are enforced on `/api`, not in
 the tools. `/mcp` takes no other token.
@@ -68,6 +68,7 @@ assistant pays for every word.
 | `classify_ticket` | yes | `PUT /api/tickets/{number}/classification` | agents |
 
 Tools that change a ticket take the `version` that was read, so an assistant cannot overwrite what somebody did meanwhile.
+The same ticket or message sent twice, because an answer got lost, is written once.
 An error of the API comes back as an error of the tool, with its status and reason.
 
 ## Connect Claude Code
@@ -90,5 +91,7 @@ claude mcp login tadkira
 ## Known limits
 
 - After 30 minutes without use, the person signs in again: assistants get no offline access
-- An assistant sees no attachments, only their names
+- An assistant sees no attachments, only their names, and of very long conversations only the newest part
+- A tool counts as two requests in the limits of its person, and a fifth of the threads of the API can work for
+  assistants at the same time
 - The Keycloak features for Client ID Metadata Documents are experimental, so the client is registered by hand until M4

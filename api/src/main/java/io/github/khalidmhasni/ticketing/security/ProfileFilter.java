@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import io.github.khalidmhasni.ticketing.error.Problems;
+import io.github.khalidmhasni.ticketing.mcp.Assistant;
 import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
@@ -34,10 +35,11 @@ class ProfileFilter extends OncePerRequestFilter {
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication) {
             var token = authentication.getToken();
             var id = UUID.fromString(token.getSubject());
-            var role = Role.of(token);
+            var role = Role.ofPerson(token);
             if (role.isEmpty()) {
                 users.removeRole(id);
-            } else if (!users.save(id, displayName(token), text(token, "email"), role.get(), language(request))) {
+            } else if (!users.save(id, displayName(token), text(token, "email"), role.get(),
+                    Assistant.isMeantBy(token) ? null : language(request))) {
                 // Their token stays good for some minutes, or for as long as nobody closes their account in Keycloak.
                 Problems.write(response, HttpStatus.FORBIDDEN);
                 return;

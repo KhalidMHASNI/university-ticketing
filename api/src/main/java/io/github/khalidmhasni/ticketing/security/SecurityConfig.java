@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -26,14 +27,16 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 import io.github.khalidmhasni.ticketing.error.Problems;
+import io.github.khalidmhasni.ticketing.mcp.Assistant;
 import io.github.khalidmhasni.ticketing.user.Role;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(RateLimits.class)
+@EnableConfigurationProperties({RateLimits.class, AssistantAccess.Settings.class})
 class SecurityConfig {
 
     private static final String REQUESTER = Role.REQUESTER.name();
@@ -41,10 +44,11 @@ class SecurityConfig {
     private static final String ADMIN = Role.ADMIN.name();
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, RateLimits limits)
-            throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, RateLimits limits,
+            AssistantAccess.Settings assistantSettings) throws Exception {
         var clock = Clock.systemUTC();
-        var unauthorized = unauthorized(new RateLimiter(limits.perAddress(), clock));
+        var assistants = new AssistantAccess(assistantSettings);
+        var unauthorized = unauthorized(new RateLimiter(limits.perAddress(), clock), assistants);
         return http
                 // Only bearer tokens are accepted, never cookies, so there is no request to forge.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -92,11 +96,15 @@ class SecurityConfig {
                         .anyRequest().hasAnyRole(REQUESTER, AGENT, ADMIN))
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter()))
+                        .protectedResourceMetadata(metadata ->
+                                metadata.protectedResourceMetadataCustomizer(assistants::describe))
                         .authenticationEntryPoint(unauthorized))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler(forbidden()))
+                .addFilterAfter(assistants.hideOtherMetadata(), HeaderWriterFilter.class)
                 .addFilterAfter(new RateLimitFilter(limits, clock), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(assistants.checkToken(unauthorized), RateLimitFilter.class)
                 .addFilterBefore(new ProfileFilter(users), AuthorizationFilter.class)
                 .build();
     }
@@ -114,6 +122,13 @@ class SecurityConfig {
         return new JwtClaimValidator<>("exp", Objects::nonNull);
     }
 
+    /** While there is no MCP server, a token for it is good for nothing. */
+    @Bean
+    OAuth2TokenValidator<Jwt> assistantsAreAllowed(AssistantAccess.Settings assistants) {
+        return new JwtClaimValidator<List<String>>("aud", audience ->
+                assistants.enabled() || audience != null && !audience.contains(Assistant.AUDIENCE));
+    }
+
     private static JwtAuthenticationConverter authenticationConverter() {
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(token -> Role.of(token)
@@ -122,8 +137,10 @@ class SecurityConfig {
         return converter;
     }
 
-    private static AuthenticationEntryPoint unauthorized(RateLimiter addresses) {
+    private static AuthenticationEntryPoint unauthorized(RateLimiter addresses, AssistantAccess assistants) {
         var bearer = new BearerTokenAuthenticationEntryPoint();
+        var forMcp = new BearerTokenAuthenticationEntryPoint();
+        forMcp.setResourceMetadataParameterResolver(request -> assistants.metadataUrl());
         return (request, response, exception) -> {
             // Only here, so that bad tokens from an address never block the good ones, such as through the web app.
             var wait = addresses.secondsToWait(request.getRemoteAddr());
@@ -131,7 +148,13 @@ class SecurityConfig {
                 Problems.write(response, HttpStatus.TOO_MANY_REQUESTS, wait);
                 return;
             }
-            bearer.commence(request, response, exception);
+            if (assistants.isMcp(request)) {
+                forMcp.commence(request, response, exception);
+                response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "%s, scope=\"%s %s\"".formatted(
+                        response.getHeader(HttpHeaders.WWW_AUTHENTICATE), Assistant.READ, Assistant.WRITE));
+            } else {
+                bearer.commence(request, response, exception);
+            }
             Problems.write(response, HttpStatus.UNAUTHORIZED);
         };
     }

@@ -13,13 +13,13 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** Which tickets, in which order: the query parameters shared by the list and the export. All are optional. */
-record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
+public record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 100) String q, Priority priority,
         Category category,
         @Pattern(regexp = "me|none|\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}") String assignee,
         Long mainNumber, Boolean mine, Boolean overdue, Boolean neededBeforeDue,
         @Min(1) @Max(366) Integer neededWithin, Sort sort) {
 
-    enum Sort {
+    public enum Sort {
         UPDATED("t.updated_at DESC"),
         CREATED("t.created_at DESC"),
         DUE("t.due_at NULLS LAST"),
@@ -77,7 +77,7 @@ record TicketFilter(Status status, UUID entityId, UUID serviceId, @Size(max = 10
 
     private static final int MAX_WORDS = 8;
 
-    TicketFilter {
+    public TicketFilter {
         // An empty parameter is an empty form field, so no filter.
         q = q == null || q.isBlank() ? null : q.strip();
         assignee = assignee == null || assignee.isEmpty() ? null : assignee;

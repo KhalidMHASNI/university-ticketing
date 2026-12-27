@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpHeaders;
 
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 /** Every token goes through the decoder that runs in production. */
@@ -91,6 +92,20 @@ class TokenTest extends ApiTest {
                 .expirationTime(Date.from(Instant.now().plusSeconds(300)))
                 .claim("realm_access", Map.of("roles", List.of("admin")))
                 .build();
+    }
+
+    /** What an assistant reads leaves the university, so somebody has to switch it on first. */
+    @Test
+    void assistantsAreOffByDefault() {
+        for (var audience : List.of(List.of("ticketing-mcp"), List.of("ticketing-api", "ticketing-mcp"))) {
+            var token = KEYCLOAK.token(USER, "Demandeur A", claims -> claims.audience(audience)
+                    .claim("scope", "tickets.read tickets.write"), "requester");
+            expectProblem(get("/api/me", token), UNAUTHORIZED);
+        }
+        expectProblem(post("/mcp", null, "{}"), UNAUTHORIZED);
+        expectProblem(post("/mcp", requester(), "{}"), NOT_FOUND);
+        expectProblem(get("/.well-known/oauth-protected-resource/mcp", null), NOT_FOUND);
+        expectProblem(get("/.well-known/oauth-protected-resource", null), NOT_FOUND);
     }
 
     @ParameterizedTest
