@@ -1,5 +1,5 @@
 # 22.23.3 or later: older ones show Moroccan time one hour late
-FROM node:22.23.5-alpine3.25 AS build
+FROM node:26.15.1-alpine3.25 AS build
 WORKDIR /build
 ENV NEXT_TELEMETRY_DISABLED=1
 # Changes less often than the code, so node_modules is a layer of its own that is kept until these files change
@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM node:22.23.5-alpine3.25
+FROM node:26.15.1-alpine3.25
 # Security fixes that are newer than the image
 RUN apk upgrade --no-cache
 WORKDIR /app

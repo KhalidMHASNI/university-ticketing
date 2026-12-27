@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21.0.13.1_2-jdk-alpine-3.24 AS build
+FROM eclipse-temurin:24-jdk-alpine-3.22 AS build
 WORKDIR /build
 # Changes less often than the code, so the downloads are a layer of their own that is kept until pom.xml changes
 COPY .mvn .mvn
@@ -9,7 +9,7 @@ RUN ./mvnw -B -q package -Dmaven.test.skip=true \
   && java -Djarmode=tools -jar target/app.jar extract --layers --destination layers
 
 # Without a compiler and Maven. Java has time zones of its own: this version knows that Morocco moved to UTC+0
-FROM eclipse-temurin:21.0.13.1_2-jre-alpine-3.24
+FROM eclipse-temurin:24-jre-alpine-3.22
 # Security fixes that are newer than the image
 RUN apk upgrade --no-cache
 WORKDIR /app
