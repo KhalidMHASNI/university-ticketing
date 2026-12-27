@@ -20,11 +20,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** With the limits of application.yaml. Counts start again every minute, so a test may need twice the limit. */
+/** With the limits of application.yaml, also for the one that the other tests raise. Counts start again every minute, so a test may need twice the limit. */
+@TestPropertySource(properties = "app.rate-limit.concurrent-bodies-per-user=5")
 class RateLimitTest extends ApiTest {
 
     private final Random random = new Random();
@@ -63,7 +65,7 @@ class RateLimitTest extends ApiTest {
         var slowUser = KEYCLOAK.token(UUID.randomUUID(), "Slow", "requester");
         var sockets = new ArrayList<Socket>();
         try {
-            for (int i = 0; i < 20; i++) {
+            for (int i = 0; i < 5; i++) {
                 var socket = new Socket("127.0.0.1", port);
                 sockets.add(socket);
                 socket.getOutputStream().write("""
@@ -77,7 +79,8 @@ class RateLimitTest extends ApiTest {
             }
 
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                    get("/api/me", slowUser).expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+                    post("/api/tickets", slowUser, "{}").expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+            get("/api/me", slowUser).expectStatus().isOk();
             get("/api/me", requester()).expectStatus().isOk();
         } finally {
             for (var socket : sockets) {
@@ -85,7 +88,7 @@ class RateLimitTest extends ApiTest {
             }
         }
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                get("/api/me", slowUser).expectStatus().isOk());
+                post("/api/tickets", slowUser, "{}").expectStatus().isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     private static int callsUntilRefused(IntSupplier call, int max) {

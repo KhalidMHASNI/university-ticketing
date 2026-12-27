@@ -34,12 +34,14 @@ class RateLimitFilter extends OncePerRequestFilter {
     private final RateLimiter all;
     private final RateLimiter costly;
     private final int maxConcurrent;
+    private final int maxBodies;
     private final Map<String, Integer> running = new ConcurrentHashMap<>();
 
     RateLimitFilter(RateLimits limits, Clock clock) {
         all = new RateLimiter(limits.perUser(), clock);
         costly = new RateLimiter(limits.costlyPerUser(), clock);
         maxConcurrent = limits.concurrentPerUser();
+        maxBodies = limits.concurrentBodiesPerUser();
     }
 
     @Override
@@ -58,15 +60,26 @@ class RateLimitFilter extends OncePerRequestFilter {
             Problems.write(response, HttpStatus.TOO_MANY_REQUESTS, wait);
             return;
         }
+        // Who sends a body slowly holds a thread, and a few users together could hold them all. An assistant's requests are
+        // left out: while one waits, the change that it asks for is a second one.
+        var sender = Set.of("GET", "HEAD").contains(request.getMethod()) || request.getRequestURI().equals("/mcp")
+                ? null : user + " sends";
         try {
-            // Otherwise one user who sends bodies very slowly could hold every thread.
-            if (running.merge(user, 1, Integer::sum) > maxConcurrent) {
+            var tooMany = running.merge(user, 1, Integer::sum) > maxConcurrent;
+            if (sender != null && running.merge(sender, 1, Integer::sum) > maxBodies || tooMany) {
                 Problems.write(response, HttpStatus.TOO_MANY_REQUESTS, 1);
             } else {
                 chain.doFilter(request, response);
             }
         } finally {
-            running.computeIfPresent(user, (key, count) -> count == 1 ? null : count - 1);
+            leave(user);
+            if (sender != null) {
+                leave(sender);
+            }
         }
+    }
+
+    private void leave(String key) {
+        running.computeIfPresent(key, (same, count) -> count == 1 ? null : count - 1);
     }
 }
