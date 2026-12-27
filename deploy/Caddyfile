@@ -21,6 +21,36 @@
 	}
 }
 
+# Several copies of the same program: a request goes to the one with the least to do. A copy that does not answer its health
+# check, or that cannot be reached, gets none until it does. Meanwhile another copy takes over: a request that never arrived
+# is sent again, and one that did only if it is a GET, so nothing is written twice
+(balanced) {
+	lb_policy least_conn
+	lb_try_duration 2s
+	fail_duration 5s
+	health_uri {args[0]}
+	health_interval 5s
+	health_timeout 3s
+	transport http {
+		# Has to fit several times into lb_try_duration, or there is no time left for the other copy
+		dial_timeout 500ms
+		keepalive {args[1]}
+	}
+}
+
+(api) {
+	# The API closes an idle connection after 10 seconds, so it is given up before
+	import balanced /readyz 5s
+}
+
+# From the website to the API. The name `balancer` exists on the inner network only, so nothing listens on the outer one
+http://balancer:8080 {
+	bind balancer
+	reverse_proxy {$API_COPIES} {
+		import api
+	}
+}
+
 {$APP_HOST} {
 	import common
 
@@ -30,13 +60,10 @@
 		request_body {
 			max_size 1MB
 		}
-		reverse_proxy api:8080 {
+		reverse_proxy {$API_COPIES} {
+			import api
 			# A request reaches the API when it is complete, so a slow one holds nothing there
 			request_buffers 1MB
-			# Shorter than the 10 seconds after which the API closes an idle connection
-			transport http {
-				keepalive 5s
-			}
 		}
 	}
 
@@ -44,7 +71,9 @@
 		request_body {
 			max_size 12MB
 		}
-		reverse_proxy web:3000
+		reverse_proxy {$WEB_COPIES} {
+			import balanced /healthz 2m
+		}
 	}
 }
 

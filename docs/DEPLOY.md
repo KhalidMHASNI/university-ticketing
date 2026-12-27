@@ -5,8 +5,8 @@ everything on one server.
 
 ```mermaid
 flowchart LR
-  I((Internet)) -->|HTTPS| P[Caddy]
-  P --> W[Website] --> A[API]
+  I((Internet)) -->|HTTPS| P[Caddy, load balancer]
+  P --> W[Website, 2 copies] -->|through Caddy| A[API, 2 copies]
   P -->|sign-in| K[Keycloak]
   P -->|/mcp only| A
   A --> C[ClamAV]
@@ -16,7 +16,7 @@ flowchart LR
 
 ## You need
 
-- A Linux server with Docker, 6 GB of memory, an encrypted disk, and only ports 80 and 443 open
+- A Linux server with Docker, 8 GB of memory, an encrypted disk, and only ports 80 and 443 open
 - Two names that point to it, such as `tickets.example.org` and `auth.example.org`: Caddy gets the certificates by itself
 - The network your administrators work from, for `ADMIN_NETWORKS`
 
@@ -61,6 +61,26 @@ flowchart LR
       (in Morocco law 09-08, with the CNDP)
 - [ ] Somebody independent has tested the running system
 
+## Load balancer
+
+The website and the API run twice, and Caddy gives each request to the copy with the least to do. Every 5 seconds it asks each
+copy whether it is well; one that is not gets nothing until it is.
+
+- **A copy stops**: the other takes over, and people notice nothing. **A copy freezes**: the few requests it already has fail
+  after 10 seconds.
+- A change (`POST`, `PUT`, `DELETE`) that reached a copy is never sent to another one, so nothing is written twice.
+- Nobody is tied to a copy: the session is in the cookie, everything else in the database.
+- The limits on requests count in each copy, so with two copies a person has up to twice as many.
+- PostgreSQL, Keycloak, Caddy and the server itself exist once. If one of them stops, the app stops, wholly or in part.
+
+For a third copy, change `replicas` and add its name to `API_COPIES` or `WEB_COPIES`, all in `deploy/compose.yaml`. An API
+takes up to 1 GB, a website 512 MB. To see it work, stop a copy and keep using the app:
+
+```bash
+docker kill tadkira-api-2
+docker start tadkira-api-2
+```
+
 ## Backups
 
 Make a GnuPG key on another computer, bring only its public half to the server (`gpg --import`), and run every night:
@@ -80,9 +100,10 @@ gpg --decrypt ticketing-<date>.dump.gpg |
 
 ## Upgrade
 
-Back up, `git pull`, then `docker compose build --pull && docker compose up -d --wait`. Do this every month even without a
-new version: the build also takes the security fixes of the systems inside the images. For the others, change the version in
-`deploy/compose.yaml`; Dependabot proposes it.
+Back up, `git pull`, then `docker compose build --pull && docker compose up -d --wait`. Both copies are replaced at once, so
+the app is away until the new ones have started. Do this every month even without a new version: the build also takes the
+security fixes of the systems inside the images. For the others, change the version in `deploy/compose.yaml`; Dependabot
+proposes it.
 
 Keycloak reads the realm file on an empty database only. Later changes to it are made by hand in its administration.
 

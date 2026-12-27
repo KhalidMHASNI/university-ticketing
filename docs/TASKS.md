@@ -62,6 +62,10 @@ The rules and the contract are in [MCP.md](MCP.md).
 - [x] [Production on one server](DEPLOY.md): HTTPS, a code for staff, virus scan, encrypted backups; attacked from outside
 - [x] Who opened which ticket or file is recorded; the API's database user cannot change tables or that record
 
+## Load balancer
+
+- [x] Two copies of the website and of the API in production, with health checks; copies killed and frozen while people worked
+
 ## Known limits
 
 - More about security in [SECURITY.md](../SECURITY.md)
