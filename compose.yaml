@@ -42,6 +42,8 @@ services:
       AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?see README.md}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?see README.md}
     volumes:
+      # As soon as a realm file names client scopes, Keycloak creates none of its own, and its own clients get none. So
+      # the file also holds the usual ones and Keycloak's clients that use them
       - ./keycloak:/opt/keycloak/data/import:ro
       # Read at every start, unlike the realm
       - ./keycloak/themes:/opt/keycloak/themes:ro

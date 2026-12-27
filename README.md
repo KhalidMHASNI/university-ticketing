@@ -142,6 +142,13 @@ The API updates the database by itself when it starts. Back it up first: there i
 - `V17`, the search that finds words in any order, rewrites every ticket and message, and nobody can read or write tickets
   meanwhile. It took 37 seconds for 100,000 tickets with 180,000 messages on a laptop, so upgrade outside working hours.
 
+Keycloak reads `keycloak/ticketing-realm.json` only when its database is empty. If yours is older than the client for
+[assistants](docs/MCP.md), add it once, while Keycloak runs (`MSYS_NO_PATHCONV=1` is for Git Bash on Windows):
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose exec keycloak bash /opt/keycloak/data/import/add-assistant.sh
+```
+
 ## Test it
 
 ```bash

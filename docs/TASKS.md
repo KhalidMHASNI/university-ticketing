@@ -52,7 +52,7 @@ Later additions
 The rules and the contract are in [MCP.md](MCP.md).
 
 - [ ] M1.1 API: `/mcp`, the tools, and the limits on an assistant's token
-- [ ] M1.2 Platform: the Keycloak client and its scopes
+- [x] M1.2 Platform: the Keycloak client and its scopes
 - [ ] M1.3 Web: the page that explains how to connect an assistant
 - [ ] M1.4 Attacked by a reviewer, and tried with a real sign-in
 
