@@ -7,10 +7,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -22,17 +23,28 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 // Spring Boot turns the export of metrics off in tests.
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
-        properties = "management.prometheus.metrics.export.enabled=true")
+        properties = {"management.prometheus.metrics.export.enabled=true",
+                // Many tests let one person do the same thing many times at the same moment. See RateLimitTest.
+                "app.rate-limit.concurrent-bodies-per-user=20"})
 abstract class ApiTest {
 
-    @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+
+    /** The owner of the tables, for what the application itself may not do. */
+    static final JdbcClient OWNER;
 
     /** Not ready until the first test runs, which proves that the application starts without Keycloak. */
     static final KeycloakStub KEYCLOAK = new KeycloakStub();
 
     static {
         POSTGRES.start();
+        OWNER = JdbcClient.create(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        // As in deploy/databases.sql: the application reads and writes rows, and nothing else.
+        OWNER.sql("""
+                CREATE USER app PASSWORD 'app';
+                ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app
+                """).update();
     }
 
     @LocalServerPort
@@ -41,7 +53,12 @@ abstract class ApiTest {
     private RestTestClient http;
 
     @DynamicPropertySource
-    static void useKeycloakStub(DynamicPropertyRegistry properties) {
+    static void configure(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        properties.add("spring.datasource.username", () -> "app");
+        properties.add("spring.datasource.password", () -> "app");
+        properties.add("spring.flyway.user", POSTGRES::getUsername);
+        properties.add("spring.flyway.password", POSTGRES::getPassword);
         properties.add("OIDC_ISSUER_URI", () -> KEYCLOAK.issuer);
         // Off: a test that needs the job calls it.
         properties.add("notification.cron", () -> "-");

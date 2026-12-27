@@ -48,7 +48,7 @@ class EntityTest extends ApiTest {
     /** An example entity that an administrator has renamed, here in one language, is no longer an example. */
     @Test
     void onlyUntouchedExampleEntitiesGetAbstractNames() {
-        jdbc.sql("CREATE DATABASE before_abstract_names").update();
+        OWNER.sql("CREATE DATABASE before_abstract_names").update();
         var database = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_abstract_names"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());

@@ -40,7 +40,7 @@ class DueDateTest extends ApiTest {
         get("/api/me", requester).expectStatus().isOk();
         jdbc.sql("UPDATE app_user SET entity_id = (SELECT id FROM entity LIMIT 1) WHERE id = ?")
                 .param(requesterId).update();
-        jdbc.sql("""
+        OWNER.sql("""
                 CREATE TABLE saved_hours AS TABLE working_hours;
                 CREATE TABLE saved_day_off AS TABLE day_off;
                 DELETE FROM working_hours;
@@ -51,7 +51,7 @@ class DueDateTest extends ApiTest {
 
     @AfterEach
     void putBackTheCalendar() {
-        jdbc.sql("""
+        OWNER.sql("""
                 DELETE FROM working_hours;
                 INSERT INTO working_hours TABLE saved_hours;
                 INSERT INTO day_off TABLE saved_day_off;
@@ -181,7 +181,7 @@ class DueDateTest extends ApiTest {
     /** One ticket waited 10 hours before it was reopened and 3 hours after; another one is waiting now. */
     @Test
     void existingTicketsGetTheirDatesFromTheHistory() {
-        jdbc.sql("CREATE DATABASE before_due_dates").update();
+        OWNER.sql("CREATE DATABASE before_due_dates").update();
         var database = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_due_dates"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());

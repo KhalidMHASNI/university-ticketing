@@ -197,7 +197,7 @@ class NeededOnTest extends ApiTest {
 
     @Test
     void ticketsFromBeforeKeepTheirDueDates() {
-        jdbc.sql("CREATE DATABASE before_needed_on").update();
+        OWNER.sql("CREATE DATABASE before_needed_on").update();
         var database = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_needed_on"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());

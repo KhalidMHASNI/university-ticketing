@@ -329,7 +329,7 @@ class CalendarTest extends ApiTest {
     /** The first ticket waited 8 working hours, before and after a reopening; the second one was resolved in time. */
     @Test
     void existingHoursAndTicketsAreConverted() {
-        jdbc.sql("CREATE DATABASE before_calendar").update();
+        OWNER.sql("CREATE DATABASE before_calendar").update();
         var database = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_calendar"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());
