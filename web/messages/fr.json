@@ -549,6 +549,11 @@
   "audit": {
     "title": "Journal d’audit",
     "intro": "Modifications faites par les administrateurs et exports de la liste des tickets, du plus récent au plus ancien. Heures du Maroc.",
+    "introReads": "Qui a ouvert quel ticket ou fichier, une fois par heure et par personne, du plus récent au plus ancien. Heures du Maroc.",
+    "changes": "Modifications",
+    "reads": "Consultations",
+    "ticket": "Numéro du ticket",
+    "link": "Qui l’a ouvert",
     "none": "Rien dans le journal pour le moment",
     "noneText": "Chaque ajout, modification ou suppression dans l’administration et chaque export apparaîtront ici.",
     "raw": "Détail technique",
@@ -582,6 +587,8 @@
       "missedSettled": "{actor} a retiré une recherche sans résultat de la liste.",
       "ticketsMoved": "{actor} a confié des tickets à une autre personne.",
       "accessChanged": "{actor} a fermé ou rendu un accès.",
+      "ticketRead": "{actor} a ouvert le ticket n° {number}.",
+      "fileRead": "{actor} a téléchargé un fichier du ticket n° {number}.",
       "ticketsExported": "{actor} a exporté une liste de tickets."
     },
     "about": {
@@ -769,6 +776,7 @@
       "tooLarge": "Ce fichier dépasse {max} Mo.",
       "type": "Ce type de fichier n’est pas accepté.",
       "tooMany": "Ce ticket ne peut pas recevoir autant de fichiers. Retirez-en.",
+      "virus": "Ce fichier contient un virus. Il n’a pas été ajouté.",
       "unreadable": "Ce fichier n’a pas pu être lu. Il est peut-être vide ou endommagé.",
       "unauthorized": "Votre session n’est plus valable. Reconnectez-vous dans un autre onglet, puis réessayez.",
       "forbidden": "Votre compte ne dispose pas des droits nécessaires pour ce fichier.",

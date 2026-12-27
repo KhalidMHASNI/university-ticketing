@@ -549,6 +549,11 @@
   "audit": {
     "title": "Audit log",
     "intro": "Changes made by administrators and exports of the ticket list, newest first. Moroccan time.",
+    "introReads": "Who opened which ticket or file, once an hour for each person, newest first. Moroccan time.",
+    "changes": "Changes",
+    "reads": "Who read what",
+    "ticket": "Ticket number",
+    "link": "Who opened it",
     "none": "Nothing in the log yet",
     "noneText": "Every addition, change or deletion in the administration and every export will appear here.",
     "raw": "Technical detail",
@@ -582,6 +587,8 @@
       "missedSettled": "{actor} removed a search that found nothing from the list.",
       "ticketsMoved": "{actor} handed tickets over to somebody else.",
       "accessChanged": "{actor} closed somebody’s access or gave it back.",
+      "ticketRead": "{actor} opened ticket no. {number}.",
+      "fileRead": "{actor} downloaded a file of ticket no. {number}.",
       "ticketsExported": "{actor} exported a list of tickets."
     },
     "about": {
@@ -769,6 +776,7 @@
       "tooLarge": "This file is larger than {max} MB.",
       "type": "This type of file is not accepted.",
       "tooMany": "This ticket cannot take this many files. Remove some.",
+      "virus": "This file contains a virus. It was not added.",
       "unreadable": "This file could not be read. It may be empty or damaged.",
       "unauthorized": "Your session is no longer valid. Sign in again in another tab, then try again.",
       "forbidden": "Your account does not have the rights for this file.",

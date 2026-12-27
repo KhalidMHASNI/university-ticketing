@@ -83,8 +83,11 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
-      # Encrypted where the server offers it.
+      # Only encrypted and to the server that the certificate names: otherwise somebody in between could switch it off.
+      # For a mail server without it on the same computer: SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=false
       mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
   lifecycle:
     # Below the 30 seconds Kubernetes waits before it kills a pod.
     timeout-per-shutdown-phase: 20s
@@ -122,6 +125,11 @@ app:
     costly-per-user: 60
     per-address: 300
     concurrent-per-user: 20
+    concurrent-bodies-per-user: 5
+  virus-scan:
+    # Address of ClamAV. Without it files are not scanned; with it nothing is accepted that it did not check.
+    host:
+    port: 3310
 
 # Structured logs: LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
 logging:

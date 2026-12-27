@@ -1,6 +1,7 @@
 import type { AuditEntry } from "./api";
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
+const TICKET = /(?<=^\/api\/tickets\/)\d+/;
 
 // Each one has a sentence under `audit.sentences` in the message files
 const routes = {
@@ -29,13 +30,16 @@ const routes = {
   "PUT /api/settings/sla": "slaChanged",
   "PUT /api/settings/follow-up": "followUpChanged",
   "GET /api/tickets/export": "ticketsExported",
+  "GET /api/tickets/{number}": "ticketRead",
+  "GET /api/tickets/{number}/attachments/{id}": "fileRead",
 } as const;
 
-/** What an entry of the log says, and the id of what it is about. Null for a route this version does not know. */
+/** What an entry of the log says, and the id or the number of what it is about. Null for a route this version does not know. */
 export function describeAudit({ method, path }: Pick<AuditEntry, "method" | "path">) {
   // The filters of an export follow a question mark
   const [resource = ""] = path.split("?");
   const id = UUID.exec(resource)?.[0];
-  const route = `${method} ${resource.replace(UUID, "{id}")}`;
-  return route in routes ? { sentence: routes[route as keyof typeof routes], id } : null;
+  const number = TICKET.exec(resource)?.[0];
+  const route = `${method} ${resource.replace(UUID, "{id}").replace(TICKET, "{number}")}`;
+  return route in routes ? { sentence: routes[route as keyof typeof routes], id, number } : null;
 }

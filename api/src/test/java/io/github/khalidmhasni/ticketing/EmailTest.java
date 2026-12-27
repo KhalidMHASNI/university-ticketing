@@ -37,7 +37,8 @@ import io.github.khalidmhasni.ticketing.email.EmailJob;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @TestPropertySource(properties = {"spring.mail.host=127.0.0.1", "spring.mail.port=${test.mail.port}",
-        "app.email.from=tickets@example.org", "app.email.app-url=https://tickets.example.org/", "app.email.cron=-"})
+        "app.email.from=tickets@example.org", "app.email.app-url=https://tickets.example.org/", "app.email.cron=-",
+        "spring.mail.properties.[mail.smtp.starttls.required]=false"})
 class EmailTest extends ApiTest {
 
     private static final MailServer SERVER = new MailServer();

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.khalidmhasni.ticketing.audit.AuditLog;
 import io.github.khalidmhasni.ticketing.ticket.Caller;
 import io.github.khalidmhasni.ticketing.ticket.TicketDetail;
 import io.github.khalidmhasni.ticketing.user.UserRepository;
@@ -36,11 +37,16 @@ class AttachmentController {
     private final AttachmentService attachments;
     private final AttachmentRepository repository;
     private final UserRepository users;
+    private final VirusScanner scanner;
+    private final AuditLog audit;
 
-    AttachmentController(AttachmentService attachments, AttachmentRepository repository, UserRepository users) {
+    AttachmentController(AttachmentService attachments, AttachmentRepository repository, UserRepository users,
+            VirusScanner scanner, AuditLog audit) {
         this.attachments = attachments;
         this.repository = repository;
         this.users = users;
+        this.scanner = scanner;
+        this.audit = audit;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -56,6 +62,7 @@ class AttachmentController {
         }
         var type = FileType.of(file).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "Accepted: PDF, PNG, JPEG, WebP, plain text, DOCX, XLSX, ODT, ODS"));
+        scanner.check(file);
         try (var content = file.getInputStream()) {
             return attachments.add(caller, number, type.safeName(file.getOriginalFilename()), type, internal,
                     content, file.getSize());
@@ -65,7 +72,9 @@ class AttachmentController {
     @GetMapping("/{id}")
     void download(@AuthenticationPrincipal Jwt token, @PathVariable long number, @PathVariable UUID id,
             HttpServletResponse response) throws IOException {
-        var file = attachments.get(Caller.of(token, users), number, id);
+        var caller = Caller.of(token, users);
+        var file = attachments.get(caller, number, id);
+        audit.addRead(caller.id(), "/api/tickets/%d/attachments/%s".formatted(number, id), number);
         // Before the headers, so that a failure can still be answered with an error.
         var start = repository.read(id, 0, PIECE);
         response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);

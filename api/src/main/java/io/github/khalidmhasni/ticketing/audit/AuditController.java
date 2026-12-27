@@ -18,4 +18,9 @@ class AuditController {
     AuditPage list(@RequestParam(defaultValue = "0") @Min(0) int page) {
         return audit.findPage(page);
     }
+
+    @GetMapping("/api/audit/reads")
+    AuditPage listReads(@RequestParam(required = false) Long ticket, @RequestParam(defaultValue = "0") @Min(0) int page) {
+        return audit.findReads(ticket, page);
+    }
 }

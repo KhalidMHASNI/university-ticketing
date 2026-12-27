@@ -17,6 +17,7 @@ const problems = {
   409: "conflict",
   413: "tooLarge",
   415: "type",
+  422: "virus",
   429: "busy",
   502: "unavailable",
 } as const;

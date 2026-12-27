@@ -73,7 +73,10 @@ class TicketController {
 
     @GetMapping("/{number}")
     TicketDetail get(@AuthenticationPrincipal Jwt token, @PathVariable long number) {
-        return tickets.get(caller(token), number);
+        var caller = caller(token);
+        var ticket = tickets.get(caller, number);
+        audit.addRead(caller.id(), "/api/tickets/" + number, number);
+        return ticket;
     }
 
     @PostMapping("/{number}/messages")

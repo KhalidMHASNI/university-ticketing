@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import Form from "next/form";
 import { notFound } from "next/navigation";
 import { FailureMessage } from "@/components/failure-message";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel } from "@/components/ui/panel";
+import { Tabs } from "@/components/ui/tabs";
 import { adminApi } from "@/lib/admin";
 import type { Article, AuditEntry, AuditPage as Page, Entity, ManagedUser, Service, Template } from "@/lib/api";
 import { describeAudit } from "@/lib/audit";
 import { entityName } from "@/lib/entity-name";
+import { isTicketNumber } from "@/lib/form";
 import { formatDay, isolate } from "@/lib/format";
 import { inLanguage } from "@/lib/languages";
 import { toMoroccanClock } from "@/lib/moroccan-time";
@@ -22,39 +26,62 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AuditPage({ searchParams }: PageProps<"/[locale]/admin/audit">) {
-  const { page = "1" } = await searchParams;
+  const { page = "1", view, ticket = "" } = await searchParams;
   if (typeof page !== "string" || !/^[1-9]\d{0,5}$/.test(page)) notFound();
-  const log = await adminApi<Page>(`/api/audit?page=${Number(page) - 1}`);
+  const reads = view === "reads";
+  // The form sends an empty number for all tickets
+  if (typeof ticket !== "string" || (ticket && !isTicketNumber(ticket))) notFound();
+  const query = new URLSearchParams({ page: String(Number(page) - 1), ...(reads && ticket && { ticket }) });
+  const log = await adminApi<Page>(`/api/audit${reads ? "/reads" : ""}?${query}`);
   if (!log.ok) return <FailureMessage failure={log.failure} />;
 
   const t = await getTranslations();
   const locale = await getLocale();
   const { items, totalItems, totalPages } = log.data;
-  const names = items.length > 0 ? await loadNames(locale) : new Map<string, string>();
+  const names = items.length > 0 && !reads ? await loadNames(locale) : new Map<string, string>();
   const days = Map.groupBy(items, ({ at }) => toMoroccanClock(at).slice(0, 10));
 
   const describe = (entry: AuditEntry) => {
     const actor = isolate(entry.actor.name);
     const known = describeAudit(entry);
     if (!known) return t("audit.sentences.unknown", { actor });
-    const { sentence, id } = known;
+    const { sentence, id, number } = known;
+    if (number) return t(`audit.sentences.${sentence}`, { actor, number });
     const name = id && names.get(id.toLowerCase());
     return name && t.has(`audit.about.${sentence}` as "audit.about.entityChanged")
       ? t(`audit.about.${sentence}` as "audit.about.entityChanged", { actor, name: isolate(name) })
       : t(`audit.sentences.${sentence}`, { actor });
   };
 
+  const path = `/admin/audit?${new URLSearchParams({ ...(reads && { view: "reads" }), ...(ticket && { ticket }) })}`;
+
   return (
     <>
-      <PageHeader title={t("audit.title")} description={t("audit.intro")} />
+      <PageHeader title={t("audit.title")} description={t(reads ? "audit.introReads" : "audit.intro")} />
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <Tabs
+          label={t("audit.title")}
+          items={[
+            { href: "/admin/audit", label: t("audit.changes"), current: !reads },
+            { href: "/admin/audit?view=reads", label: t("audit.reads"), current: reads },
+          ]}
+        />
+        {reads && (
+          <Form action={`/${locale}/admin/audit`} role="search" className="flex items-end gap-2">
+            <input type="hidden" name="view" value="reads" />
+            <Input name="ticket" label={t("audit.ticket")} inputMode="numeric" pattern="[1-9][0-9]*" maxLength={10} defaultValue={ticket} />
+            <button className="button">{t("help.submit")}</button>
+          </Form>
+        )}
+      </div>
       {items.length === 0 ? (
         <Panel flush>
           {totalItems > 0 ? (
             <EmptyState icon="audit" title={t("tickets.beyond")}>
-              <ButtonLink href="/admin/audit">{t("tickets.firstPage")}</ButtonLink>
+              <ButtonLink href={path}>{t("tickets.firstPage")}</ButtonLink>
             </EmptyState>
           ) : (
-            <EmptyState icon="audit" title={t("audit.none")} text={t("audit.noneText")} />
+            <EmptyState icon="audit" title={t("audit.none")} text={reads ? undefined : t("audit.noneText")} />
           )}
         </Panel>
       ) : (
@@ -87,7 +114,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/[locale]/a
           ))}
         </div>
       )}
-      <Pagination page={Number(page)} totalPages={totalPages} href={(page) => `/admin/audit?page=${page}`} />
+      <Pagination page={Number(page)} totalPages={totalPages} href={(page) => `${path}&page=${page}`} />
     </>
   );
 }

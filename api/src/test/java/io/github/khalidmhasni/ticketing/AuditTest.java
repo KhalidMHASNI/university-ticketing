@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.JsonNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -103,11 +104,11 @@ class AuditTest extends ApiTest {
     @Test
     void changeIsUndoneWhenItCannotBeRecorded() {
         var name = "Unrecorded " + UUID.randomUUID();
-        jdbc.sql("ALTER TABLE audit_log RENAME TO audit_log_away").update();
+        OWNER.sql("ALTER TABLE audit_log RENAME TO audit_log_away").update();
         try {
             expectProblem(post("/api/entities", admin(), NAMES.formatted(name)), INTERNAL_SERVER_ERROR);
         } finally {
-            jdbc.sql("ALTER TABLE audit_log_away RENAME TO audit_log").update();
+            OWNER.sql("ALTER TABLE audit_log_away RENAME TO audit_log").update();
         }
         assertThat(jdbc.sql("SELECT count(*) FROM entity WHERE name_fr = ?").param(name).query(Long.class).single())
                 .isZero();
@@ -116,9 +117,54 @@ class AuditTest extends ApiTest {
     @Test
     void entriesCannotBeChanged() {
         for (var change : new String[] {"UPDATE audit_log SET actor_name = 'x'", "DELETE FROM audit_log", "TRUNCATE audit_log"}) {
-            assertThatThrownBy(() -> jdbc.sql(change).update())
+            assertThatThrownBy(() -> OWNER.sql(change).update())
                     .isInstanceOf(DataAccessException.class).hasMessageContaining("append-only");
         }
+    }
+
+    /** Whoever takes over the application still cannot switch the protection off. */
+    @Test
+    void applicationCannotChangeTheTables() {
+        for (var change : new String[] {"DROP TRIGGER audit_log_append_only ON audit_log", "DROP TABLE audit_log",
+                "ALTER TABLE audit_log DISABLE TRIGGER ALL", "TRUNCATE audit_log", "CREATE TABLE more (id int)",
+                "CREATE OR REPLACE FUNCTION refuse_audit_change() RETURNS trigger LANGUAGE sql AS 'SELECT 1'"}) {
+            assertThatThrownBy(() -> jdbc.sql(change).update()).as(change)
+                    .rootCause().hasMessageMatching("(?s).*(must be owner|permission denied).*");
+        }
+    }
+
+    @Test
+    void whoOpenedATicketOrAFileIsRecordedOnceAnHour() {
+        var requester = attachedRequester();
+        var created = post("/api/tickets", requester, """
+                {"category": "OTHER", "priority": "LOW", "subject": "s", "description": "d"}""")
+                .returnResult(JsonNode.class).getResponseBody();
+        var ticket = "/api/tickets/" + created.get("number").asLong();
+        var file = jdbc.sql("""
+                        INSERT INTO attachment (ticket_number, author_id, file_name, content_type, internal, content)
+                        SELECT number, requester_id, 'a.txt', 'text/plain', false, 'x' FROM ticket WHERE number = ?
+                        RETURNING id""").param(created.get("number").asLong()).query(UUID.class).single();
+        var agentId = UUID.randomUUID();
+        var agent = KEYCLOAK.token(agentId, "Agent A", "agent");
+        var changes = countEntries();
+
+        for (int i = 0; i < 3; i++) {
+            get(ticket, agent).expectStatus().isOk();
+            get(ticket + "/attachments/" + file, agent).expectStatus().isOk();
+        }
+        expectProblem(get(ticket, requester()), NOT_FOUND);
+
+        var reads = "/api/audit/reads?ticket=" + created.get("number").asLong();
+        get(reads, admin()).expectStatus().isOk().expectBody()
+                .jsonPath("$.totalItems").isEqualTo(2)
+                .jsonPath("$.items[0].path").isEqualTo(ticket + "/attachments/" + file)
+                .jsonPath("$.items[1].path").isEqualTo(ticket)
+                .jsonPath("$.items[1].method").isEqualTo("GET")
+                .jsonPath("$.items[1].actor.id").isEqualTo(agentId.toString());
+        get("/api/audit/reads", admin()).expectBody().jsonPath("$.items[0].path").isEqualTo(ticket + "/attachments/" + file);
+        assertThat(countEntries()).isEqualTo(changes);
+        expectProblem(get(reads, agent), FORBIDDEN);
+        expectProblem(get(reads, requester), FORBIDDEN);
     }
 
     private String attachedRequester() {
@@ -131,6 +177,6 @@ class AuditTest extends ApiTest {
     }
 
     private long countEntries() {
-        return jdbc.sql("SELECT count(*) FROM audit_log").query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM audit_log WHERE ticket_number IS NULL").query(Long.class).single();
     }
 }

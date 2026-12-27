@@ -1,6 +1,7 @@
 package io.github.khalidmhasni.ticketing.audit;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,9 +45,37 @@ public class AuditLog {
                 .update();
     }
 
+    /** Once an hour for each person: an open page asks for its ticket again and again. */
+    public void addRead(UUID actorId, String path, long ticketNumber) {
+        jdbc.sql("""
+                        INSERT INTO audit_log (actor_id, actor_name, method, path, ticket_number)
+                        SELECT id, name, 'GET', :path, :ticketNumber FROM app_user
+                        WHERE id = :actorId AND NOT EXISTS (
+                            SELECT FROM audit_log
+                            WHERE ticket_number = :ticketNumber AND actor_id = :actorId AND path = :path
+                              AND at > now() - interval '1 hour')
+                        """)
+                .param("actorId", actorId)
+                .param("path", path)
+                .param("ticketNumber", ticketNumber)
+                .update();
+    }
+
     AuditPage findPage(int page) {
-        var total = jdbc.sql("SELECT count(*) FROM audit_log").query(Long.class).single();
-        var items = jdbc.sql("SELECT * FROM audit_log ORDER BY id DESC LIMIT :limit OFFSET :offset")
+        return findPage("ticket_number IS NULL", Map.of(), page);
+    }
+
+    AuditPage findReads(Long ticketNumber, int page) {
+        return ticketNumber == null
+                ? findPage("ticket_number IS NOT NULL", Map.of(), page)
+                : findPage("ticket_number = :ticketNumber", Map.of("ticketNumber", ticketNumber), page);
+    }
+
+    private AuditPage findPage(String condition, Map<String, ?> params, int page) {
+        var total = jdbc.sql("SELECT count(*) FROM audit_log WHERE " + condition)
+                .params(params).query(Long.class).single();
+        var items = jdbc.sql("SELECT * FROM audit_log WHERE " + condition + " ORDER BY id DESC LIMIT :limit OFFSET :offset")
+                .params(params)
                 .param("limit", PAGE_SIZE)
                 .param("offset", (long) page * PAGE_SIZE)
                 .query((row, rowNumber) -> new AuditPage.Entry(row.getLong("id"),

@@ -190,6 +190,19 @@ test("the audit log names what still exists and keeps the request as it was", as
   expect(text).toContain("PATCH /api/later");
 });
 
+test("the audit log says who opened a ticket or a file", async () => {
+  user.role = "ADMIN";
+  const entry = (number: number, path: string) => ({ id: number, actor: { id: "a", name: "Agent B" }, method: "GET", path, at: "2026-12-23T10:00:00Z" });
+  const items = [entry(2, `/api/tickets/12/attachments/${id}`), entry(1, "/api/tickets/12")];
+  api.mockResolvedValue({ ok: true, data: { items, page: 0, totalPages: 2, totalItems: 60 } });
+  const text = show(await AuditPage(props({}, { view: "reads", ticket: "12" }))).replace(/[\u2068\u2069]/g, "");
+  expect(api).toHaveBeenCalledWith("/api/audit/reads?page=0&ticket=12");
+  expect(text).toContain("Agent B downloaded a file of ticket no. 12.");
+  expect(text).toContain("Agent B opened ticket no. 12.");
+  expect(text).toContain("/admin/audit?view=reads&amp;ticket=12&amp;page=2");
+  await expect(AuditPage(props({}, { view: "reads", ticket: "1 OR 1" }))).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+});
+
 test("somebody without access is shown with the tickets they still have, and nobody can shut themselves out", async () => {
   user.role = "ADMIN";
   const person = { id, name: "Agent B", email: null, role: null, entity: null, active: false, openTickets: 3 };

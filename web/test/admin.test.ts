@@ -50,7 +50,8 @@ test("an announcement is planned, then shown, then over", () => {
 
 test("the audit log knows its routes, whatever the id, and admits what it does not know", () => {
   expect(describeAudit({ method: "PUT", path: `/api/users/${id}/entity` })).toEqual({ sentence: "userAttached", id });
-  expect(describeAudit({ method: "GET", path: `/api/tickets/export?entityId=${id}` })).toEqual({ sentence: "ticketsExported", id: undefined });
+  expect(describeAudit({ method: "GET", path: `/api/tickets/export?entityId=${id}` })).toEqual({ sentence: "ticketsExported", id: undefined, number: undefined });
+  expect(describeAudit({ method: "GET", path: `/api/tickets/12/attachments/${id}` })).toEqual({ sentence: "fileRead", id, number: "12" });
   expect(describeAudit({ method: "DELETE", path: `/api/articles/${id}` })).toEqual({ sentence: "articleDeleted", id });
   expect(describeAudit({ method: "POST", path: "/api/entities" })).toEqual({ sentence: "entityAdded", id: undefined });
   for (const [method, path] of [

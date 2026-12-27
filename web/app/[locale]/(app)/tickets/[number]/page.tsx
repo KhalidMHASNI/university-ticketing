@@ -123,6 +123,12 @@ export default async function TicketPage(props: Props) {
                 {t("receipt.link")}
                 <LinkPending />
               </ButtonLink>
+              {me.data.role === "ADMIN" && (
+                <ButtonLink href={`/admin/audit?view=reads&ticket=${ticket.number}`} prefetch={false} variant="quiet" icon="audit">
+                  {t("audit.link")}
+                  <LinkPending />
+                </ButtonLink>
+              )}
               {!isRequester && answers.some(({ points }) => points.length === 0) && !isOpen && (
                 <ButtonLink href={`/tickets/${ticket.number}/article`} variant="quiet" icon="book">
                   {t("proposal.link")}

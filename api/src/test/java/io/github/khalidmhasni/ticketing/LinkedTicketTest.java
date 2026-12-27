@@ -321,7 +321,7 @@ class LinkedTicketTest extends ApiTest {
         expectProblem(unlink(number), CONFLICT);
         expectProblem(unlink(0), NOT_FOUND);
         // Daily work of the agents, whose record is the history
-        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE actor_id = ?").param(agentId).query(Long.class).single())
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE actor_id = ? AND ticket_number IS NULL").param(agentId).query(Long.class).single())
                 .isZero();
     }
 
@@ -483,7 +483,7 @@ class LinkedTicketTest extends ApiTest {
     /** The body says what is right. A is an agent and B a requester now, but once it was the other way round. */
     @Test
     void existingMessagesFollowWhatTheirAuthorsDid() {
-        jdbc.sql("CREATE DATABASE before_links").update();
+        OWNER.sql("CREATE DATABASE before_links").update();
         var database = new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/before_links"),
                 POSTGRES.getUsername(), POSTGRES.getPassword());

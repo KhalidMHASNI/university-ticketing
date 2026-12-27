@@ -463,6 +463,8 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         "413": { $ref: "#/components/responses/Problem" }
         "415": { $ref: "#/components/responses/Problem" }
+        "422": { description: The file contains a virus., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "503": { description: The virus scanner does not answer. Nothing was stored., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
   /api/tickets/{number}/attachments/{attachmentId}:
     parameters: [{ $ref: "#/components/parameters/number" }, { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }]
     get:
@@ -832,6 +834,17 @@ paths:
       operationId: listAudit
       summary: Successful changes made through admin-only operations and exports of the ticket list, newest first, 50 per page. Admin only.
       parameters: [{ name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/audit/reads:
+    get:
+      operationId: listReads
+      summary: Who opened a ticket or downloaded a file, once an hour for each person, newest first, 50 per page. Admin only.
+      parameters:
+        - { name: ticket, in: query, schema: { type: integer, format: int64 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
         "400": { $ref: "#/components/responses/Problem" }
