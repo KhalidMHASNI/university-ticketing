@@ -33,6 +33,10 @@
 		reverse_proxy api:8080 {
 			# A request reaches the API when it is complete, so a slow one holds nothing there
 			request_buffers 1MB
+			# Shorter than the 10 seconds after which the API closes an idle connection
+			transport http {
+				keepalive 5s
+			}
 		}
 	}
 
