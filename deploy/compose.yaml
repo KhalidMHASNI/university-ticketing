@@ -132,7 +132,7 @@ services:
 
   postgres:
     <<: *service
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     # What its start needs to hand its folder over to the user postgres and become that user
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
