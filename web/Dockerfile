@@ -9,6 +9,8 @@ COPY . .
 RUN npm run build
 
 FROM node:22.23.5-alpine3.25
+# Security fixes that are newer than the image
+RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0
 # The server with the few packages it uses, see output: "standalone" in next.config.ts

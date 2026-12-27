@@ -10,6 +10,8 @@ RUN ./mvnw -B -q package -Dmaven.test.skip=true \
 
 # Without a compiler and Maven. Java has time zones of its own: this version knows that Morocco moved to UTC+0
 FROM eclipse-temurin:21.0.13.1_2-jre-alpine-3.24
+# Security fixes that are newer than the image
+RUN apk upgrade --no-cache
 WORKDIR /app
 # The libraries first: they stay the same in most releases, and a layer that did not change is not sent again
 COPY --from=build /build/layers/dependencies/ ./
