@@ -64,6 +64,8 @@ That is settled in stage 2, before Kubernetes adds to it.
 | 5 | CD | Registries, image tags, smoke tests | The pipeline deploys to kind, tests it, then publishes images |
 | 6 | Operations | Rolling updates, rollback, backups, image scanning | A deliberately broken release is rolled back with no downtime |
 
+Beside the stages, [an MCP server](MCP.md) lets an AI assistant work in the app for the person who connected it.
+
 Each stage ends with a short lesson in `docs/lessons/`, one exercise for you, and a pause until you say go.
 
 ## Agent loop

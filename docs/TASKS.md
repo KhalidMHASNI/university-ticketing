@@ -42,6 +42,20 @@ Later additions
 
 - [x] Everything merged, attacked from outside, and tested in a browser
 
+## Stage 2: Docker
+
+- [ ] 2.1 Images of the API and the website: small, without root, with health checks
+- [ ] 2.2 One `docker compose` command starts everything
+
+## Assistants (MCP)
+
+The rules and the contract are in [MCP.md](MCP.md).
+
+- [ ] M1.1 API: `/mcp`, the tools, and the limits on an assistant's token
+- [ ] M1.2 Platform: the Keycloak client and its scopes
+- [ ] M1.3 Web: the page that explains how to connect an assistant
+- [ ] M1.4 Attacked by a reviewer, and tried with a real sign-in
+
 ## Known limits
 
 - After signing out, a copied session cookie works until its access token expires, 5 minutes at most
