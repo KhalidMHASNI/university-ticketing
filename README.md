@@ -22,8 +22,8 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 |---|---|
 | 1. App | Done, with [version 2](#new-in-version-2) |
 | 2. Docker images | Done |
-| 3. Continuous integration | Next |
-| 4. Kubernetes | Planned |
+| 3. Continuous integration | [Done](.github/workflows/ci.yml) |
+| 4. Kubernetes | Next |
 | 5. Continuous delivery | Planned |
 | 6. Operations | Planned |
 
@@ -191,6 +191,7 @@ set -a; . ./.env; set +a; cd web && npm run e2e
 ## Read more
 
 - [Plan and decisions](docs/PLAN.md), [API contract](docs/openapi.yaml), [tasks](docs/TASKS.md)
-- Lessons: [1. The app and its sign-in](docs/lessons/1-app.md), [2. Docker](docs/lessons/2-docker.md)
+- Lessons: [1. The app and its sign-in](docs/lessons/1-app.md), [2. Docker](docs/lessons/2-docker.md),
+  [3. CI](docs/lessons/3-ci.md)
 
 [MIT](LICENSE) © Khalid MHASNI

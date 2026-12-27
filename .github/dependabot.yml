@@ -9,11 +9,21 @@ updates:
     directory: /web
     schedule: { interval: monthly }
     groups: { web: { patterns: ["*"] } }
+    # The types of the Node.js version that runs the website, not of the newest one
+    ignore: [{ dependency-name: "@types/node", update-types: ["version-update:semver-major"] }]
   - package-ecosystem: docker
     directories: [/api, /web]
     schedule: { interval: monthly }
     groups: { images: { patterns: ["*"] } }
+    # Java and Node.js: from one long-term version to the next, by hand
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
   - package-ecosystem: docker-compose
     directories: [/, /deploy]
     schedule: { interval: monthly }
     groups: { services: { patterns: ["*"] } }
+    # A new PostgreSQL cannot read the data of the one before: by hand, with a backup
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

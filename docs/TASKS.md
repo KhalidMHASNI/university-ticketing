@@ -47,6 +47,10 @@ Later additions
 - [x] 2.1 Images of the API and the website: small, without root, with health checks
 - [x] 2.2 One `docker compose` command starts everything
 
+## Stage 3: CI
+
+- [x] 3.1 Every push is tested: the API, the website, and the whole app in a browser
+
 ## Assistants (MCP)
 
 The rules and the contract are in [MCP.md](MCP.md).
