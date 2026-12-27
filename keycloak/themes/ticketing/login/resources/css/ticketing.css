@@ -196,6 +196,7 @@
 .pf-v5-c-login .pf-v5-c-login__main-body { padding: 0 1.75rem 1.75rem; }
 .pf-v5-c-login .pf-v5-c-login__main-footer { padding: 0; }
 #kc-logout-confirm .instruction { margin-block-end: 1.25rem; }
+#kc-oauth ul { margin-block: 0.75rem 1.5rem; }
 .pf-v5-c-form__label-text { font-weight: 600; }
 
 /* Fields: one outline all around */
@@ -244,6 +245,11 @@
   color: var(--on-brand);
 }
 .pf-v5-c-button.pf-m-primary:hover { background: var(--brand-strong); }
+.pf-v5-c-button.pf-m-secondary {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 1px var(--control);
+}
 
 .pf-v5-c-alert {
   border: 0;
