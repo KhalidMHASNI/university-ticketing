@@ -15,6 +15,7 @@ export const navigationIcons: Record<NavigationLink["item"], IconName> = {
   stats: "stats",
   help: "help",
   notifications: "bell",
+  assistant: "assistant",
   entities: "building",
   users: "users",
   workload: "checklist",

@@ -39,7 +39,7 @@ flowchart LR
 | Audience | `ticketing-mcp`, set by a mapper on the client, so that no request can leave it out. Tokens of the website have `ticketing-api` |
 | Scopes | `tickets.read` always, `tickets.write` when asked for |
 | Discovery | `/.well-known/oauth-protected-resource/mcp`, named in the `WWW-Authenticate` header of a 401 |
-| Website | `MCP_URL`, the public address of `/mcp`. Without it the page that explains how to connect does not exist |
+| Website | `MCP_URL`, the public address of `/mcp`. Without it the page that explains how to connect does not exist. Letters, digits and `. : / - _` only, as people paste it into a terminal; with anything else the website refuses to run |
 
 A token with the audience `ticketing-mcp` is an assistant's token everywhere: rules 2 and 3 are enforced on `/api`, not in
 the tools. `/mcp` takes no other token.

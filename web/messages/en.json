@@ -151,7 +151,8 @@
     },
     "calendar": "Calendar",
     "services": "Services",
-    "workload": "Workload"
+    "workload": "Workload",
+    "assistant": "AI assistant"
   },
   "ui": {
     "trail": "Breadcrumb",
@@ -1259,5 +1260,45 @@
     "moved": "Tickets handed over.",
     "noneTicked": "Tick at least one ticket.",
     "someLeft": "{count, plural, one {{n} ticket was not handed over: it was resolved or given to somebody else in the meantime. Any others were.} other {{n} tickets were not handed over: they were resolved or given to somebody else in the meantime. Any others were.}}"
+  },
+  "assistant": {
+    "title": "Connect an AI assistant",
+    "intro": "An assistant such as Claude can find tickets, open one and answer for you. It acts in your name, and with your rights only.",
+    "ask": "What you can ask it",
+    "askText": "Write as you would to a colleague, in the language you prefer.",
+    "examples": {
+      "waiting": "“Which of my tickets are waiting for me?”",
+      "follow": "“Where does ticket 12 stand, and what was the last answer?”",
+      "open": "“Open a ticket: the printer in my office no longer prints.”",
+      "search": "“Does the help centre say how to connect to the Wi-Fi?”",
+      "late": "“Which tickets are overdue, and what does each one need?”",
+      "reply": "“Summarise ticket 12 and prepare a reply. Show it to me before you send it.”",
+      "assign": "“Assign ticket 12 to me and set its priority to high.”",
+      "note": "“Add an internal note to ticket 12: the part is ordered.”",
+      "figures": "“How many tickets were resolved this month?”"
+    },
+    "connect": "How to connect",
+    "connectText": "You need a computer with Claude Code, the version of Claude that is used in a terminal.",
+    "steps": {
+      "open": "Open a terminal in the folder where you use Claude Code. The connection only works in that folder.",
+      "add": "Paste this command and press Enter. It tells Claude the address of the platform.",
+      "login": "Then paste this one. Your browser opens: sign in with your usual account, read what the assistant asks for, and accept if you agree.",
+      "start": "Start Claude Code in the same folder and ask it one of the questions on this page."
+    },
+    "again": "After 30 minutes without use, sign in again with the second command.",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copyFailed": "The command could not be copied. It is now selected, so you can copy it yourself.",
+    "know": "What to know before",
+    "facts": {
+      "company": "What the assistant reads is sent to the company that runs it.",
+      "sensitive": "Do not use it for tickets with sensitive personal data, about health for example, unless your institution allows it.",
+      "consent": "At sign-in, a page shows what it asks for: to read tickets, and to change them. If you do not want it to change tickets, refuse: it then gets no access at all.",
+      "admin": "It never gets administrator rights, even if you have them.",
+      "check": "Check what it writes: it is sent in your name."
+    },
+    "disconnect": "How to disconnect",
+    "disconnectText": "On the page of your account, remove the access of the assistant. It ends within a few minutes.",
+    "account": "Applications of your account"
   }
 }

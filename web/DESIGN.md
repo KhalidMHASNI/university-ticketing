@@ -115,7 +115,7 @@ whose data can fail alone. `components/stats/`: `FlowChart` for two counts per d
 
 ## Addresses
 
-`/home`, `/tickets`, `/tickets/new`, `/board`, `/stats`, `/help`, `/notifications`, and under `/admin/`: `entities`, `users`,
+`/home`, `/tickets`, `/tickets/new`, `/board`, `/stats`, `/help`, `/notifications`, `/assistant` (only with `MCP_URL`), and under `/admin/`: `entities`, `users`,
 `templates`, `announcements`, `articles`, `sla`, `audit`. They are in `lib/navigation.ts`, their names in `messages/*.json` under
 `nav`. The command palette (Ctrl+K, Command+K on a Mac) offers the same pages by role, and Ctrl+/ lists the shortcuts. No
 shortcut is a single letter: screen readers use those.

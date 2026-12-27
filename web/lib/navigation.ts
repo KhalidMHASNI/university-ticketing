@@ -9,6 +9,7 @@ const paths = {
   stats: "/stats",
   help: "/help",
   notifications: "/notifications",
+  assistant: "/assistant",
   entities: "/admin/entities",
   users: "/admin/users",
   workload: "/admin/workload",
@@ -39,6 +40,9 @@ export function navigation(role?: Role) {
   const known: Item[] = role ? items[role] : ["home", "tickets", "help"];
   return known.map((item) => ({ item, href: paths[item], admin: administration.includes(item) }));
 }
+
+/** For the menus and the palette, not the bars. Only there with MCP_URL: see lib/env.ts. */
+export const assistantLink: NavigationLink = { item: "assistant", href: paths.assistant, admin: false };
 
 /** The most specific link that contains the page, so that /tickets/new does not also mark /tickets. */
 export function currentHref(hrefs: string[], pathname: string): string | undefined {
