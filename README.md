@@ -55,8 +55,8 @@ delivering it with Docker, GitHub Actions and Kubernetes. All data is fictional.
 | CSV export | The filtered list for a spreadsheet, with formulas disarmed |
 | Conflicting changes | A change based on an outdated view of the ticket is refused instead of overwriting someone's work |
 | First steps | A new administrator sees what is left to do, ticked only when somebody did it; an entity without people and tickets can be deleted |
-| Audit log | Who changed what through admin-only operations; the database refuses to alter it |
-| Protection | Limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics |
+| Audit log | Who changed what through admin-only operations, and who opened which ticket or file; the database refuses to alter it |
+| Protection | A code from an app for staff and a virus scan of every file in [production](docs/DEPLOY.md), limits per user and address, clear answers while Keycloak or the database is down, request ids, metrics |
 
 ![Board of an agent in the dark theme, in English](docs/images/board-en-dark.png)
 
@@ -110,7 +110,7 @@ time one hour late, because the country moved to permanent UTC+0 in September 20
    ```
 
    Emails are off. To send them (a question was asked, a ticket was resolved, an account was attached), add
-   `SPRING_MAIL_HOST`, `APP_EMAIL_FROM` (the sender) and `APP_EMAIL_APP_URL` (where people open the app), and if your mail
+   `SPRING_MAIL_HOST` (it must offer STARTTLS), `APP_EMAIL_FROM` (the sender) and `APP_EMAIL_APP_URL` (where people open the app), and if your mail
    server needs them `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
 
    [Assistants](docs/MCP.md) are off. To let them in, add `SPRING_AI_MCP_SERVER_ENABLED=true` (the API) and
@@ -148,6 +148,12 @@ you chose for `DEV_USER_PASSWORD`. A requester must sign in once, and then be at
 before opening a ticket.
 
 ![Landing page in Arabic, laid out from right to left](docs/images/landing-ar.png)
+
+## Deploy it
+
+The setup above is for development, with known accounts and without HTTPS. For real data there is another one, with HTTPS, a
+code at sign-in for staff, a virus scanner and encrypted backups: [DEPLOY.md](docs/DEPLOY.md). What protects the data, and
+what does not: [SECURITY.md](SECURITY.md).
 
 ## Upgrade
 

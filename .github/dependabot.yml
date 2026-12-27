@@ -1,0 +1,19 @@
+# Once a month one pull request for each part
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /api
+    schedule: { interval: monthly }
+    groups: { api: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: monthly }
+    groups: { web: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directories: [/api, /web]
+    schedule: { interval: monthly }
+    groups: { images: { patterns: ["*"] } }
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule: { interval: monthly }
+    groups: { services: { patterns: ["*"] } }

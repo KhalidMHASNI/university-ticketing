@@ -56,17 +56,24 @@ The rules and the contract are in [MCP.md](MCP.md).
 - [x] M1.3 Web: the page that explains how to connect an assistant
 - [x] M1.4 Attacked by a reviewer, and tried with a real sign-in
 
+## Security round
+
+- [x] Every library, image and setting checked, and the findings fixed
+- [x] [Production on one server](DEPLOY.md): HTTPS, a code for staff, virus scan, encrypted backups; attacked from outside
+- [x] Who opened which ticket or file is recorded; the API's database user cannot change tables or that record
+
 ## Known limits
 
+- More about security in [SECURITY.md](../SECURITY.md)
+
 - After signing out, a copied session cookie works until its access token expires, 5 minutes at most
-- Uploaded files are not scanned for viruses
+- In development uploaded files are not scanned for viruses
 - The average time to resolve is in clock time, the due dates are in working time
 - Reminders to requesters and notices before automatic closing appear in the app only, not by email
 - Not tried: Firefox, Safari, a real phone, a screen reader
 
 ## Kept for later stages
 
-- Stage 4: when Keycloak is unreachable the API answers 500 instead of 503, and may wait 30 seconds for it
 - Stage 4: header buffers of the ingress large enough for the session cookie (about 4.4 KB), security headers, and `X-Forwarded-Host` always set by the ingress itself, because the web app trusts it
 - Stage 5: when the API is down, web pages answer 200 with a message, so the smoke test must check the content
 
@@ -87,6 +94,8 @@ The rules and the contract are in [MCP.md](MCP.md).
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | api |
 | `OIDC_ISSUER_URI` = `http://localhost:8081/realms/ticketing` | api |
 | `SPRING_MAIL_HOST`, `APP_EMAIL_FROM`, `APP_EMAIL_APP_URL`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`: optional, for emails | api |
+| `APP_VIRUS_SCAN_HOST`: optional, the address of ClamAV; with it nothing is accepted that it did not check | api |
+| `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD`: optional, another database user for migrations, who owns the tables | api |
 | `SPRING_AI_MCP_SERVER_ENABLED`: `true` lets [assistants](MCP.md) in, `false` by default | api |
 | `MCP_URL`, the public address of `/mcp`: optional, `http://localhost:8080/mcp` for the API by default, and without it the website says nothing about assistants | api, web |
 | `API_URL`, `AUTH_URL`, `AUTH_SECRET`, `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET`, `AUTH_KEYCLOAK_ISSUER` | web |
