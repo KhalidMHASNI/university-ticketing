@@ -50,7 +50,7 @@ Left out: email, public sign-up, several organisations in one installation.
 
 One API and one web app, not microservices.
 Main risk: Keycloak must have the same address for the browser and for the API, in Compose and in Kubernetes.
-That is settled in stage 2, before Kubernetes adds to it.
+Settled for Compose in [stage 2](lessons/2-docker.md#one-address-for-keycloak); Kubernetes adds to it in stage 4.
 
 ## Stages
 
