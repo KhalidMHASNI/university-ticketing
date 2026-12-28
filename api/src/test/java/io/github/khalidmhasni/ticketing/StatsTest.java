@@ -1,5 +1,6 @@
 package io.github.khalidmhasni.ticketing;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -89,20 +90,26 @@ class StatsTest extends ApiTest {
 
     @Test
     void agentSeesAllEntitiesAndTheTenBusiest() {
-        var before = stats(agent(), 7).get("open").asInt();
-        // More than the tickets that the other tests leave in one entity
+        var before = stats(agent(), 7);
+        // Other tests may leave an entity with even more tickets, and the classes run in any order
+        var expected = new ArrayList<>(busiest(before).stream()
+                .filter(entity -> Integer.parseInt(entity.split(" ")[1]) > 1000).toList());
         var busiest = IntStream.range(0, 11).mapToObj(i -> {
             var id = newEntity();
             insert(id, "NEW", "LOW", "OTHER", false, "now()", "now()", "NULL", 1000 - i);
             return id + " " + (1000 - i);
         }).toList();
+        expected.addAll(busiest);
 
         var stats = stats(agent(), 7);
 
-        assertThat(stats.get("open").asInt()).isEqualTo(before + 11 * 1000 - 55);
-        assertThat(stats.get("byEntity").valueStream().map(item ->
-                item.get("entity").get("id").asString() + " " + item.get("count").asInt()))
-                .isEqualTo(busiest.subList(0, 10));
+        assertThat(stats.get("open").asInt()).isEqualTo(before.get("open").asInt() + 11 * 1000 - 55);
+        assertThat(busiest(stats)).isEqualTo(expected.subList(0, 10));
+    }
+
+    private static List<String> busiest(JsonNode stats) {
+        return stats.get("byEntity").valueStream().map(item ->
+                item.get("entity").get("id").asString() + " " + item.get("count").asInt()).toList();
     }
 
     /** Half an hour before midnight in UTC is the next day wherever Morocco was one hour ahead. */
