@@ -6,11 +6,10 @@ Tadkira is the ticketing app of a university: its institutions and central servi
 requests to the digital services unit (*pôle de digitalisation*),
 which handles and tracks them. In French, Arabic (right to left) and English.
 
-![The film, without sound: a ticket from the request to the solution, the features, the assistants and the architecture](docs/film/tadkira.webp)
+https://github.com/user-attachments/assets/cd35f36b-76ea-49e8-9283-35a052b25f68
 
-**[Download the film with sound](https://github.com/KhalidMHASNI/university-ticketing/raw/main/docs/film/tadkira.mp4)**
-(48 seconds, 9 MB): one ticket from the request to the solution, what the unit
-gets, assistants, and what happens when a copy of the API stops. The screens are those of the app.
+The film (48 seconds, with sound, also in [docs/film](docs/film/tadkira.mp4)): one ticket from the request to the solution, what
+the unit gets, assistants, and what happens when a copy of the API stops. The screens are those of the app.
 
 ![Landing page in French: a ticket on its way beside the slogan](docs/images/landing-fr.png)
 
